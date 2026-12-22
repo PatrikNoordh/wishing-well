@@ -1,0 +1,26 @@
+// Every key starts with who is signed in, so one person's cached data is never another's.
+const user = (userId: string) => ['user', userId] as const;
+
+export const queryKeys = {
+  all: user,
+  profile: (userId: string, personId: string) => [...user(userId), 'profile', personId] as const,
+  contacts: (userId: string) => [...user(userId), 'contacts'] as const,
+  blocks: (userId: string) => [...user(userId), 'blocks'] as const,
+  invites: (userId: string) => [...user(userId), 'invites'] as const,
+  invitePreview: (userId: string, code: string) =>
+    [...user(userId), 'invitePreview', code] as const,
+  lists: (userId: string, ownerId: string) => [...user(userId), 'lists', ownerId] as const,
+  list: (userId: string, listId: string) => [...user(userId), 'list', listId] as const,
+  listShares: (userId: string, listId: string) => [...user(userId), 'listShares', listId] as const,
+  listItems: (userId: string, ownerId: string) => [...user(userId), 'listItems', ownerId] as const,
+  wishes: (userId: string, ownerId: string) => [...user(userId), 'wishes', ownerId] as const,
+  wish: (userId: string, wishId: string) => [...user(userId), 'wish', wishId] as const,
+  wishAudience: (userId: string, wishId: string) =>
+    [...user(userId), 'wishAudience', wishId] as const,
+  // Without an owner: the reservations on everyone's wishes, to invalidate them all.
+  allReservations: (userId: string) => [...user(userId), 'reservations'] as const,
+  reservations: (userId: string, ownerId: string) =>
+    [...user(userId), 'reservations', ownerId] as const,
+  myReservations: (userId: string) => [...user(userId), 'myReservations'] as const,
+  photoUrl: (userId: string, path: string) => [...user(userId), 'photoUrl', path] as const,
+};

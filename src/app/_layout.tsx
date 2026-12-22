@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { I18nextProvider } from 'react-i18next';
 
+import { AppProviders } from '@/components/AppProviders';
 import { useSyncLocale } from '@/hooks/useSyncLocale';
 import { i18n } from '@/lib/i18n';
 import { fonts } from '@/theme/fonts';
@@ -39,10 +40,12 @@ export default function RootLayout() {
 
   return (
     <I18nextProvider i18n={i18n}>
-      <ThemeProvider value={navigationTheme}>
-        <Stack screenOptions={{ headerShown: false }} />
-        <StatusBar style="auto" />
-      </ThemeProvider>
+      <AppProviders>
+        <ThemeProvider value={navigationTheme}>
+          <Stack screenOptions={{ headerShown: false }} />
+          <StatusBar style="auto" />
+        </ThemeProvider>
+      </AppProviders>
     </I18nextProvider>
   );
 }
