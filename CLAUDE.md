@@ -243,7 +243,7 @@ Every change goes through these. Each stage catches what the one before missed, 
 
 The highest level in the diff decides. Unsure means risky.
 
-- **Fresh** means a new session, or a new subagent that is not a fork: it has not seen the build. Reviewer model: `opus`. It is named only here.
+- **Fresh** means a new session, or a new subagent that is not a fork: it has not seen the build. Reviewer model: `opus`. Builder model in a rush: `sonnet`. Both are named only here.
 - **Rush:** `/wish-rush` first works out a plan in `.wish/plan.md` and waits for the developer's yes. Then it runs stages 1 to 4 for one ticket after another, each branch stacked on the one before, and ends with one question: ship them? It goes frontend first: until Supabase is connected, everything that can be tried on mock data is built before the backend. `/wish-implement-ticket WISH-<N> auto` does the same for a single ticket.
 - **Stage folder:** `.wish/WISH-<N>/`, ignored by git and kept across restarts. The stages hand over through it: `build.md`, `review.md`, `self-review.md`, `prepush.md`, `pr.md` (the squash message), `report.md` (the PR report). Each report names the full commit it covers. `.wish/rush.md` is the rush log. No secrets or personal data in them.
 - **Base:** a stacked branch is compared with the commit it started from (its Base in `.wish/rush.md`), not with `origin/main`, or the review covers other tickets too.
