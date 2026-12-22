@@ -48,3 +48,22 @@ describe.each<[string, Colors]>([
     expect(contrast(colors[front], colors[back])).toBeGreaterThanOrEqual(3);
   });
 });
+
+// Glass lies over a photo, which can be anything from black to white.
+function over(glass: string, photo: number): string {
+  const [r, g, b, alpha] = glass.match(/[\d.]+/g)!.map(Number);
+  const hex = (channel: number) =>
+    Math.round(channel * alpha + photo * (1 - alpha))
+      .toString(16)
+      .padStart(2, '0');
+  return `#${hex(r)}${hex(g)}${hex(b)}`;
+}
+
+describe.each<[string, Colors]>([
+  ['light', lightColors],
+  ['dark', darkColors],
+])('%s glass', (_name, colors) => {
+  it.each([0, 255])('keeps its text readable over a photo of brightness %i', (photo) => {
+    expect(contrast(colors.ink, over(colors.glass, photo))).toBeGreaterThanOrEqual(4.5);
+  });
+});
