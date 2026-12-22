@@ -289,6 +289,15 @@ describe('who sees what', () => {
     );
   });
 
+  it('takes the same wish into a category once, however often it is sent', async () => {
+    const { christmas, lamp } = await sharedAll();
+    as(A);
+    await addListItem({ list_id: christmas, wish_id: lamp });
+
+    const items = (await fetchListItems(A)).filter((item) => item.wish_id === lamp);
+    expect(items.filter((item) => item.list_id === christmas)).toHaveLength(1);
+  });
+
   it('17: "All" holds no items, and a photo must be in the owner\'s folder', async () => {
     const { main, sofa } = await world();
     as(A);

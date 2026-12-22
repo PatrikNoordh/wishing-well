@@ -2,7 +2,10 @@ import * as ImagePicker from 'expo-image-picker';
 import { fireEvent, screen, waitFor } from 'expo-router/testing-library';
 import { Linking, Platform } from 'react-native';
 
+import * as listItems from '@/lib/api/listItems';
+import { ApiError } from '@/lib/api/errors';
 import { mock } from '@/lib/api/mock/server';
+import * as photos from '@/lib/api/photos';
 import { i18n } from '@/lib/i18n';
 import { preparePhoto } from '@/lib/preparePhoto';
 
@@ -27,12 +30,14 @@ const allow = (granted: boolean) =>
     granted,
   } as ImagePicker.CameraPermissionResponse);
 
+const HIDDEN = { includeHiddenElements: true };
 const myWishes = () => mock.db.wishes.filter((w) => w.title === 'New wish');
 const form = () => screen.findByText('Saved. What is it?');
 
 describe('adding a wish', () => {
   beforeAll(() => i18n.changeLanguage('en'));
   beforeEach(() => {
+    jest.restoreAllMocks();
     jest.clearAllMocks();
     freshApp();
     allow(true);
@@ -42,12 +47,33 @@ describe('adding a wish', () => {
     jest.mocked(preparePhoto).mockResolvedValue('file:///small.jpg');
   });
 
-  it('opens the camera one tap from the start screen, also on a double tap', async () => {
-    picker.launchCameraAsync.mockReturnValue(new Promise(() => {}));
+  it('opens the camera one tap from the start screen', async () => {
     await openApp();
 
     await press('button', 'Add a wish');
-    await fireEvent.press(screen.getByRole('button', { name: 'Take a photo' }));
+
+    await waitFor(() => expect(picker.launchCameraAsync).toHaveBeenCalledTimes(1));
+  });
+
+  it('opens one Add and one camera on a double tap', async () => {
+    picker.launchCameraAsync.mockReturnValue(new Promise(() => {}));
+    await openApp();
+    const button = screen.getByRole('button', { name: 'Add a wish' });
+
+    await fireEvent.press(button);
+    await fireEvent.press(button);
+
+    await waitFor(() => expect(picker.launchCameraAsync).toHaveBeenCalled());
+    expect(screen.getAllByRole('header', { name: 'Add a wish', ...HIDDEN })).toHaveLength(1);
+    expect(picker.launchCameraAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens one picker when a button in Add is tapped while the camera opens', async () => {
+    picker.launchCameraAsync.mockReturnValue(new Promise(() => {}));
+    await openApp();
+    await press('button', 'Add a wish');
+
+    await press('button', 'Take a photo');
 
     expect(picker.launchCameraAsync).toHaveBeenCalledTimes(1);
   });
@@ -179,6 +205,68 @@ describe('adding a wish', () => {
     expect(await form()).toBeOnTheScreen();
     expect(myWishes()).toHaveLength(1);
     expect(db.list_items.filter((i) => i.wish_id === myWishes()[0].id)).toHaveLength(1);
+  });
+
+  it('writes the wish before its photo, and a failed photo makes no second wish', async () => {
+    const upload = jest.spyOn(photos, 'uploadPhoto').mockImplementationOnce(async () => {
+      // The row is there before the file is sent.
+      expect(myWishes()).toEqual([expect.objectContaining({ image_path: null })]);
+      throw new ApiError('network');
+    });
+    await openApp();
+
+    await press('button', 'Add a wish');
+    expect(await screen.findByText(/No network/)).toBeOnTheScreen();
+    expect(myWishes()).toHaveLength(1);
+
+    await press('button', 'Try again');
+
+    expect(await form()).toBeOnTheScreen();
+    expect(myWishes()).toEqual([
+      expect.objectContaining({ image_path: expect.stringContaining('/') }),
+    ]);
+    expect(upload).toHaveBeenCalledTimes(2);
+    expect(Object.values(mock.db.photos)).toEqual(['file:///small.jpg']);
+  });
+
+  it('keeps the photo and makes one wish when preparing it fails once', async () => {
+    jest.mocked(preparePhoto).mockRejectedValueOnce(new Error('broken'));
+    await openApp();
+    await press('button', 'Add a wish');
+    expect(await screen.findByText('Something went wrong. Try again.')).toBeOnTheScreen();
+
+    await press('button', 'Try again');
+
+    expect(await form()).toBeOnTheScreen();
+    expect(preparePhoto).toHaveBeenLastCalledWith(photo);
+    expect(myWishes()).toHaveLength(1);
+  });
+
+  it('counts a category write whose answer was lost as done when it is sent again', async () => {
+    const write = listItems.addListItem;
+    jest.spyOn(listItems, 'addListItem').mockImplementationOnce(async (item) => {
+      await write(item);
+      throw new ApiError('network');
+    });
+    await openApp(`/add?category=${listId('Christmas')}`);
+    expect(await screen.findByText(/No network/)).toBeOnTheScreen();
+
+    await press('button', 'Try again');
+
+    expect(await form()).toBeOnTheScreen();
+    expect(mock.db.list_items.filter((i) => i.wish_id === myWishes()[0].id)).toHaveLength(1);
+  });
+
+  it('does not write the category again when only the photo is left', async () => {
+    const write = jest.spyOn(listItems, 'addListItem');
+    jest.spyOn(photos, 'uploadPhoto').mockRejectedValueOnce(new ApiError('network'));
+    await openApp(`/add?category=${listId('Christmas')}`);
+    await screen.findByText(/No network/);
+
+    await press('button', 'Try again');
+
+    expect(await form()).toBeOnTheScreen();
+    expect(write).toHaveBeenCalledTimes(1);
   });
 
   it('says so when the new wish disappears while its form is open', async () => {

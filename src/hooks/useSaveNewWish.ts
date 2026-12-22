@@ -3,8 +3,9 @@ import { useTranslation } from 'react-i18next';
 
 import { useAddListItem } from '@/hooks/useListItems';
 import { useUploadPhoto } from '@/hooks/usePhotos';
-import { useCreateWish } from '@/hooks/useWishes';
+import { useCreateWish, useUpdateWish } from '@/hooks/useWishes';
 import { ApiError, type ErrorCode } from '@/lib/api/errors';
+import { NEW_WISH_AUDIENCE } from '@/lib/constants';
 import { preparePhoto, type Photo } from '@/lib/preparePhoto';
 
 // What a category that was removed meanwhile answers. The wish is in "All" either way.
@@ -17,13 +18,17 @@ export type SaveState =
   | { status: 'saved'; wishId: string };
 
 // What has been done so far, so a retry goes on from there and never makes a second wish.
-type Job = { photo: Photo; prepared?: string; path?: string; wishId?: string };
+type Job = { photo: Photo; wishId?: string; filed?: boolean; prepared?: string; path?: string };
 
-/** Saves a photo as a new wish at once, before it has a real name. */
+/**
+ * Saves a photo as a new wish at once, before it has a real name. The wish comes first and the
+ * photo after it (docs/data-safety.md § 4).
+ */
 export function useSaveNewWish(categoryId?: string) {
   const { t } = useTranslation();
   const { mutateAsync: upload } = useUploadPhoto();
   const { mutateAsync: create } = useCreateWish();
+  const { mutateAsync: update } = useUpdateWish();
   const { mutateAsync: addToCategory } = useAddListItem();
   const [state, setState] = useState<SaveState>({ status: 'idle' });
   const job = useRef<Job>(null);
@@ -34,14 +39,18 @@ export function useSaveNewWish(categoryId?: string) {
     running.current = true;
     setState({ status: 'saving', uri: current.photo.uri });
     try {
-      current.prepared ??= await preparePhoto(current.photo);
-      current.path ??= await upload(current.prepared);
-      current.wishId ??= (await create({ title: t('wish.untitled'), image_path: current.path })).id;
-      if (categoryId) {
+      current.wishId ??= (
+        await create({ title: t('wish.untitled'), audience: NEW_WISH_AUDIENCE })
+      ).id;
+      if (categoryId && !current.filed) {
         await addToCategory({ list_id: categoryId, wish_id: current.wishId }).catch((error) => {
           if (!(error instanceof ApiError && CATEGORY_GONE.includes(error.code))) throw error;
         });
+        current.filed = true;
       }
+      current.prepared ??= await preparePhoto(current.photo);
+      current.path ??= await upload(current.prepared);
+      await update({ wishId: current.wishId, changes: { image_path: current.path } });
       setState({ status: 'saved', wishId: current.wishId });
     } catch (error) {
       setState({ status: 'failed', uri: current.photo.uri, error });

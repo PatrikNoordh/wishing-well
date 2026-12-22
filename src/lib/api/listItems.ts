@@ -16,6 +16,7 @@ export function fetchListItems(ownerId: string): Promise<ListItem[]> {
   );
 }
 
+/** Done also when the wish is already there, so a write whose answer was lost can be sent again. */
 export function addListItem({
   list_id,
   wish_id,
@@ -29,9 +30,7 @@ export function addListItem({
     if (!ownsList(db, me, list_id) || !ownsWish(db, me, wish_id)) {
       throw new ApiError('not_allowed');
     }
-    if (db.list_items.some((i) => i.list_id === list_id && i.wish_id === wish_id)) {
-      throw new ApiError('unknown');
-    }
+    if (db.list_items.some((i) => i.list_id === list_id && i.wish_id === wish_id)) return;
     db.list_items.push({ list_id, wish_id, created_at: now() });
   });
 }
