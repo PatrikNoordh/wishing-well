@@ -1,8 +1,10 @@
 import { z } from 'zod';
 
 import {
+  IMAGE_PATH_MAX_LENGTH,
   STORE_NAME_MAX_LENGTH,
   WISH_NOTE_MAX_LENGTH,
+  WISH_PRICE_LIMIT,
   WISH_TITLE_MAX_LENGTH,
   WISH_URL_MAX_LENGTH,
 } from '@/lib/constants';
@@ -13,10 +15,6 @@ import { newId, now } from './mock/db';
 import { canViewWish } from './mock/rules';
 import { request } from './mock/server';
 import type { Wish } from './types';
-
-// The limits of the storage path and of numeric(12, 2).
-const IMAGE_PATH_MAX_LENGTH = 300;
-const PRICE_LIMIT = 1e10;
 
 // The columns a client may write. Anything else, `owner_id` above all, is dropped.
 const wishFields = z.object({
@@ -29,11 +27,11 @@ const wishFields = z.object({
   url: text(WISH_URL_MAX_LENGTH)
     .regex(/^https?:\/\//)
     .nullable(),
+  // numeric(12, 2) rounds first and checks after.
   price: z
     .number()
-    .min(0)
-    .lt(PRICE_LIMIT)
     .transform((value) => Math.round(value * 100) / 100)
+    .pipe(z.number().min(0).lt(WISH_PRICE_LIMIT))
     .nullable(),
   currency: z
     .string()

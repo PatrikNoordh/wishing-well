@@ -5,6 +5,9 @@ export const WISH_TITLE_MAX_LENGTH = 120;
 export const WISH_NOTE_MAX_LENGTH = 1000;
 export const WISH_URL_MAX_LENGTH = 2048;
 export const STORE_NAME_MAX_LENGTH = 120;
+export const IMAGE_PATH_MAX_LENGTH = 300;
+// What numeric(12, 2) cannot hold.
+export const WISH_PRICE_LIMIT = 1e10;
 export const IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 
 // Photos are resized and re-encoded to JPEG on the phone before upload.
@@ -15,6 +18,8 @@ export const IMAGE_JPEG_QUALITY = 0.8;
 export const TOAST_DURATION_MS = 4000;
 // How far down a sheet's top must be dragged to close it.
 export const SWIPE_CLOSE_DISTANCE = 60;
+
+export const DAY_MS = 24 * 60 * 60 * 1000;
 
 // An invite lasts at most this long (invites_max_7_days).
 export const INVITE_MAX_DAYS = 7;

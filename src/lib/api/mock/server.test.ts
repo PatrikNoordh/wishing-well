@@ -1,5 +1,6 @@
 import { fetchContacts } from '../connections';
-import { fetchWish, fetchWishes, updateWish } from '../wishes';
+import { fetchProfile, updateProfile } from '../profiles';
+import { createWish, fetchWish, fetchWishes, updateWish } from '../wishes';
 import { PEOPLE } from './seed';
 import { mock, request, resetMock } from './server';
 
@@ -46,6 +47,29 @@ describe('the mock server', () => {
     mock.userId = stranger.id;
     await jest.advanceTimersByTimeAsync(500);
     await expect(asked).resolves.toHaveLength(8);
+  });
+
+  // JSON drops `undefined`, so the backend never sees such a field.
+  it('leaves a field passed as undefined as it was, or at its default', async () => {
+    const [wish] = await fetchWishes(owner.id);
+    await expect(updateWish(wish.id, { title: undefined, note: 'n' })).resolves.toMatchObject({
+      title: wish.title,
+      note: 'n',
+    });
+    await expect(updateProfile({ display_name: undefined })).resolves.toMatchObject({
+      display_name: owner.name,
+    });
+    await expect(fetchProfile(owner.id)).resolves.toMatchObject({ display_name: owner.name });
+    const made = await createWish({ title: 'Kite', note: undefined, audience: undefined });
+    expect(made).toMatchObject({ note: null, audience: 'lists' });
+  });
+
+  it('checks a price after rounding it, as numeric(12, 2) does', async () => {
+    const [wish] = await fetchWishes(owner.id);
+    await expect(updateWish(wish.id, { price: 9999999999.999 })).rejects.toMatchObject({
+      code: 'invalid_input',
+    });
+    await expect(updateWish(wish.id, { price: 1.239 })).resolves.toMatchObject({ price: 1.24 });
   });
 
   it('keeps database-set and checked fields out of a client write', async () => {

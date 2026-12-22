@@ -1,5 +1,5 @@
 // Made-up people and products. No real people.
-import { INVITE_MAX_DAYS } from '@/lib/constants';
+import { DAY_MS, INVITE_MAX_DAYS } from '@/lib/constants';
 
 import type { ListShareMode, Wish } from '../types';
 import { addUser, emptyDb, newId, type Db } from './db';
@@ -26,7 +26,6 @@ export const SEED_CODES = {
 };
 
 const CREATED = '2026-12-01T12:00:00.000Z';
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 export function createSeed(): Db {
   const db = emptyDb();

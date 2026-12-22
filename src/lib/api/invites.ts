@@ -1,11 +1,9 @@
-import { INVITE_MAX_DAYS } from '@/lib/constants';
+import { DAY_MS, INVITE_MAX_DAYS } from '@/lib/constants';
 
 import { newCode, newId } from './mock/db';
 import { request } from './mock/server';
 import { remove } from './mock/triggers';
 import type { Invite } from './types';
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** The caller's invites that nobody has accepted, newest first. */
 export function fetchInvites(): Promise<Invite[]> {

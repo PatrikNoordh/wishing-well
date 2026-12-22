@@ -434,7 +434,9 @@ describe('photos, contacts and blocks', () => {
   });
 
   it('33: a block hides two people in every way, and lifting it brings nothing back', async () => {
-    const { link, code: linkCode, sofa } = await linked();
+    const { link, code: linkCode, sofa, christmas } = await linked();
+    // Public, as after check 31: a list that needs no contact and no link.
+    await updateListShare(christmas, 'public');
     as(D);
     await openListLink(linkCode);
     await reserveWish(sofa);

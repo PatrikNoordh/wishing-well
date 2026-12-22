@@ -14,6 +14,8 @@ describe('limits match the database checks', () => {
     [`char_length(note) <= ${constants.WISH_NOTE_MAX_LENGTH})`],
     [`char_length(url) <= ${constants.WISH_URL_MAX_LENGTH})`],
     [`char_length(store_name) <= ${constants.STORE_NAME_MAX_LENGTH})`],
+    [`char_length(image_path) <= ${constants.IMAGE_PATH_MAX_LENGTH})`],
+    [`price       numeric(${Math.log10(constants.WISH_PRICE_LIMIT) + 2}, 2)`],
     [`'wish-images', false, ${constants.IMAGE_MAX_BYTES},`],
     [`interval '${constants.INVITE_MAX_DAYS} days'`],
   ])('%s', (check) => {
