@@ -52,6 +52,19 @@ describe('StartScreen', () => {
     expect(screen).toHavePathname('/developer');
   });
 
+  it('has no way to the developer screen outside a development build', async () => {
+    Object.assign(globalThis, { __DEV__: false });
+    try {
+      await renderRouter({ _layout: RootLayout, index: StartScreen, developer: () => null });
+
+      await fireEvent(screen.getByRole('header', { name: 'Wishing Well' }), 'longPress');
+
+      expect(screen).toHavePathname('/');
+    } finally {
+      Object.assign(globalThis, { __DEV__: true });
+    }
+  });
+
   it('starts in Swedish when the phone speaks neither language', () => {
     expect(i18n.options.lng).toBe('sv');
   });
