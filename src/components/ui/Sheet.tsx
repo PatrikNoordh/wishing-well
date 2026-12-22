@@ -28,6 +28,8 @@ export type SheetProps = PropsWithChildren<{
 }>;
 
 // Closes with the Android back button, a tap outside it or a swipe down on its top.
+// Feedback for something done in a sheet goes inside it (the button says "Copied", or a
+// notice): the sheet covers the screen's Toast.
 export function Sheet({ visible, title, onClose, children }: SheetProps) {
   const { colors, shadows } = useAppTheme();
   const { t } = useTranslation();
@@ -75,7 +77,7 @@ export function Sheet({ visible, title, onClose, children }: SheetProps) {
             { backgroundColor: colors.surface, boxShadow: shadows.shadowSheet },
           ]}
         >
-          <View {...swipe.panHandlers} style={styles.top}>
+          <View {...swipe.panHandlers} testID="sheet-top" style={styles.top}>
             <View style={[styles.grabber, { backgroundColor: colors.lineStrong }]} />
             <Text accessibilityRole="header" style={[styles.title, { color: colors.ink }]}>
               {title}

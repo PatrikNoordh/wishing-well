@@ -58,6 +58,20 @@ describe('TabBar', () => {
     expect(screen.getByRole('tab', { name: 'People', selected: true })).toBeOnTheScreen();
   });
 
+  it('lets a screen stop the press', async () => {
+    const stopped = () => (
+      <Tabs tabBar={(props) => <TabBar {...props} onCameraPress={onCameraPress} />}>
+        <Tabs.Screen name="index" />
+        <Tabs.Screen name="people" listeners={{ tabPress: (event) => event.preventDefault() }} />
+      </Tabs>
+    );
+    await renderRouter({ ...routes, _layout: stopped });
+
+    await fireEvent.press(screen.getByRole('tab', { name: 'People' }));
+
+    expect(screen).toHavePathname('/');
+  });
+
   it('treats the camera as an action, not a tab', async () => {
     await renderRouter(routes);
 
