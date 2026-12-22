@@ -134,6 +134,24 @@ describe('my wishes', () => {
   });
 
   it.each([
+    ['offline', 'No network. Showing what was loaded before.'],
+    ['failing', 'Something went wrong. Try again.'],
+  ] as const)('keeps what was loaded when the next read is %s', async (network, note) => {
+    await openApp();
+    await fireEvent.press(await card(/^Sofa,/));
+    await screen.findByRole('header', { name: 'Sofa' });
+    await press('button', 'Back');
+
+    mock.network = network;
+    // Opening a wish seen before reads the lists again.
+    await fireEvent.press(await card(/^Sofa,/));
+    await press('button', 'Back');
+
+    expect(await screen.findByText(note)).toBeOnTheScreen();
+    expect(screen.getByText('Sofa')).toBeOnTheScreen();
+  });
+
+  it.each([
     [1, 2],
     [2, 1],
   ])('has the right number of columns at 360 dp and font scale %i', async (fontScale, expected) => {
