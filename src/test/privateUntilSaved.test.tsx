@@ -171,7 +171,7 @@ describe('a new wish', () => {
     await save();
 
     expect(await screen.findByLabelText('Who can see this: Everyone')).toBeOnTheScreen();
-    expect(screen.queryByText('Only you can see it now.')).toBeNull();
+    expect(screen.queryByText(/Only you can see it now|you save|will see it\./)).toBeNull();
   });
 
   it('is not called private on the grid while its save is on the way', async () => {

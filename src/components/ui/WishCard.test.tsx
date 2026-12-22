@@ -20,6 +20,15 @@ describe('WishCard', () => {
     expect(screen.getAllByRole('button')).toHaveLength(1);
   });
 
+  it('keeps the glass label from being read a second time on its own', async () => {
+    await render(<WishCard title="Lamp" label={label} onPress={() => {}} />);
+
+    expect(screen.queryByLabelText('Who can see this: Bo')).toBeNull();
+    expect(
+      screen.getByLabelText('Who can see this: Bo', { includeHiddenElements: true }),
+    ).toBeOnTheScreen();
+  });
+
   it('leaves no gap for a missing price, shop or label', async () => {
     await render(<WishCard title="Lamp" onPress={() => {}} />);
 

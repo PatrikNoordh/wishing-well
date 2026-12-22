@@ -72,10 +72,14 @@ describe('adding a wish', () => {
     picker.launchCameraAsync.mockReturnValue(new Promise(() => {}));
     await openApp();
     await press('button', 'Add a wish');
+    await waitFor(() => expect(picker.launchCameraAsync).toHaveBeenCalled());
 
     await press('button', 'Take a photo');
+    await press('button', 'Choose a photo');
 
+    expect(picker.requestCameraPermissionsAsync).toHaveBeenCalledTimes(1);
     expect(picker.launchCameraAsync).toHaveBeenCalledTimes(1);
+    expect(picker.launchImageLibraryAsync).not.toHaveBeenCalled();
   });
 
   it('saves the small copy at once, as only mine, and opens its form', async () => {
@@ -279,6 +283,29 @@ describe('adding a wish', () => {
     await press('button', 'Save');
 
     expect(await screen.findByRole('header', { name: 'This wish is gone' })).toBeOnTheScreen();
+  });
+
+  it('shows the wish in its category after a lost category write, without a retry', async () => {
+    const write = listItems.addListItem;
+    jest.spyOn(listItems, 'addListItem').mockImplementationOnce(async (item) => {
+      await write(item);
+      throw new ApiError('network');
+    });
+    await openApp(`/?category=${listId('Christmas')}`);
+    await screen.findByRole('button', { name: /^Cookbook/ });
+    await press('button', 'Add a wish');
+    await screen.findByText(/No network/);
+
+    await press('button', 'Back');
+
+    expect(await screen.findByRole('button', { name: /^New wish/ })).toBeOnTheScreen();
+  });
+
+  it('does not ask for a held photo outside Android', async () => {
+    await openApp();
+    await screen.findByText('Sofa');
+
+    expect(picker.getPendingResultAsync).not.toHaveBeenCalled();
   });
 
   it('saves the photo Android held on to after closing the app', async () => {

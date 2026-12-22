@@ -33,7 +33,6 @@ export function AddWish({ categoryId }: { categoryId?: string }) {
   const { state, save, retry } = useSaveNewWish(categoryId);
   const [problem, setProblem] = useState<Problem | null>(null);
   const picking = useRef(false);
-  const started = useRef(false);
 
   const pick = async (
     open: () => Promise<ImagePicker.ImagePickerResult | null>,
@@ -68,8 +67,6 @@ export function AddWish({ categoryId }: { categoryId?: string }) {
     pick(() => ImagePicker.launchImageLibraryAsync(PICKER_OPTIONS), 'pickFailed');
 
   const start = useEffectEvent(() => {
-    if (started.current) return;
-    started.current = true;
     const recovered = peekRecoveredPhoto();
     keepRecoveredPhoto(null);
     void (recovered ? save(recovered) : takePhoto());
