@@ -21,3 +21,6 @@ export const borderWidths = {
 
 // A pressed control shrinks a little.
 export const pressedScale = 0.97;
+
+// The glass label (GlassLabel in the design system).
+export const glass = { labelHeight: 28, blurIntensity: 24 } as const;
