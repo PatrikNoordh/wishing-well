@@ -19,8 +19,10 @@ export function useAddListItem() {
     // Lets useMyAudiences see that a write is on its way.
     mutationKey: queryKeys.listItems(userId, userId),
     mutationFn: (item: Parameters<typeof addListItem>[0]) => addListItem(item),
-    // Also after a failure: the write may have gone through though its answer was lost.
-    onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: queryKeys.listItems(userId, userId) }),
+    // Also after a failure: the write may have gone through though its answer was lost. The read
+    // is not waited for.
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.listItems(userId, userId) });
+    },
   });
 }
