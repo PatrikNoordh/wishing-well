@@ -45,7 +45,9 @@ describe('States', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
 
-    expect(screen.getByRole('alert')).toHaveTextContent('Could not load the list.');
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveTextContent('Could not load the list.');
+    expect(alert.props.accessibilityLiveRegion).toBe('polite');
     expect(onRetry).toHaveBeenCalled();
   });
 });

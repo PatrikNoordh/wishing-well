@@ -17,10 +17,11 @@ export type ListRowProps = {
   leading?: ReactNode;
   // Stays its own control, so it can be a button (a menu) beside a pressable row.
   trailing?: ReactNode;
-  onPress?: () => void;
-  // Makes the row a checkbox; `onPress` toggles it.
-  checked?: boolean;
-};
+} & (
+  | { checked?: undefined; onPress?: () => void }
+  // A checkbox, which `onPress` toggles.
+  | { checked: boolean; onPress: () => void }
+);
 
 export function ListRow({ title, subtitle, leading, trailing, onPress, checked }: ListRowProps) {
   const { colors } = useAppTheme();

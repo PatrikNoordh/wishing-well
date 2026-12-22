@@ -99,7 +99,11 @@ export function ErrorState({ text, onRetry }: { text: string; onRetry: () => voi
       <View style={[styles.disc, { backgroundColor: colors.dangerBg }]}>
         <Icon icon={CircleAlert} color="dangerText" size="xlarge" />
       </View>
-      <Text accessibilityRole="alert" style={[styles.text, { color: colors.ink }]}>
+      <Text
+        accessibilityRole="alert"
+        accessibilityLiveRegion="polite"
+        style={[styles.text, { color: colors.ink }]}
+      >
         {text}
       </Text>
       <Button label={t('actions.retry')} variant="secondary" onPress={onRetry} />

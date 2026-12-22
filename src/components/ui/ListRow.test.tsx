@@ -16,6 +16,11 @@ describe('ListRow', () => {
     expect(onPress).toHaveBeenCalled();
   });
 
+  it('cannot be a checkbox without an action', () => {
+    // @ts-expect-error: tsc fails here if `checked` is allowed without `onPress`.
+    expect(<ListRow title="Bo" checked />).toBeTruthy();
+  });
+
   it('reads the subtitle with the title', async () => {
     await render(<ListRow title="Bo" subtitle="Birthday in 12 days" onPress={jest.fn()} />);
 
