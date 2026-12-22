@@ -270,6 +270,8 @@ describe('a new wish', () => {
   it('keeps the people the owner has chosen meanwhile', async () => {
     share(null, 'contacts');
     const written = jest.spyOn(wishes, 'updateWish');
+    // Spied on before the screen holds on to the function.
+    const contacts = jest.spyOn(connections, 'fetchContacts');
     await openApp('/add');
     await form();
     await screen.findByText('Only you can see it now.');
@@ -279,8 +281,9 @@ describe('a new wish', () => {
     await reread();
     await screen.findByLabelText(`Who can see this: ${contact.name}`);
     // Saving shares nothing here, so it does not wait to know who.
-    jest.spyOn(connections, 'fetchContacts').mockRejectedValue(new ApiError('network'));
+    contacts.mockRejectedValue(new ApiError('network'));
     await reread();
+    await screen.findByLabelText('Who can see this: Not known');
 
     await save();
 
