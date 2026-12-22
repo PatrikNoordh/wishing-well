@@ -1,0 +1,23 @@
+// Component measures from the design system's components that are not spacing tokens.
+export const sizes = {
+  controlSmall: 40, // small buttons and chips; their touch target is still space12
+  avatar: 40,
+  checkbox: 26,
+  emptyDisc: 96,
+  emptyTextWidth: 280,
+  grabberWidth: 40,
+  grabberHeight: 4,
+  skeletonLine: 14,
+  cameraRing: 5,
+  cameraLift: 28, // how far the camera button rises above the tab bar
+  cameraColumn: 74, // the button with its ring
+} as const;
+
+export const borderWidths = {
+  hairline: 1,
+  control: 1.5, // borders that carry meaning
+  focus: 2,
+} as const;
+
+// A pressed control shrinks a little.
+export const pressedScale = 0.97;
