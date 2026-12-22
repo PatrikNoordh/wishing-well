@@ -4,6 +4,7 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { AppProviders } from '@/components/AppProviders';
 import { useAuth } from '@/contexts/AuthContext';
 import { useCreateInvite } from '@/hooks/useInvites';
+import { usePhotoUrl } from '@/hooks/usePhotos';
 import { useReservations, useReserveWish } from '@/hooks/useReservations';
 import { useCreateWish, useWishes } from '@/hooks/useWishes';
 import { PEOPLE } from '@/lib/api/mock/seed';
@@ -66,6 +67,12 @@ describe('switching person', () => {
 
     await act(() => jest.advanceTimersByTimeAsync(DELAY_MS));
     await waitFor(() => expect(result.current.wishes.data).toEqual([]));
+  });
+
+  it('asks for no photo when a wish has none', async () => {
+    const { result } = await renderHook(() => usePhotoUrl(null), { wrapper: AppProviders });
+    expect(result.current.fetchStatus).toBe('idle');
+    expect(result.current.data).toBeUndefined();
   });
 
   it('shows a new wish and a reservation without asking again by hand', async () => {
