@@ -22,7 +22,10 @@ export function WishCard({ title, price, shop, uri, label, onPress }: WishCardPr
 
   return (
     <Card onPress={onPress} accessibilityLabel={name}>
-      <WishPhoto uri={uri} label={label} />
+      {/* The card's name says it all, so nothing in the photo is read on its own. */}
+      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <WishPhoto uri={uri} label={label} />
+      </View>
       <View style={styles.body}>
         <Text numberOfLines={2} style={[styles.title, { color: colors.ink }]}>
           {title}
