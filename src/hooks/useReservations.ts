@@ -8,6 +8,7 @@ import {
   unreserveWish,
 } from '@/lib/api/reservations';
 import { queryKeys } from '@/lib/queryKeys';
+import { readAgain } from '@/lib/readAgain';
 
 /** The reservations on a person's wishes. Never any for the caller's own. */
 export function useReservations(ownerId: string) {
@@ -30,11 +31,11 @@ function useReservationMutation(mutationFn: (wishId: string) => Promise<void>) {
     mutationFn,
     onSettled: (_data, error) =>
       // A refusal means what is on screen is old: taken first, or no longer shared.
-      Promise.all(
-        (error
+      readAgain(
+        queryClient,
+        ...(error
           ? [queryKeys.all(userId)]
-          : [queryKeys.allReservations(userId), queryKeys.myReservations(userId)]
-        ).map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+          : [queryKeys.allReservations(userId), queryKeys.myReservations(userId)]),
       ),
   });
 }

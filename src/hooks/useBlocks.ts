@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
 import { blockPerson, fetchBlocks, unblockPerson } from '@/lib/api/blocks';
 import { queryKeys } from '@/lib/queryKeys';
+import { readAgain } from '@/lib/readAgain';
 
 export function useBlocks() {
   const { userId } = useAuth();
@@ -15,7 +16,7 @@ export function useBlockPerson() {
   return useMutation({
     mutationFn: (personId: string) => blockPerson(personId),
     // A block reaches everything the two had between them.
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.all(userId) }),
+    onSettled: () => readAgain(queryClient, queryKeys.all(userId)),
   });
 }
 
@@ -24,6 +25,6 @@ export function useUnblockPerson() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (personId: string) => unblockPerson(personId),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.all(userId) }),
+    onSettled: () => readAgain(queryClient, queryKeys.all(userId)),
   });
 }

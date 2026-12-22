@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
 import { fetchContacts, removeContact } from '@/lib/api/connections';
 import { queryKeys } from '@/lib/queryKeys';
+import { readAgain } from '@/lib/readAgain';
 
 export function useContacts() {
   const { userId } = useAuth();
@@ -15,6 +16,6 @@ export function useRemoveContact() {
   return useMutation({
     mutationFn: (personId: string) => removeContact(personId),
     // Shares, choices and reservations go with the contact.
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.all(userId) }),
+    onSettled: () => readAgain(queryClient, queryKeys.all(userId)),
   });
 }

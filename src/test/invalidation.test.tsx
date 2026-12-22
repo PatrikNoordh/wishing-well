@@ -1,6 +1,7 @@
 // What each change makes the app read again. Every hook stays mounted, as the screens under
 // the one that made the change do.
 import { act, renderHook, waitFor } from '@testing-library/react-native';
+import { useState } from 'react';
 
 import { AppProviders } from '@/components/AppProviders';
 import { useBlockPerson, useBlocks, useUnblockPerson } from '@/hooks/useBlocks';
@@ -16,8 +17,20 @@ import {
   useUnreserveWish,
 } from '@/hooks/useReservations';
 import { useCreateWish, useUpdateWish, useWish, useWishes } from '@/hooks/useWishes';
+import * as blocksApi from '@/lib/api/blocks';
+import * as connectionsApi from '@/lib/api/connections';
+import { ApiError } from '@/lib/api/errors';
+import * as acceptInviteApi from '@/lib/api/acceptInvite';
+import * as invitesApi from '@/lib/api/invites';
+import * as listItemsApi from '@/lib/api/listItems';
 import { PEOPLE, SEED_CODES } from '@/lib/api/mock/seed';
 import { mock, resetMock } from '@/lib/api/mock/server';
+import * as openListLinkApi from '@/lib/api/openListLink';
+import * as profilesApi from '@/lib/api/profiles';
+import * as reservationsApi from '@/lib/api/reservations';
+import * as wishesApi from '@/lib/api/wishes';
+
+import { holdNextRead } from './slowReads';
 
 const { owner, contact, stranger } = PEOPLE;
 
@@ -185,5 +198,209 @@ describe('after a change, what is on screen is read again', () => {
     await act(() => expect(screen.current.reserve.mutateAsync(lamp)).rejects.toThrow());
 
     await waitFor(() => expect(titles(screen.current.wishes.data)).toEqual(['Headphones']));
+  });
+});
+
+type Query = { data?: unknown };
+type Run = () => Promise<unknown>;
+
+const christmas = () => mock.db.lists.find((l) => l.title === 'Christmas')!.id;
+
+// Each hook that writes, with a read it must make again. `write` names what the hook calls.
+type Change = {
+  who?: { id: string };
+  read: [object, string];
+  write: [object, string];
+  setUp?: () => void;
+  use: () => { read: Query; run: Run };
+};
+
+const CHANGES: Record<string, Change> = {
+  'making a wish': {
+    read: [wishesApi, 'fetchWishes'],
+    write: [wishesApi, 'createWish'],
+    use: () => {
+      const read = useWishes(owner.id);
+      const { mutateAsync } = useCreateWish();
+      return { read, run: () => mutateAsync({ title: 'Kite' }) };
+    },
+  },
+  'changing a wish, for my wishes': {
+    read: [wishesApi, 'fetchWishes'],
+    write: [wishesApi, 'updateWish'],
+    use: () => {
+      const read = useWishes(owner.id);
+      const { mutateAsync } = useUpdateWish();
+      // Looked up once, as the change renames it.
+      const [sofa] = useState(() => seeded('Sofa'));
+      return {
+        read,
+        run: () => mutateAsync({ wishId: sofa, changes: { title: 'Armchair' } }),
+      };
+    },
+  },
+  'changing a wish, for the wish': {
+    read: [wishesApi, 'fetchWish'],
+    write: [wishesApi, 'updateWish'],
+    use: () => {
+      const [id] = useState(() => seeded('Sofa'));
+      const read = useWish(id);
+      const { mutateAsync } = useUpdateWish();
+      // Looked up once, as the change renames it.
+      const [sofa] = useState(() => seeded('Sofa'));
+      return {
+        read,
+        run: () => mutateAsync({ wishId: sofa, changes: { title: 'Armchair' } }),
+      };
+    },
+  },
+  'putting a wish in a category': {
+    read: [listItemsApi, 'fetchListItems'],
+    write: [listItemsApi, 'addListItem'],
+    use: () => {
+      const read = useListItems(owner.id);
+      const { mutateAsync } = useAddListItem();
+      return {
+        read,
+        run: () => mutateAsync({ list_id: christmas(), wish_id: seeded('Sofa') }),
+      };
+    },
+  },
+  'making an invite': {
+    read: [invitesApi, 'fetchInvites'],
+    write: [invitesApi, 'createInvite'],
+    use: () => {
+      const read = useInvites();
+      const { mutateAsync } = useCreateInvite();
+      return { read, run: () => mutateAsync() };
+    },
+  },
+  'revoking an invite': {
+    read: [invitesApi, 'fetchInvites'],
+    write: [invitesApi, 'revokeInvite'],
+    use: () => {
+      const read = useInvites();
+      const { mutateAsync } = useRevokeInvite();
+      const open = () => mock.db.invites.find((i) => i.inviter_id === owner.id)!.id;
+      return { read, run: () => mutateAsync(open()) };
+    },
+  },
+  'accepting an invite': {
+    who: stranger,
+    read: [connectionsApi, 'fetchContacts'],
+    write: [acceptInviteApi, 'acceptInvite'],
+    use: () => {
+      const read = useContacts();
+      const { mutateAsync } = useAcceptInvite();
+      return { read, run: () => mutateAsync(SEED_CODES.inviteFromOwner) };
+    },
+  },
+  'removing a contact': {
+    read: [connectionsApi, 'fetchContacts'],
+    write: [connectionsApi, 'removeContact'],
+    use: () => {
+      const read = useContacts();
+      const { mutateAsync } = useRemoveContact();
+      return { read, run: () => mutateAsync(contact.id) };
+    },
+  },
+  blocking: {
+    read: [blocksApi, 'fetchBlocks'],
+    write: [blocksApi, 'blockPerson'],
+    use: () => {
+      const read = useBlocks();
+      const { mutateAsync } = useBlockPerson();
+      return { read, run: () => mutateAsync(contact.id) };
+    },
+  },
+  unblocking: {
+    read: [blocksApi, 'fetchBlocks'],
+    write: [blocksApi, 'unblockPerson'],
+    setUp: () =>
+      mock.db.blocks.push({ blocker_id: owner.id, blocked_id: contact.id, created_at: '' }),
+    use: () => {
+      const read = useBlocks();
+      const { mutateAsync } = useUnblockPerson();
+      return { read, run: () => mutateAsync(contact.id) };
+    },
+  },
+  'opening a list link': {
+    who: stranger,
+    read: [wishesApi, 'fetchWishes'],
+    write: [openListLinkApi, 'openListLink'],
+    use: () => {
+      const read = useWishes(owner.id);
+      const { mutateAsync } = useOpenListLink();
+      return { read, run: () => mutateAsync(SEED_CODES.birthdayLink) };
+    },
+  },
+  'changing my name': {
+    read: [profilesApi, 'fetchProfile'],
+    write: [profilesApi, 'updateProfile'],
+    use: () => {
+      const read = useProfile(owner.id);
+      const { mutateAsync } = useUpdateProfile();
+      return { read, run: () => mutateAsync({ display_name: 'Ann' }) };
+    },
+  },
+  reserving: {
+    read: [reservationsApi, 'fetchReservations'],
+    write: [reservationsApi, 'reserveWish'],
+    use: () => {
+      const read = useReservations(contact.id);
+      const { mutateAsync } = useReserveWish();
+      return { read, run: () => mutateAsync(seeded('Running shoes')) };
+    },
+  },
+  'undoing a reservation': {
+    read: [reservationsApi, 'fetchMyReservations'],
+    write: [reservationsApi, 'unreserveWish'],
+    use: () => {
+      const read = useMyReservations();
+      const { mutateAsync } = useUnreserveWish();
+      return { read, run: () => mutateAsync(seeded('Board game')) };
+    },
+  },
+};
+
+// TanStack Query restarts a read on its way only when it has data, and would take the answer of
+// a first one, made before the write, for news.
+describe('a first read on its way when a change is made', () => {
+  beforeEach(() => {
+    resetMock();
+    mock.delayMs = 0;
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  const cases = Object.keys(CHANGES).flatMap((name) => [
+    [name, 'is answered'],
+    [name, 'loses its answer'],
+  ]);
+
+  it.each(cases)('is made again after %s, which %s', async (name, end) => {
+    const change = CHANGES[name];
+    change.setUp?.();
+    const api = change.write[0] as Record<string, (...args: unknown[]) => Promise<unknown>>;
+    const write = api[change.write[1]];
+    if (end === 'loses its answer') {
+      jest.spyOn(api, change.write[1]).mockImplementation(async (...args) => {
+        await write(...args);
+        throw new ApiError('network');
+      });
+    }
+    const read = holdNextRead(...change.read);
+    const screen = await screenAs(change.who ?? owner, change.use);
+    await waitFor(() => expect(read.started()).toBe(true));
+    read.answer();
+
+    await act(() => screen.current.run().catch(() => {}));
+    await act(() => read.arrive());
+
+    // What the server holds now, asked directly.
+    const real = (change.read[0] as typeof api)[change.read[1]];
+    await waitFor(() => expect(read.calls()).toBeGreaterThan(1));
+    const [args] = jest.mocked(real).mock.calls;
+    const now = await real(...args);
+    await waitFor(() => expect(screen.current.read.data).toEqual(now));
   });
 });

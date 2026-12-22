@@ -10,6 +10,7 @@ import {
   type WishChanges,
 } from '@/lib/api/wishes';
 import { queryKeys } from '@/lib/queryKeys';
+import { readAgain } from '@/lib/readAgain';
 
 export function useWishes(ownerId: string) {
   const { userId } = useAuth();
@@ -30,10 +31,8 @@ export function useCreateWish() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (wish: NewWish) => createWish(wish),
-    // The read after it starts here and is not waited for: a write is done when it is answered.
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.wishes(userId, userId) });
-    },
+    // Also after a failure: the write may have gone through though its answer was lost.
+    onSettled: () => readAgain(queryClient, queryKeys.wishes(userId, userId)),
   });
 }
 
@@ -45,12 +44,9 @@ export function useUpdateWish() {
     mutationKey: queryKeys.wishes(userId, userId),
     mutationFn: ({ wishId, changes }: { wishId: string; changes: WishChanges }) =>
       updateWish(wishId, changes),
-    // Also after a failure: the write may have gone through though its answer was lost. The
-    // reads start before the write counts as done, so nothing shows old data as known, and are
-    // not waited for, so a slow one holds up nothing.
-    onSettled: (_wish, _error, { wishId }) => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.wishes(userId, userId) });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.wish(userId, wishId) });
-    },
+    // Also after a failure, as above. The reads start before the write counts as done, so
+    // nothing shows old data as known.
+    onSettled: (_wish, _error, { wishId }) =>
+      readAgain(queryClient, queryKeys.wishes(userId, userId), queryKeys.wish(userId, wishId)),
   });
 }
