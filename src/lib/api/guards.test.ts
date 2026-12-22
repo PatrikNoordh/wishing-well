@@ -226,7 +226,7 @@ describe('links, reservations and lists', () => {
     // Planted: the policy lets the owner of the list see the row whatever it points at.
     mock.db.list_items.push({
       list_id: list('Christmas').id,
-      wish_id: wish('Tent').id,
+      wish_id: 'gone',
       created_at: '',
     });
     expect(await fetchListItems(owner.id)).toHaveLength(mine + 1);
