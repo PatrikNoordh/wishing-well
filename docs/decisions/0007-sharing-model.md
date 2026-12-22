@@ -42,3 +42,5 @@ Example: Jakob sees three things, Sofia ten, mum fifteen, depending only on what
 - The glass label on the owner's card shows the result, whichever way it came ("Bo, Cleo +2"), and the sheet explains the ways ("Via Christmas: Mum, Bo").
 - 26 RLS checks cover the model (34 after `0009`), and every guard in `can_view_wish` and `can_view_list` was broken on purpose once to see a check fail.
 - Groups of contacts ("Family") can be added later as a shortcut for choosing people, without changing the rules.
+
+**Note, 2026-12-22 (WISH-30).** A wish added from the camera is written with audience `only_me` and switched to `lists` when its form is first saved, so it is not shown to anyone before it has a name and the owner has read who will see it. This is the one place the app sets an audience itself; everywhere else only the owner does. No schema change: the default stays `lists`.

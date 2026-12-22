@@ -420,7 +420,11 @@ Format: `- [ ] <What is wrong or could be better> — <file or screen> (found in
 - [ ] Changing a list's sharing, the chosen people of a list or wish, a new list link, and reading a link and who opened it have data functions in `src/lib/api/` but no hooks; add them with their screens (WISH-13) — `src/hooks/` (found in WISH-5)
 - [ ] The form after a new photo has only title and note; price, shop and link come with the full create and edit — `src/components/wishes/NewWishForm.tsx`, WISH-11 (found in WISH-30)
 - [ ] When Android closes the app while the camera is open, the photo is saved in "All" and the selected category is forgotten — `src/hooks/useRecoveredPhoto.ts`, WISH-14 (found in WISH-30)
-- [ ] A photo whose save failed is kept only while Add is open; leaving it drops the photo — `src/hooks/useSaveNewWish.ts`, WISH-14 (found in WISH-30)
+- [ ] A photo whose save failed is kept only while Add is open; leaving it keeps the wish without its photo, with no way to add it later — `src/hooks/useSaveNewWish.ts`, WISH-14 (found in WISH-30)
+- [ ] A new wish left unsaved stays "Only me" until it can be changed in edit or "Who can see this?" — `src/components/wishes/NewWishForm.tsx`, WISH-11 or WISH-13 (found in WISH-30)
+- [ ] If the answer to the first write of a new wish is lost, "Try again" makes a second wish: the client cannot name the row itself — `src/hooks/useSaveNewWish.ts`, WISH-14 (found in WISH-30)
+- [ ] The real `addListItem` must ignore a wish that is already in the category, as the mock does, so a retried write succeeds — `src/lib/api/listItems.ts`, WISH-6 (found in WISH-30)
+- [ ] A wish both on a list shared with contacts and on one shared by link is described as "Anyone with the link" only, which does not say that all contacts see it too — `src/lib/audience.ts`, WISH-13 (found in WISH-30)
 
 
 ## Found while reviewing PRs
