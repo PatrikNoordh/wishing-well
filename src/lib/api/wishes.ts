@@ -21,7 +21,7 @@ const PRICE_LIMIT = 1e10;
 // The columns a client may write. Anything else, `owner_id` above all, is dropped.
 const wishFields = z.object({
   // btrim() trims spaces only.
-  title: text(Number.MAX_SAFE_INTEGER).refine((value) => {
+  title: z.string().refine((value) => {
     const length = [...value.replace(/^ +| +$/g, '')].length;
     return length >= 1 && length <= WISH_TITLE_MAX_LENGTH;
   }),
