@@ -6,5 +6,55 @@
   "person": {
     "birthdayInDays_one": "Fyller år om {{count}} dag",
     "birthdayInDays_other": "Fyller år om {{count}} dagar"
+  },
+  "actions": {
+    "back": "Tillbaka",
+    "close": "Stäng",
+    "retry": "Försök igen"
+  },
+  "field": {
+    "count": "{{length}}/{{max}}",
+    "characters_one": "{{length}} av {{count}} tecken",
+    "characters_other": "{{length}} av {{count}} tecken"
+  },
+  "states": {
+    "loading": "Laddar"
+  },
+  "tabs": {
+    "wishes": "Önskningar",
+    "people": "Folk",
+    "reserved": "Reserverat",
+    "me": "Jag",
+    "add": "Lägg till en önskan"
+  },
+  "developer": {
+    "title": "Utvecklarsida",
+    "theme": "Tema",
+    "themePhone": "Telefonen",
+    "themeLight": "Ljust",
+    "themeDark": "Mörkt",
+    "primary": "Primär",
+    "secondary": "Sekundär",
+    "destructive": "Förstörande",
+    "ghost": "Text",
+    "small": "Liten",
+    "loading": "Laddar…",
+    "disabled": "Avstängd",
+    "favourite": "Favorit",
+    "fieldLabel": "Titel",
+    "fieldHint": "Vad är det?",
+    "fieldError": "Skriv en titel.",
+    "card": "Ett kort",
+    "row": "Bo",
+    "rowNote": "Fyller år om 12 dagar",
+    "chipNew": "Ny kategori",
+    "chip": "Jul",
+    "openSheet": "Öppna panelen",
+    "openToast": "Visa meddelandet",
+    "toast": "Kopierad",
+    "empty": "Inget reserverat än.",
+    "emptyTitle": "Din första önskan",
+    "error": "Det gick inte att hämta listan.",
+    "camera": "Kameraknappen trycktes"
   }
 }
