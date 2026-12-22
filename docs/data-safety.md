@@ -107,6 +107,7 @@ Each runs past RLS to answer one question about the caller, or to do one control
 | Way it could leak | Guard | Test |
 |---|---|---|
 | A new wish or list is visible before sharing | `share` defaults to `private`, `audience` to `lists`; the main list starts private. A wish added from the camera is written as `only_me` by the app, so a shared list does not show it before its form is saved | checks 1, 10; `src/test/privateUntilSaved.test.tsx` (on mock data) |
+| The app calls a shared wish private because an answer from before a write counts as fresh | Every mutation hook cancels the reads on their way before it reads again (`src/lib/readAgain.ts`) | `src/test/staleRead.test.tsx`, `src/test/invalidation.test.tsx` (on mock data) |
 | A save goes on as the next person, and the photo lands in their folder | Each step of saving a new wish checks that the person who opened Add is still signed in, and stops otherwise | `src/test/saveNewWish.test.tsx` (on mock data) |
 | A wish for chosen people or "only me" shows through a shared list | `can_view_wish` looks at `audience` first; `people` and `only_me` ignore the lists | checks 12, 13 |
 | The name of an unshared category ("Present for Bo") | `lists_select` uses `can_view_list`; the main list's sharing does not reveal categories | checks 11, 12 |
