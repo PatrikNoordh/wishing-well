@@ -122,6 +122,18 @@ describe('adding a wish', () => {
     expect(myWishes()).toHaveLength(1);
   });
 
+  it('does not write a title or note that is too long', async () => {
+    await openApp();
+    await press('button', 'Add a wish');
+    await form();
+
+    await fireEvent.changeText(screen.getByLabelText('Title'), 'a'.repeat(121));
+    await press('button', 'Save');
+
+    expect(await screen.findByText(/Something is too long/)).toBeOnTheScreen();
+    expect(mock.db.wishes.at(-1)).toMatchObject({ title: 'New wish', audience: 'only_me' });
+  });
+
   it('puts the wish in the category that is selected', async () => {
     await openApp();
     await fireEvent.press(await screen.findByRole('button', { name: 'Christmas' }));

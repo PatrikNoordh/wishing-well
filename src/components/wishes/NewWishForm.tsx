@@ -26,9 +26,11 @@ import { useAppTheme } from '@/theme/useAppTheme';
 
 import { useAudienceText } from './useAudienceText';
 
+// The lengths are checked where the wish is written (src/lib/api/wishes.ts), and the fields
+// stop the typing there.
 const form = z.object({
-  title: z.string().trim().min(1).max(WISH_TITLE_MAX_LENGTH),
-  note: z.string().trim().max(WISH_NOTE_MAX_LENGTH),
+  title: z.string().trim().min(1),
+  note: z.string().trim(),
 });
 
 type FieldsProps = { wish: Wish; read: ReturnType<typeof useWish>; onSaved: () => void };
