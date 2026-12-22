@@ -48,6 +48,9 @@
       "Bash(npx supabase stop*)",
       "Bash(npx supabase status*)"
     ],
+    "ask": [
+      "Bash(gh pr merge*)"
+    ],
     "deny": [
       "Bash(git push --force:*)",
       "Bash(git push -f:*)",
@@ -168,7 +171,15 @@
       "Bash(npx expo whoami*)",
       "Read(~/.expo/**)",
       "Read(./.env)",
-      "Read(./.env.production)"
+      "Read(./.env.production)",
+      "Bash(git push * --force*)",
+      "Bash(git push * -f*)",
+      "Bash(git push * +*)",
+      "Bash(git push --mirror*)",
+      "Bash(gh pr merge *--admin*)",
+      "Bash(gh api *pulls/*/merge*)",
+      "Bash(gh api *mergePullRequest*)",
+      "Bash(gh api *branches/*/protection*)"
     ]
   }
 }

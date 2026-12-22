@@ -1,0 +1,194 @@
+---
+name: wish-rush
+description: "Build as many Wishing Well tickets as possible in a row without stopping: each one built, reviewed by a fresh agent, fixed and committed on its own branch, stacked on the one before. Ends with one question: ship them all? Use when asked to rush, 'build as much as you can', 'keep going', 'build the whole epic' or 'build WISH-4 to WISH-8'."
+argument-hint: "Nothing for the next tickets in order, or a range (WISH-4 to WISH-8), a number (3), 'epic 2', or 'ship'"
+---
+
+# Rush: build ticket after ticket
+
+One message from the developer, one answer at the end. Everything in between runs by itself. Follow `CLAUDE.md`, above all § Stages and § Working on your own.
+
+The argument is: `$ARGUMENTS`
+
+| Argument | Builds |
+|---|---|
+| nothing | The next open tickets in WISH order, until something stops the rush, at most **6** |
+| `3`, `WISH-4 to WISH-8`, `epic 2` | Exactly those. A named range or epic may pass 6 |
+| `ship` | Nothing new. Goes to § Ship with what `.wish/rush.md` lists as ready |
+
+Nothing is pushed, merged or posted while building. That is § Ship, after a yes.
+
+---
+
+## Step 1 — Preflight
+
+The developer is still here now and may not be later, so find everything that could stop the rush **before** starting. Run these side by side:
+
+```bash
+git status --short --branch
+git fetch -q origin && git log --oneline HEAD..origin/main
+gh issue list --state open --limit 200 --json number,title,body,milestone
+gh pr list --state open --json number,title,headRefName,headRefOid
+pg_isready
+docker info --format '{{.ServerVersion}}'
+cat .wish/rush.md
+```
+
+| Found | Do |
+|---|---|
+| `.wish/rush.md` with unfinished tickets | Continue that rush (§ Continue), don't start a second one |
+| Uncommitted work | Ask what to do with it. Never stash, commit or discard it on your own |
+| `pg_isready` fails, and a ticket touches `supabase/` | Ask the developer to start Postgres. Without it no RLS test runs, and such a ticket is not reviewed as safe |
+| Docker is down, and a ticket needs the local Supabase stack | Ask the developer to start Docker |
+| `origin/main` cannot be fetched or `gh` is signed out | Ask the developer to fix it |
+
+Then read the tickets in the rush and show the plan. Ask everything there is to ask **in one message**; with no questions, start at once.
+
+```
+## Rush: WISH-<a> to WISH-<b>
+Starts from: <origin/main, or the branch it stacks on>
+| Ticket | Level | Waits for | Only you can do |
+Questions: <or leave out>
+```
+
+- **Order:** WISH order, but a ticket never comes before one it depends on (`Depends on:` in the issue, or a file or table an earlier ticket creates).
+- **"Only you can do"** (creating the Supabase project, `db push`, EAS builds, testing on a real phone, provider keys) does not stop a ticket. Everything around it is built, and it goes on the list in Step 4.
+- An epic border does not stop the rush. The epic's checkpoint is listed as waiting for the developer.
+
+---
+
+## Step 2 — One ticket at a time
+
+Tickets run **one after another**, never two at once: they share one working folder.
+
+**Branch.** The first ticket starts from `origin/main`, or, when the ticket before it is finished but not merged, from the tip of that branch. Every later ticket starts from the tip of the ticket before it:
+
+```bash
+git switch -c wish/WISH-<N>-short-description <base> --no-track
+```
+
+Write the full commit it started from in `.wish/rush.md` as its **Base**. § Ship cannot move the branch onto `main` without it.
+
+**Build.** Start a new agent (the Agent tool, `subagent_type: "general-purpose"`), so each ticket gets a clean head and this session stays short:
+
+```
+You are building one ticket in the repository at <repo root>, on the branch <branch>, which is already
+checked out. Invoke the Skill tool with skill "wish-implement-ticket" and args "WISH-<N> rush", and follow
+it to the end. Earlier tickets in this rush are already on this branch: build on them, don't redo them.
+You cannot ask the user anything. Answer with: the full commit, the level, each AC as done or not done,
+what only the developer can do, and what stopped you, if anything.
+```
+
+**Review.** Run the stages for the level (`CLAUDE.md` § Stages):
+
+1. **Normal and risky:** a new agent runs `/wish-review-pr WISH-<N>` (§ Reviewers).
+2. **All:** the build agent runs `/wish-self-review WISH-<N>`, reached with SendMessage because it knows the code. If it is gone, a new agent does it.
+3. **Risky:** a new agent runs `/wish-prepush-review WISH-<N>`. ❌ FIX FIRST: back to 2 with its findings, then one more round in a **new** agent. At most **two** rounds.
+
+Work out the level from the diff after every step, not from memory. A fix that raises it adds the stages of the new level.
+
+**Close it.** Check for yourself, don't take the agent's word for it: `git status --short` is empty, `HEAD` is the commit in the last report, and the last report has no open 🔴. Then update `.wish/rush.md` and start the next ticket. At most one status line to the developer per ticket.
+
+---
+
+## Reviewers
+
+A reviewer is always a **new** agent: `subagent_type: "general-purpose"`, `model` set to the reviewer model in `CLAUDE.md` § Stages. Never a fork, and never a message to an earlier reviewer. The prompt is this and nothing more, so it learns nothing from the build:
+
+```
+You are a fresh reviewer of the repository at <repo root>. Invoke the Skill tool with skill
+"<wish-review-pr or wish-prepush-review>" and args "WISH-<N> base <full Base commit>", and follow it to
+the end. You cannot ask the user anything: put questions in the report. Change nothing in the repository
+except the report file. Answer with the verdict, the full commit and one line per finding.
+```
+
+- Note the branch, `HEAD` and `git status --short` before, and change nothing meanwhile. If they differ afterwards, stop: another session may be using the folder.
+- The report must be in the ticket's stage folder and name `HEAD`. If not, start one more new agent. If that fails too, park the ticket.
+- Never write or edit a reviewer's report.
+
+---
+
+## Step 3 — When something is in the way
+
+The rush keeps going whenever that is safe. Choose the first row that fits:
+
+| Problem | Do |
+|---|---|
+| Unclear, but the spec, the issue or the code answers it | Go on. Nothing to report |
+| Unclear, nothing answers it, easy to change later | Take the simplest option that fits, and list it under "Decided myself" |
+| An AC only the developer can do | Build around it, leave the AC open, list it under "Needs you" |
+| A dependency or native module the ticket does not name | Solve it without. If that is impossible, **park** |
+| A schema, RLS or grant change the ticket does not ask for | **Park** |
+| It would break a security rule | **Park**. Never find a way around it |
+| Checks that still fail after three honest attempts, or a second ❌ FIX FIRST | **Park** |
+
+**Park:** commit what works, write in `.wish/rush.md` what stopped it and the one question, and go on with the next ticket that does not depend on it. That ticket starts from the last **finished** branch, so nothing parked ends up in the stack.
+
+**Stop the whole rush** only when every ticket left depends on a parked one, when uncommitted work appears that the rush did not make, or when the branch was switched by someone else. Send a push notification if that is available.
+
+Never, however much time it would save: skip a stage, weaken or delete a test to get it green, use `--no-verify`, or run anything against the Supabase project or EAS.
+
+---
+
+## The rush log
+
+`.wish/rush.md` is on disk so a rush survives a restart, a usage limit or a compacted conversation. Update it after every step, not only at the end:
+
+```markdown
+# Rush, started <date>
+Tickets: WISH-<a> to WISH-<b>
+
+| Ticket | Branch | Base | Tip | Level | State |
+|---|---|---|---|---|---|
+| WISH-4 | wish/WISH-4-… | <full sha> | <full sha> | normal | building / reviewing / ready / parked: <why> / shipped: PR <n> |
+
+## Needs you
+- WISH-<N>: <what, with the exact command>
+## Decided myself
+- WISH-<N>: <choice, and why>
+## Try on the phone
+- WISH-<N>: <step, and who it is run as>
+```
+
+### Continue
+
+Run `/wish-rush` again after any stop. Read the log and compare it with the branches: git is right when they disagree. Go on with the first ticket that is not `ready`, `parked` or `shipped`, from the stage its reports show. An answer the developer gave in the chat is written in the log, and never asked again.
+
+---
+
+## Step 4 — The one message at the end
+
+Short enough to read on a phone:
+
+```
+**Rush: <n> tickets ready, <n> parked.** Nothing is pushed.
+
+- **WISH-4** <title>: <what you can do now, in one sentence>
+- …
+
+Parked: <ticket: why, and the question. Leave out if none>
+Needs you: <each step with its command, or "nothing">
+Decided myself: <the choices worth knowing about, or "nothing">
+Not tested: <phone, emulator, or the project>
+
+Ship WISH-4, WISH-5 and WISH-6: push, open the PRs, and squash-merge each one when CI is green?
+```
+
+Name every ticket in the question, because the yes covers exactly those. The phone steps are in the log; offer the list, don't paste it.
+
+---
+
+## Ship
+
+Only after the developer's own yes in the chat to the question above, or their own `/wish-rush ship`. `ship` without a list in this conversation: show the tickets and ask the question first. "Only push", or "don't merge", is followed to the letter.
+
+Bottom of the stack first, one ticket completely done before the next one starts:
+
+1. Run `/wish-git-ship WISH-<N>`. It moves the branch onto `main` (its § Stacked branches), checks, pushes and opens the PR.
+2. Wait for CI in the background: `gh pr checks <PR number> --watch --fail-fast`.
+3. **A migration:** stop before the merge and hand over the commands in `wish-git-ship` Step 7. Go on when the developer has pasted the result.
+4. Read the title and description once more: they are what stays on `main`. Merge as `CLAUDE.md` § Merging says, read back `git log -1 origin/main`, then mark it `shipped` in the log and take the next one.
+
+Red CI: fix it on the branch when the cause is plain, run the self-review for the fix, and push again. A conflict, a changed patch after the rebase, or a second red run: stop there. What is above it in the stack waits too.
+
+At the end: which PRs merged, what is left, what needs the developer, and whether a new development build is needed.

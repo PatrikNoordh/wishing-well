@@ -35,6 +35,9 @@ coverage/
 eval/runs/
 .maestro/screenshots/
 
+# Stage reports and the rush log (CLAUDE.md § Stages)
+.wish/
+
 # OS and editors
 .DS_Store
 *.log

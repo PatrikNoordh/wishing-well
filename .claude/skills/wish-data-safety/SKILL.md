@@ -1,7 +1,7 @@
 ---
 name: wish-data-safety
 description: "Check that no Wishing Well data is lost or left half done, that nobody sees or changes data they should not, and that the owner never learns a wish is reserved. Diff mode (default) checks the current branch against docs/data-safety.md and reads only the chains the diff touches; full mode checks the whole schema, policies, grants, Edge Functions and scripts and rebuilds the map. Use when asked for a data-safety check, from /wish-review-pr (diff) and /wish-epic-close (full), or before a migration that changes who owns or sees rows."
-argument-hint: "diff (default) or full. diff checks the current branch against main"
+argument-hint: "diff (default), optionally 'base <commit>' for a stacked branch, or full"
 allowed-tools: Bash(git diff *), Bash(git log --oneline *), Bash(git rev-parse *), Bash(grep -rn *), Bash(bash supabase/tests/run_local.sh), Bash(psql *), Bash(createdb *), Bash(dropdb *), Read, Glob, Grep
 ---
 
@@ -18,6 +18,8 @@ The mode is: `$ARGUMENTS` (empty means `diff`).
 ## Diff mode
 
 ### Step 1 — Is a data path touched?
+
+For a stacked branch, use the commit after `base` in the argument, or the ticket's Base in `.wish/rush.md`, instead of `origin/main` in every command below.
 
 ```bash
 git diff origin/main...HEAD --name-only
@@ -140,5 +142,5 @@ The same lenses over everything. It rebuilds the map from what is really there, 
 - Never run a remote Supabase command; print it for the developer.
 - Never write a secret, real data or an exploit to `docs/data-safety.md`, an issue or a review: the repo is public. A gap that reaches another person's data, or lets an owner learn about a reservation, goes to an issue with the `security` label before it goes in the map, and once there are real users (the family's phones, from epic 6), to a private GitHub security advisory instead.
 - Never call something a guard without naming its proof, or "none".
-- Do not fix findings from this skill unless the caller says so: `/wish-review-pr` fixes 🔴 on the branch, `/wish-epic-close` triages the rest.
+- Do not fix findings from this skill unless the caller says so: `/wish-self-review` fixes 🔴 on the branch, `/wish-epic-close` triages the rest.
 - In diff mode, never read past the chains the diff reaches.

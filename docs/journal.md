@@ -13,6 +13,11 @@ Format:
 
 ---
 
+## 2026-12-22 — A workflow for rushing
+**What happened:** Took over the stages from my project hus-tomte: a failing test first, a fresh reviewer that has not seen the build, every guard broken on purpose, and a last reviewer that only tries to break it. New here is `/wish-rush`, which builds ticket after ticket, each branch stacked on the one before, and asks once at the end whether to ship them.
+**What I learned / decided:** The app is for me and my closest for now, so speed comes before a store release. What costs time is waiting for me, not the reviews, so those stay and the questions, the phone tests and the merges are collected instead. Squash merges and stacked branches only work together if each branch remembers which commit it started from.
+**Next:** The first rush, from WISH-4.
+
 ## 2026-11-25 — WISH-3: two languages and the theme
 **What happened:** Text, colours, sizes and formats each got one home. Every guard was broken on purpose and seen to fail: a missing Swedish key, a misspelled key, a limit that differs from the database, a whole-library icon import. The contrast test found one bad pair in the design system: dark text on the pressed accent was 4.24:1 in light mode, so the design system and the app now use a slightly lighter shade (`#C18F74`, 4.51:1).
 **What I learned / decided:** English formats prices and times as in Sweden too (`en-SE`): with `en-GB` the same price reads "SEK 1,299" instead of "1 299 kr". Fonts and icons are imported one file at a time, because Metro would otherwise bundle every weight and every icon.

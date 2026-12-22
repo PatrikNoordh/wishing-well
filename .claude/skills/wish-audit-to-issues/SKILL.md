@@ -22,6 +22,7 @@ Look back in this conversation for the most recent output of one of these:
 
 - `/wish-epic-review` (sections Blockers and Warnings)
 - `/wish-review-pr` (the Issues table)
+- `/wish-prepush-review` (Findings) and `/wish-data-safety` (the risk table)
 - any other code review or audit with severities
 
 If there is none, stop:

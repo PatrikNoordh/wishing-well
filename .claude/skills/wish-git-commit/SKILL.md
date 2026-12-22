@@ -25,7 +25,7 @@ Examples:
 (claude-opus-5-5) test [WISH-14] Check that a re-encoded photo carries no location
 ```
 
-Take `WISH-<N>` from the branch name (`wish/WISH-<N>-...`). If the branch has no ticket id, stop and ask which ticket the work belongs to.
+Take `WISH-<N>` from the branch name (`wish/WISH-<N>-...`). On a branch for work without a ticket (`wish/<short-name>`), use one word for the area, the same on the whole branch: `[setup]`. On `wish/epic-<N>-review`: `[Epic <N>]`. Any other branch without a ticket id: stop and ask which ticket the work belongs to.
 
 ## Types
 
@@ -41,15 +41,7 @@ Take `WISH-<N>` from the branch name (`wish/WISH-<N>-...`). If the branch has no
 
 ## Before every commit
 
-```bash
-bash scripts/check-english.sh
-npm run lint
-npx tsc --noEmit
-npm test
-npm run build
-```
-
-All five must pass. `npm run build` (an `expo export` of the JS bundle) does not type-check, so `tsc` is not optional. If the commit touches `supabase/`, also run `bash supabase/tests/run_local.sh` (see `wish-implement-ticket` § Validation).
+Run `CLAUDE.md` § Checks, side by side. All must pass, also the rows for `supabase/` when the commit touches it.
 
 ## Splitting into several commits
 
@@ -64,7 +56,7 @@ All five must pass. `npm run build` (an `expo export` of the JS bundle) does not
 - The ticket id repeats on every commit in the branch
 - Imperative mood, subject under 72 characters, no body
 - In English, naming the UI by its English text (`CLAUDE.md` § Language): "show Only me on the glass label", not the Swedish label
-- Never add a `Co-Authored-By` footer or other attribution. The `(MODEL_NAME)` prefix already says who wrote it. Branch commits do not reach `main` anyway: the squash commit takes its title and body from the PR, so a trailer that must survive goes at the end of the PR description (`wish-git-ship`)
+- Never add a `Co-Authored-By` footer or other attribution. The `(MODEL_NAME)` prefix already says who wrote it. Branch commits do not reach `main` anyway: the squash commit takes its title and body from the PR, and the reason for the whole change goes in its Why (`wish-git-ship` Step 6)
 - Never `--no-verify`
 - Never commit `.env`, `.env*.local`, secrets, keystores or the Supabase service role key
 - Never commit directly on `main`

@@ -1,7 +1,7 @@
 ---
 name: wish-implement-ticket
-description: "Implement a Wishing Well ticket end-to-end: fetch the GitHub issue, branch, implement following CLAUDE.md, validate, commit in logical steps and report. Use when asked to implement a ticket, work on an issue or start a ticket (e.g. 'Implement WISH-9' or 'implement issue #7')."
-argument-hint: "WISH-<N> or GitHub issue number, e.g. WISH-9 or #7"
+description: "Stage 1: implement a Wishing Well ticket end-to-end: fetch the GitHub issue, branch, write a failing test first, implement following CLAUDE.md, validate, commit in logical steps and report. With 'auto' it also runs the reviews and stops before the push. Use when asked to implement a ticket, work on an issue or start a ticket (e.g. 'Implement WISH-9' or 'implement issue #7'). For several tickets in a row, use wish-rush."
+argument-hint: "WISH-<N> or GitHub issue number, optionally 'auto', e.g. WISH-9 auto"
 ---
 
 # Implement Ticket — Wishing Well
@@ -9,6 +9,14 @@ argument-hint: "WISH-<N> or GitHub issue number, e.g. WISH-9 or #7"
 Implements one ticket end-to-end, following every rule in `CLAUDE.md`. Read `CLAUDE.md` first if it is not already in context.
 
 The ticket is: `$ARGUMENTS`
+
+A word after the ticket sets the mode. It is not part of the ticket's number:
+
+| Mode | Meaning |
+|---|---|
+| none | The developer is here. Stage 1 only |
+| `auto` | One ticket, stages 1 to 4 without stopping: § Auto mode |
+| `rush` | Started by `/wish-rush`: the branch is already checked out, nobody can answer, and the rush runs the reviews. Do Steps 1 and 3 to 7, then stop |
 
 ```bash
 REPO=$(gh repo view --json nameWithOwner -q .nameWithOwner)
@@ -37,6 +45,8 @@ From the ticket, extract:
 3. **Layers:** Database / Edge Function / Data layer / UI
 4. **Spec:** the relevant part of `docs/ui-spec.md`, `docs/requirements.md` and any decision record it names
 
+An AC that joins two conditions is two. Something the ticket waits for may already be there, so check the code as it is today, and search it for what already solves part of the problem.
+
 Then check the stop conditions. **Stop and ask the developer before writing any code** if the ticket needs any of these and the ticket text does not already decide it:
 
 | Condition | Why |
@@ -48,7 +58,7 @@ Then check the stop conditions. **Stop and ask the developer before writing any 
 | Anything that could let the owner learn about a reservation | Security rule 1 |
 | Running anything on EAS or against the linked Supabase project | `CLAUDE.md` § Workflow: print it for the developer |
 
-When running unattended (`CLAUDE.md` § Working on your own): choose the simplest option that matches the spec, note it in the summary and keep going. Stop only for schema changes, dependencies and security rules.
+In `auto` and `rush` (`CLAUDE.md` § Working on your own): choose the simplest option that matches the spec, note it in the summary and keep going. The conditions above still stop the ticket, except the last row: an AC only the developer can do is left open and listed, and the rest is built. Say what stopped it and the one question.
 
 ---
 
@@ -60,7 +70,7 @@ git pull --ff-only origin main
 git switch -c wish/WISH-<N>-short-kebab-description
 ```
 
-The slug is 2–5 lowercase words describing what changes. If the branch already exists, ask whether to continue on it.
+The slug is 2–5 lowercase words describing what changes. If the branch already exists, ask whether to continue on it; in `auto`, continue on it and say so. In `rush`, skip this step and check that `git branch --show-current` is the branch the rush named.
 
 ---
 
@@ -87,13 +97,20 @@ Read the existing code in the area before changing anything. Where things live (
 | Shared function code (CORS, link reader, AI layer) | `supabase/functions/_shared/` |
 | App tests | next to the code as `*.test.ts(x)`, or in `src/test/` |
 
-Only touch the layers the ticket needs. Write the plan as a short list before coding.
+Only touch the layers the ticket needs. Write the plan as a short list before coding, then go on without waiting:
+
+- **Level:** docs, normal or risky (`CLAUDE.md` § Stages)
+- **First failing test:** the file, its name, and why it fails today
+- **ACs:** each one, and what will prove it
+- **Not included:** what stays out
 
 ---
 
 ## Step 4 — Implement
 
-Follow `CLAUDE.md` exactly. The rules that matter most:
+**Failing test first.** Write the first test and run it. It must fail on the behaviour itself, not on an import or a typo. For a schema or policy change it is a check in `rls_test.sql`. Setup and docs with nothing to test: say so.
+
+Then build one layer at a time, each with its tests green before the next. Before changing existing code, search for everything that uses it. Follow `CLAUDE.md` exactly. The rules that matter most:
 
 ### Data and security
 - Supabase calls only in `src/lib/api/`. Components use hooks, never the client directly
@@ -134,17 +151,7 @@ Follow `CLAUDE.md` exactly. The rules that matter most:
 
 ## Step 5 — Validation
 
-Run all of them. Each must pass before every commit:
-
-```bash
-bash scripts/check-english.sh
-npm run lint
-npx tsc --noEmit
-npm test
-npm run build
-```
-
-`npm run build` (an `expo export` of the JS bundle) does not type-check: Metro strips the types without checking them, so `tsc` is required.
+Run everything in `CLAUDE.md` § Checks, side by side. All must pass before every commit. While building, run only the tests for the area; the full set comes before the commit.
 
 `scripts/check-english.sh` runs on every branch, also before `package.json` exists: Swedish belongs in `src/locales/sv.json` only (`CLAUDE.md` § Language).
 
@@ -156,7 +163,7 @@ bash supabase/tests/run_local.sh
 
 Every check must print `OK`. If Postgres is not available locally, say so in the summary. CI runs the same job on the PR.
 
-If the branch touches `supabase/functions/`, also run the Deno checks the way CI does (`DENO_NO_PACKAGE_JSON=1`): `deno check supabase/functions/*/index.ts` and `deno test --allow-env supabase/functions`.
+If the branch changes the schema, the app needs its types before the developer has applied the migration. With the local stack running, generate them with `npx supabase gen types typescript --local`, write them to `src/lib/supabase/types.ts` and run Prettier on it. The developer regenerates them from the project before the merge, and there must be no diff.
 
 If the branch adds a migration, it must follow the migration rules in `CLAUDE.md` § Workflow. It must be backwards compatible with the code on `main`, because it reaches the project before the merge. Print the dry run for the developer to run in their own terminal and paste back. Never run a command against the linked project yourself, not even a read-only one:
 
@@ -168,6 +175,8 @@ It must list only the migrations this branch adds. If it lists anything else, st
 
 If the branch adds a native module or changes `app.json` plugins, print the development build command for the developer (`eas build --profile development --platform android`) and say that testing waits for the new build.
 
+If an emulator with the development build is running (`adb devices`), go through the ACs there yourself with made-up people, and write what you saw, never "looks right". Do not claim a screen works because its test passes.
+
 Manual test, described in the summary, on the developer's own Android phone and in the Android emulator: as the owner, and for shared data also as a contact who sees it and a contact who does not (one of them in the emulator), and as a stranger who must see nothing.
 
 ---
@@ -177,7 +186,7 @@ Manual test, described in the summary, on the developer's own Android phone and 
 Before the last commit, read the whole branch as a strict reviewer:
 
 ```bash
-git diff origin/main...HEAD
+git diff <base>...HEAD   # the ticket's Base in a rush, otherwise origin/main
 ```
 
 Check it against the quality bar in `CLAUDE.md`. If a script, an env variable, CI or user-facing behaviour changed, check that `README.md` and `.env.example` still match. Fix what you find and run the validation again. Note anything you chose not to fix, and why, in the summary.
@@ -192,13 +201,13 @@ Use `wish-git-commit`. Several small commits, ordered database → Edge Function
 (MODEL_NAME) <type> [WISH-<N>] imperative description
 ```
 
-If the ticket taught something worth telling, add an entry to `docs/journal.md` in the docs commit.
+If the ticket taught something worth telling, add an entry to `docs/journal.md` in the docs commit. Not in `rush`: put it in the summary, and `/wish-status` writes one entry for the whole rush.
 
 ---
 
 ## Step 7 — Summary and issue update
 
-Print this summary. It is in English and names the UI by its English text (`CLAUDE.md` § Language), also in the manual test steps:
+Save this summary as `build.md` in the stage folder (`CLAUDE.md` § Stages), with the full commit and the level on its first line, and print it. It is in English and names the UI by its English text (`CLAUDE.md` § Language), also in the manual test steps:
 
 ```markdown
 ## [WISH-<N>] Implementation complete
@@ -225,7 +234,8 @@ Print this summary. It is in English and names the UI by its English text (`CLAU
 - <Choices made, things deferred, anything a reviewer should know>
 
 ### Validation
-- lint ✅ / tsc ✅ / test ✅ / build ✅ / RLS ✅ or "not run locally — CI"
+- Failing first: <the test, and what it said before the change>
+- check-english ✅ / lint ✅ / tsc ✅ / test ✅ <count> / build ✅ / RLS ✅ or "not run locally — CI"
 
 ### Commands for the developer
 - <migration dry run, development build, secrets — or "none">
@@ -240,7 +250,19 @@ gh issue edit <number> --repo "$REPO" --body-file "<file with completed - [ ] ch
 
 Never tick an AC that was not verified. Do not close the issue. The PR closes it with `Closes #<number>`.
 
-When running unattended: print the summary and stop. Do not push, open a PR or post to GitHub.
+In `auto` and `rush`: do not push, open a PR or post to GitHub.
+
+Next stage, without a mode: **docs** → `/wish-self-review` here. **Normal or risky** → `/wish-review-pr WISH-<N>` in a **new** session.
+
+---
+
+## Auto mode
+
+One ticket, stages 1 to 4 in a row, one answer at the end. It works as a rush of one: after Step 7, follow `wish-rush` Step 2 from **Review**, with its § Reviewers, its limit of two pre-push rounds and its Step 3. This session is the build agent, so it fixes the findings itself. Base is `origin/main`.
+
+Run again after a stop: look at the branch and the stage folder, and go on with the first stage that has no report on `HEAD`.
+
+End with the message in `wish-rush` Step 4, for this ticket. A yes starts `/wish-git-ship`, and the merge follows `CLAUDE.md` § Merging.
 
 ---
 
@@ -257,5 +279,7 @@ When running unattended: print the summary and stop. Do not push, open a PR or p
 - [ ] Loading, empty and error states; 360 dp, dark mode, large fonts, accessible
 - [ ] check-english, lint, tsc, test and build pass. RLS and Deno tests pass or are deferred to CI with a note
 - [ ] Commits follow `(MODEL_NAME) <type> [WISH-<N>]` and are staged by file
+- [ ] A test was seen to fail before the change, or there was nothing to test
 - [ ] Self-review of the full diff done against the quality bar
+- [ ] `build.md` saved in the stage folder, naming `HEAD`
 - [ ] Summary printed. Issue updated only with the developer's yes
