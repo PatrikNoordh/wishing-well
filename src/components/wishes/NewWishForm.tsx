@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { z } from 'zod';
 
 import { Empty, ErrorState, Loading } from '@/components/States';
@@ -14,7 +14,13 @@ import { usePhotoUrl } from '@/hooks/usePhotos';
 import { useUpdateWish, useWish } from '@/hooks/useWishes';
 import { errorKey } from '@/lib/api/errors';
 import type { Wish } from '@/lib/api/types';
-import { NAMED_WISH_AUDIENCE, WISH_NOTE_MAX_LENGTH, WISH_TITLE_MAX_LENGTH } from '@/lib/constants';
+import {
+  NAMED_WISH_AUDIENCE,
+  NEW_WISH_AUDIENCE,
+  WISH_NOTE_MAX_LENGTH,
+  WISH_TITLE_MAX_LENGTH,
+} from '@/lib/constants';
+import { spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
 import { useAppTheme } from '@/theme/useAppTheme';
 
@@ -39,6 +45,9 @@ function Fields({ wish, read, onSaved }: FieldsProps) {
   const [note, setNote] = useState('');
   const [titleMissing, setTitleMissing] = useState(false);
   const audience = audiences.wishOf(wish);
+  // Until the first save the wish is only the owner's, and saving decides who else gets it.
+  const unsaved = wish.audience === NEW_WISH_AUDIENCE;
+  const afterSave = audiences.wishOf({ ...wish, audience: NAMED_WISH_AUDIENCE });
   const readError = read.error ?? audiences.error;
   const retry = () => void Promise.all([read.refetch(), audiences.refetch()]);
 
@@ -75,6 +84,14 @@ function Fields({ wish, read, onSaved }: FieldsProps) {
         />
       )}
       <Text style={[styles.saved, { color: colors.ink }]}>{t('add.saved')}</Text>
+      {unsaved && (
+        <View style={styles.sharing}>
+          {audience.kind === 'onlyMe' && (
+            <Text style={[styles.body, { color: colors.ink }]}>{t('add.onlyYouNow')}</Text>
+          )}
+          <Text style={[styles.body, { color: colors.ink }]}>{audienceText.onSave(afterSave)}</Text>
+        </View>
+      )}
       <TextField
         label={t('add.titleLabel')}
         value={title}
@@ -117,4 +134,6 @@ export function NewWishForm({ wishId, onSaved }: { wishId: string; onSaved: () =
 
 const styles = StyleSheet.create({
   saved: typography.heading,
+  sharing: { gap: spacing.space1 },
+  body: typography.body,
 });

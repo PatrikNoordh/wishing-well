@@ -115,7 +115,16 @@
     "titleLabel": "Titel",
     "titleRequired": "Skriv en titel.",
     "noteLabel": "Anteckning",
-    "save": "Spara"
+    "save": "Spara",
+    "onlyYouNow": "Bara du ser den nu.",
+    "whenSaved": {
+      "onlyMe": "Den förblir privat när du sparar, eftersom listorna inte delas.",
+      "contacts": "När du sparar ser alla dina kontakter den.",
+      "people": "När du sparar ser {{names}} den.",
+      "link": "När du sparar ser alla med länken den.",
+      "checking": "Kollar vem som ser den när du sparar…",
+      "unknown": "Vem som ser den när du sparar är okänt just nu."
+    }
   },
   "comingSoon": "Den här sidan är inte byggd än.",
   "errors": {

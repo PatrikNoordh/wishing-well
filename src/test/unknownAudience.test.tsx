@@ -42,7 +42,8 @@ const said = () =>
     .filter((text): text is string => typeof text === 'string')
     .join('\n');
 
-const CLAIM = /Who can see this: (?!Checking|Not known)|Only you can see this|Shared with/;
+const CLAIM =
+  /Who can see this: (?!Checking|Not known)|Only you can see|Shared with|you save,|will see it\.|stays private/;
 
 let client: QueryClient;
 const reread = () => act(() => void client.invalidateQueries());

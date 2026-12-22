@@ -47,7 +47,14 @@ export function useAudienceText() {
     }
   };
 
+  // What saving a new wish will mean, told before it happens.
+  const onSave = (audience: Audience) =>
+    audience.kind === 'people'
+      ? t('add.whenSaved.people', { names: names(audience.names) })
+      : t(`add.whenSaved.${audience.kind}`);
+
   return {
+    onSave,
     label: (audience: Audience) => ({
       icon: ICONS[audience.kind],
       text: short(audience),

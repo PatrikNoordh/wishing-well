@@ -78,14 +78,14 @@ describe('adding a wish', () => {
     expect(picker.launchCameraAsync).toHaveBeenCalledTimes(1);
   });
 
-  it('saves the small copy at once, following the lists, and opens its form', async () => {
+  it('saves the small copy at once, as only mine, and opens its form', async () => {
     await openApp();
 
     await press('button', 'Add a wish');
 
     expect(await form()).toBeOnTheScreen();
     expect(preparePhoto).toHaveBeenCalledWith(photo);
-    expect(myWishes()).toEqual([expect.objectContaining({ audience: 'lists' })]);
+    expect(myWishes()).toEqual([expect.objectContaining({ audience: 'only_me' })]);
     expect(Object.values(mock.db.photos)).toEqual(['file:///small.jpg']);
     expect(await screen.findByLabelText('Who can see this: Only me')).toBeOnTheScreen();
     expect(picker.requestMediaLibraryPermissionsAsync).not.toHaveBeenCalled();
@@ -278,7 +278,7 @@ describe('adding a wish', () => {
     await fireEvent.changeText(screen.getByLabelText('Title'), 'Kite');
     await press('button', 'Save');
 
-    expect(await screen.findByText('You can no longer do that.')).toBeOnTheScreen();
+    expect(await screen.findByRole('header', { name: 'This wish is gone' })).toBeOnTheScreen();
   });
 
   it('saves the photo Android held on to after closing the app', async () => {

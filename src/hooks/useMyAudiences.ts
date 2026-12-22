@@ -17,14 +17,15 @@ type Read = Pick<QueryObserverResult, 'status' | 'fetchStatus' | 'error'>;
  * wishes came from: their own choice of audience is as old as it is.
  *
  * An answer is given only when every read behind it succeeded and is not being made again, and
- * no category is being written. Old data could say "Only me" about a shared wish.
+ * nothing that decides it is being written. Old data could say "Only me" about a shared wish.
  */
 export function useMyAudiences(wishes: readonly Wish[], source: Read) {
   const { userId } = useAuth();
   const lists = useLists(userId);
   const items = useListItems(userId);
   const contacts = useContacts();
-  const writing = useIsMutating({ mutationKey: queryKeys.listItems(userId, userId) }) > 0;
+  const filing = useIsMutating({ mutationKey: queryKeys.listItems(userId, userId) });
+  const changing = useIsMutating({ mutationKey: queryKeys.wishes(userId, userId) });
   // Only the lists and wishes with chosen people have rows to read.
   const shares = useQueries({
     queries: (lists.data ?? [])
@@ -46,7 +47,7 @@ export function useMyAudiences(wishes: readonly Wish[], source: Read) {
   const all = [lists, items, contacts, ...shares, ...audiences];
   const reads = [source, ...all];
   const notKnown: Audience | null =
-    writing || reads.some((read) => read.fetchStatus === 'fetching')
+    filing + changing > 0 || reads.some((read) => read.fetchStatus === 'fetching')
       ? { kind: 'checking' }
       : reads.some((read) => read.status !== 'success' || read.fetchStatus !== 'idle')
         ? { kind: 'unknown' }

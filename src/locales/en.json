@@ -115,7 +115,16 @@
     "titleLabel": "Title",
     "titleRequired": "Write a title.",
     "noteLabel": "Note",
-    "save": "Save"
+    "save": "Save",
+    "onlyYouNow": "Only you can see it now.",
+    "whenSaved": {
+      "onlyMe": "It stays private when you save, because its lists are not shared.",
+      "contacts": "When you save, all your contacts will see it.",
+      "people": "When you save, {{names}} will see it.",
+      "link": "When you save, anyone with the link will see it.",
+      "checking": "Checking who will see it when you save…",
+      "unknown": "Who will see it when you save is not known right now."
+    }
   },
   "comingSoon": "This screen is not built yet.",
   "errors": {
