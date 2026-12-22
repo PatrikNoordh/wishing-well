@@ -16,6 +16,15 @@ describe('IconButton', () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
+  it('ignores a press while disabled', async () => {
+    const onPress = jest.fn();
+    await render(<IconButton icon={Heart} label="Favourite" onPress={onPress} disabled />);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Favourite' }));
+
+    expect(onPress).not.toHaveBeenCalled();
+  });
+
   it('has a touch target of 48 dp both ways', async () => {
     await render(<IconButton icon={Heart} label="Favourite" onPress={jest.fn()} />);
 

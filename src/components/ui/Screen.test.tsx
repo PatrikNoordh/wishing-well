@@ -28,9 +28,10 @@ function TabsLayout() {
   );
 }
 
+// The last one is the Screen's own: the test router may wrap it in one of its own.
 const paddedEdges = () => {
-  const [area] = screen.container.queryAll((node) => node.type === 'RNCSafeAreaView');
-  return area.props.edges;
+  const areas = screen.container.queryAll((node) => node.type === 'RNCSafeAreaView');
+  return areas[areas.length - 1].props.edges;
 };
 
 describe('Screen', () => {
