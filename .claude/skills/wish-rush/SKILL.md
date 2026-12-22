@@ -1,12 +1,12 @@
 ---
 name: wish-rush
-description: "Build as many Wishing Well tickets as possible in a row without stopping: each one built, reviewed by a fresh agent, fixed and committed on its own branch, stacked on the one before. Ends with one question: ship them all? Use when asked to rush, 'build as much as you can', 'keep going', 'build the whole epic' or 'build WISH-4 to WISH-8'."
-argument-hint: "Nothing for the next tickets (frontend first), or a range (WISH-4 to WISH-8), a number (3), 'epic 2', 'backend', or 'ship'"
+description: "Build as many Wishing Well tickets as possible in a row without stopping: each one built, reviewed by a fresh agent, fixed and committed on its own branch, stacked on the one before. Starts with a worked-out plan the developer approves, and ends with one question: ship them all? Use when asked to rush, 'build as much as you can', 'keep going', 'build the whole epic' or 'build WISH-4 to WISH-8'."
+argument-hint: "Nothing for the next tickets (frontend first), or a range (WISH-4 to WISH-8), a number (3), 'epic 2', 'backend', 'plan' for only the plan, or 'ship'"
 ---
 
 # Rush: build ticket after ticket
 
-One message from the developer, one answer at the end. Everything in between runs by itself. Follow `CLAUDE.md`, above all § Stages and § Working on your own.
+The developer approves a plan, then gets one answer at the end. Everything in between runs by itself. Follow `CLAUDE.md`, above all § Stages and § Working on your own.
 
 The argument is: `$ARGUMENTS`
 
@@ -15,6 +15,7 @@ The argument is: `$ARGUMENTS`
 | nothing | The next open tickets, until something stops the rush, at most **6**. Frontend first (below) as long as the app runs on mock data, otherwise WISH order |
 | `backend` | The next tickets in WISH order, the backend included |
 | `3`, `WISH-4 to WISH-8`, `epic 2` | Exactly those. A named range or epic may pass 6 |
+| `plan` | Nothing. Steps 1 and 2 only |
 | `ship` | Nothing new. Goes to § Ship with what `.wish/rush.md` lists as ready |
 
 Nothing is pushed, merged or posted while building. That is § Ship, after a yes.
@@ -60,24 +61,36 @@ cat .wish/rush.md
 | Docker is down, and a ticket needs the local Supabase stack | Ask the developer to start Docker |
 | `origin/main` cannot be fetched or `gh` is signed out | Ask the developer to fix it |
 
-Then read the tickets in the rush and show the plan. Ask everything there is to ask **in one message**; with no questions, start at once.
+---
 
-```
-## Rush: WISH-<a> to WISH-<b>
-Starts from: <origin/main, or the branch it stacks on>
-| Ticket | Level | Waits for | Only you can do |
-Questions: <or leave out>
-```
+## Step 2 — The plan
+
+Nothing is built before the developer has said yes to a plan. It is worked out from the real tickets, spec, schema, design system and code, not from ticket titles. Change no code while planning.
+
+If `.wish/plan.md` already has a yes for these tickets and `main` has not changed what it builds on, go straight to Step 3.
+
+**Work out:**
+
+- **Tickets.** One step is one ticket that can be closed. Over about 400 changed lines or three screens, or a mix of frontend that can be built now and backend that cannot: propose to split it. Work the plan needs without a ticket: propose a new one. Show each change in the plan, and account for every AC that moves, so none is lost
+- **Order.** What each step needs from an earlier one: a component, a function, a table, a layout file two steps both change
+- **Packages.** Every package the whole rush needs, and which ticket approves it. Check that it has a version for this Expo SDK (`node_modules/expo/bundledNativeModules.json`) and that all of them resolve together, with `npm install --package-lock-only --ignore-scripts` in a scratch copy of `package.json` and the lock file. Native ones are added together in the first step, so the developer makes **one** new build
+- **Gaps.** What the spec, the design system or the schema does not answer. Decide the small ones, ask about the rest
+- **Proof.** For each step, which ACs it finishes, how that is shown, and which ACs only the developer can prove
+- **Risks.** What could go wrong, and what the plan does about it. Try out what can be tried now; mark the rest "not checked"
+
+**Write it** to `.wish/plan.md`: the goal, a table of steps (ticket, what you get, done when, level), the ticket changes, the packages, the risks, what the developer does, what was decided for them, and what comes after this rush.
+
+**Show** a short version in the chat with a link to the file, and end with one question: start? Everything there is to ask goes in the same message. A yes covers exactly this plan, its packages and ticket changes included. Write it in the file with the date. Then make the ticket changes, new ones through `/wish-create-ticket`, and update `TICKETS.md` in the first step. Nothing changes on GitHub before the yes. A change that adds a package, a ticket or a schema change needs a new yes; the order and small choices do not.
 
 - **Order:** § Frontend first or WISH order, but a ticket never comes before one it depends on (`Depends on:` in the issue, or a file or table an earlier ticket creates).
-- **"Only you can do"** (creating the Supabase project, `db push`, EAS builds, testing on a real phone, provider keys) does not stop a ticket. Everything around it is built, and it goes on the list in Step 4.
+- **"Only you can do"** (creating the Supabase project, `db push`, EAS builds, testing on a real phone, provider keys) does not stop a ticket. Everything around it is built, and it goes on the list in Step 5.
 - An epic border does not stop the rush. The epic's checkpoint is listed as waiting for the developer.
 
 ---
 
-## Step 2 — One ticket at a time
+## Step 3 — One ticket at a time
 
-Tickets run **one after another**, never two at once: they share one working folder.
+Steps of the plan run **one after another**, never two at once: they share one working folder.
 
 **Branch.** The first ticket starts from `origin/main`, or, when the ticket before it is finished but not merged, from the tip of that branch. Every later ticket starts from the tip of the ticket before it:
 
@@ -92,7 +105,7 @@ Write the full commit it started from in `.wish/rush.md` as its **Base**. § Shi
 ```
 You are building one ticket in the repository at <repo root>, on the branch <branch>, which is already
 checked out. Invoke the Skill tool with skill "wish-implement-ticket" and args "WISH-<N> rush", and follow
-it to the end. <Frontend first: build only the ACs <list>, on the mock store, as in wish-rush § Frontend first.> Earlier tickets in this rush are already on this branch: build on them, don't redo them.
+it to the end. Your step is number <n> in .wish/plan.md: build that and nothing more. <Frontend first: build only the ACs <list>, on the mock store, as in wish-rush § Frontend first.> Earlier tickets in this rush are already on this branch: build on them, don't redo them.
 You cannot ask the user anything. Answer with: the full commit, the level, each AC as done or not done,
 what only the developer can do, and what stopped you, if anything.
 ```
@@ -126,7 +139,7 @@ except the report file. Answer with the verdict, the full commit and one line pe
 
 ---
 
-## Step 3 — When something is in the way
+## Step 4 — When something is in the way
 
 The rush keeps going whenever that is safe. Choose the first row that fits:
 
@@ -135,7 +148,7 @@ The rush keeps going whenever that is safe. Choose the first row that fits:
 | Unclear, but the spec, the issue or the code answers it | Go on. Nothing to report |
 | Unclear, nothing answers it, easy to change later | Take the simplest option that fits, and list it under "Decided myself" |
 | An AC only the developer can do | Build around it, leave the AC open, list it under "Needs you" |
-| A dependency or native module the ticket does not name | Solve it without. If that is impossible, **park** |
+| A dependency or native module that neither the ticket nor the approved plan names | Solve it without. If that is impossible, **park** |
 | A schema, RLS or grant change the ticket does not ask for | **Park** |
 | It would break a security rule | **Park**. Never find a way around it |
 | Checks that still fail after three honest attempts, or a second ❌ FIX FIRST | **Park** |
@@ -174,7 +187,7 @@ Run `/wish-rush` again after any stop. Read the log and compare it with the bran
 
 ---
 
-## Step 4 — The one message at the end
+## Step 5 — The one message at the end
 
 Short enough to read on a phone:
 
