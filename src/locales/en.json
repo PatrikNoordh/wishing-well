@@ -55,6 +55,11 @@
     "empty": "Nothing reserved yet.",
     "emptyTitle": "Your first wish",
     "error": "Could not load the list.",
-    "camera": "The camera button was pressed"
+    "camera": "The camera button was pressed",
+    "favouriteDisabled": "Disabled favourite",
+    "fieldNote": "Note",
+    "cardPress": "A card you can press",
+    "openToastQuiet": "Show offline toast",
+    "openToastError": "Show error toast"
   }
 }

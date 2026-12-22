@@ -36,7 +36,11 @@ describe('developer screen', () => {
     for (const name of ['Primary', 'Back', 'Favourite', 'Christmas', 'Open sheet', 'Add a wish']) {
       expect(screen.getAllByRole('button', { name }).length).toBeGreaterThan(0);
     }
-    expect(screen.getByLabelText('Title')).toBeOnTheScreen();
+    expect(screen.getAllByLabelText('Title')).toHaveLength(2);
+    for (const name of ['Show offline toast', 'Show error toast', 'A card you can press']) {
+      expect(screen.getByRole('button', { name })).toBeOnTheScreen();
+    }
+    expect(screen.getByRole('button', { name: 'Disabled favourite' })).toBeDisabled();
     expect(screen.getByText('A card')).toBeOnTheScreen();
     expect(screen.getByRole('checkbox', { name: 'Bo' })).toBeOnTheScreen();
     expect(screen.getByText('Your first wish')).toBeOnTheScreen();
@@ -61,7 +65,8 @@ describe('developer screen', () => {
     expect(screen.getByRole('button', { name: 'Close' })).toBeOnTheScreen();
 
     // What Android's back button calls.
-    await fireEvent(screen.getByRole('button', { name: 'Close' }), 'requestClose');
+    const [modal] = screen.container.queryAll((node) => node.type === 'Modal');
+    await fireEvent(modal, 'requestClose');
 
     expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
   });

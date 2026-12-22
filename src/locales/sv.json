@@ -55,6 +55,11 @@
     "empty": "Inget reserverat än.",
     "emptyTitle": "Din första önskan",
     "error": "Det gick inte att hämta listan.",
-    "camera": "Kameraknappen trycktes"
+    "camera": "Kameraknappen trycktes",
+    "favouriteDisabled": "Avstängd favorit",
+    "fieldNote": "Anteckning",
+    "cardPress": "Ett kort att trycka på",
+    "openToastQuiet": "Visa offlinemeddelandet",
+    "openToastError": "Visa felmeddelandet"
   }
 }

@@ -18,8 +18,8 @@ import { Screen } from '@/components/ui/Screen';
 import { Sheet } from '@/components/ui/Sheet';
 import { TabBarView, type TabName } from '@/components/ui/TabBarView';
 import { TextField } from '@/components/ui/TextField';
-import { Toast } from '@/components/ui/Toast';
-import { WISH_TITLE_MAX_LENGTH } from '@/lib/constants';
+import { Toast, type ToastProps } from '@/components/ui/Toast';
+import { WISH_NOTE_MAX_LENGTH, WISH_TITLE_MAX_LENGTH } from '@/lib/constants';
 import { spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
 import { useAppTheme } from '@/theme/useAppTheme';
@@ -52,9 +52,10 @@ export function DeveloperScreen() {
   const router = useRouter();
   const [scheme, setScheme] = useState<(typeof THEMES)[number]['scheme']>('unspecified');
   const [text, setText] = useState('');
+  const [note, setNote] = useState('');
   const [checked, setChecked] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<ToastProps['toast']>(null);
   const [tab, setTab] = useState<TabName>('index');
 
   // The override is for the whole app, so it ends with the screen.
@@ -64,7 +65,7 @@ export function DeveloperScreen() {
     <Screen
       title={t('developer.title')}
       onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))}
-      overlay={<Toast message={toast} onDismiss={() => setToast(null)} />}
+      overlay={<Toast toast={toast} onDismiss={() => setToast(null)} />}
     >
       <Section name={t('developer.theme')}>
         <View style={styles.wrap}>
@@ -86,14 +87,25 @@ export function DeveloperScreen() {
         <Button label={t('developer.primary')} onPress={noop} icon={Camera} />
         <Button label={t('developer.secondary')} onPress={noop} variant="secondary" />
         <Button label={t('developer.destructive')} onPress={noop} variant="destructive" />
-        <Button label={t('developer.ghost')} onPress={noop} variant="ghost" />
+        {/* Ghost is text only, so it is shown on a card and not on the sage. */}
+        <Card>
+          <Button label={t('developer.ghost')} onPress={noop} variant="ghost" />
+        </Card>
         <Button label={t('developer.small')} onPress={noop} size="small" />
         <Button label={t('developer.loading')} onPress={noop} loading />
         <Button label={t('developer.disabled')} onPress={noop} disabled />
       </Section>
 
       <Section name="IconButton">
-        <IconButton icon={Heart} label={t('developer.favourite')} onPress={noop} />
+        <View style={styles.wrap}>
+          <IconButton icon={Heart} label={t('developer.favourite')} onPress={noop} />
+          <IconButton
+            icon={Heart}
+            label={t('developer.favouriteDisabled')}
+            onPress={noop}
+            disabled
+          />
+        </View>
       </Section>
 
       <Section name="TextField">
@@ -105,16 +117,26 @@ export function DeveloperScreen() {
           maxLength={WISH_TITLE_MAX_LENGTH}
         />
         <TextField
-          label={t('developer.fieldError')}
+          label={t('developer.fieldLabel')}
           value=""
           onChangeText={noop}
           error={t('developer.fieldError')}
+        />
+        <TextField
+          label={t('developer.fieldNote')}
+          value={note}
+          onChangeText={setNote}
+          maxLength={WISH_NOTE_MAX_LENGTH}
+          multiline
         />
       </Section>
 
       <Section name="Card">
         <Card padded>
           <Text style={[styles.body, { color: colors.ink }]}>{t('developer.card')}</Text>
+        </Card>
+        <Card padded onPress={noop} accessibilityLabel={t('developer.cardPress')}>
+          <Text style={[styles.body, { color: colors.ink }]}>{t('developer.cardPress')}</Text>
         </Card>
       </Section>
 
@@ -158,7 +180,17 @@ export function DeveloperScreen() {
         <Button
           label={t('developer.openToast')}
           variant="secondary"
-          onPress={() => setToast(t('developer.toast'))}
+          onPress={() => setToast({ message: t('developer.toast') })}
+        />
+        <Button
+          label={t('developer.openToastQuiet')}
+          variant="secondary"
+          onPress={() => setToast({ message: t('developer.toast'), tone: 'quiet' })}
+        />
+        <Button
+          label={t('developer.openToastError')}
+          variant="secondary"
+          onPress={() => setToast({ message: t('developer.error'), tone: 'error' })}
         />
       </Section>
 
@@ -184,7 +216,7 @@ export function DeveloperScreen() {
         <TabBarView
           activeTab={tab}
           onTabPress={setTab}
-          onCameraPress={() => setToast(t('developer.camera'))}
+          onCameraPress={() => setToast({ message: t('developer.camera') })}
         />
       </Section>
     </Screen>

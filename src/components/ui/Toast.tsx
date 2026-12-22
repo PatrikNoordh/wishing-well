@@ -15,26 +15,28 @@ const TONES = {
 } as const satisfies Record<string, { fill: ColorName; text: ColorName }>;
 
 export type ToastProps = {
-  // null shows nothing.
-  message: string | null;
-  tone?: keyof typeof TONES;
-  // Called after a while, or on a tap: set the message to null.
+  // null shows nothing. Keep it in state: a new object starts the time over, also with the
+  // same message.
+  toast: { message: string; tone?: keyof typeof TONES } | null;
+  // Called after a while, or on a tap: set the toast to null.
   onDismiss: () => void;
 };
 
-// Sits at the bottom of its parent: give it to a Screen as its `overlay`.
-export function Toast({ message, tone = 'default', onDismiss }: ToastProps) {
+// Sits at the bottom of its parent: give it to a Screen as its `overlay`. A Sheet covers it,
+// so feedback for something done in a sheet goes inside the sheet instead.
+export function Toast({ toast, onDismiss }: ToastProps) {
   const { colors, shadows } = useAppTheme();
   const dismiss = useEffectEvent(onDismiss);
 
   useEffect(() => {
-    if (message === null) return;
-    AccessibilityInfo.announceForAccessibility(message);
+    if (!toast) return;
+    AccessibilityInfo.announceForAccessibility(toast.message);
     const timer = setTimeout(() => dismiss(), TOAST_DURATION_MS);
     return () => clearTimeout(timer);
-  }, [message]);
+  }, [toast]);
 
-  if (message === null) return null;
+  if (!toast) return null;
+  const { message, tone = 'default' } = toast;
 
   return (
     <Pressable
