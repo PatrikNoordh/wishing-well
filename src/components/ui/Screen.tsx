@@ -1,8 +1,9 @@
+import { BottomTabBarHeightContext } from 'expo-router/js-tabs';
 import ChevronLeft from 'lucide-react-native/icons/chevron-left';
-import type { PropsWithChildren, ReactNode } from 'react';
+import { useContext, type PropsWithChildren, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
 import { spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
@@ -10,6 +11,10 @@ import { useAppTheme } from '@/theme/useAppTheme';
 
 import { IconButton } from './IconButton';
 import { ScreenBackground } from './ScreenBackground';
+
+const EDGES: readonly Edge[] = ['top', 'right', 'bottom', 'left'];
+// A tab bar pads for the bottom of the phone itself; padding it here too leaves a gap.
+const EDGES_ABOVE_TAB_BAR = EDGES.filter((edge) => edge !== 'bottom');
 
 export type ScreenProps = PropsWithChildren<{
   title?: string;
@@ -25,6 +30,7 @@ export type ScreenProps = PropsWithChildren<{
 export function Screen({ title, onBack, scroll = true, overlay, children }: ScreenProps) {
   const { colors } = useAppTheme();
   const { t } = useTranslation();
+  const hasTabBar = useContext(BottomTabBarHeightContext) !== undefined;
   const content = (
     <>
       {(title || onBack) && (
@@ -43,7 +49,7 @@ export function Screen({ title, onBack, scroll = true, overlay, children }: Scre
 
   return (
     <ScreenBackground>
-      <SafeAreaView style={styles.fill}>
+      <SafeAreaView edges={hasTabBar ? EDGES_ABOVE_TAB_BAR : EDGES} style={styles.fill}>
         <KeyboardAvoidingView behavior="padding" style={styles.fill}>
           {/* The overlay's own parent, so it rises with the keyboard. */}
           <View style={styles.fill}>
