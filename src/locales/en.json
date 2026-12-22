@@ -60,6 +60,32 @@
     "fieldNote": "Note",
     "cardPress": "A card you can press",
     "openToastQuiet": "Show offline toast",
-    "openToastError": "Show error toast"
+    "openToastError": "Show error toast",
+    "person": "View the app as",
+    "personNote": "Anna is the owner, Bo and Cleo are contacts, Dan is a stranger.",
+    "network": "Mock network",
+    "networkOnline": "Works",
+    "networkFailing": "Fails",
+    "networkOffline": "No network",
+    "wishesOf": "Whose wishes",
+    "noWishes": "No wishes to show."
+  },
+  "errors": {
+    "not_signed_in": "You need to sign in first.",
+    "invite_not_found": "This invite does not exist. Ask for a new one.",
+    "invite_used": "This invite has already been used.",
+    "invite_expired": "This invite has expired. Ask for a new one.",
+    "invite_own": "This is your own invite.",
+    "already_connected": "You are already contacts.",
+    "main_list_has_no_items": "Every wish is in All already.",
+    "owner_mismatch": "A category can only hold your own wishes.",
+    "image_path_not_owned": "This picture could not be used.",
+    "link_not_found": "This link no longer works. Ask for a new one.",
+    "list_not_shared_by_link": "This list is not shared by link.",
+    "not_allowed": "You can no longer do that.",
+    "already_reserved": "Someone got there first",
+    "invalid_input": "Something is too long or not filled in correctly.",
+    "network": "No network. Check the connection and try again.",
+    "unknown": "Something went wrong. Try again."
   }
 }

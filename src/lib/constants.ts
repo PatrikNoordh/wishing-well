@@ -15,3 +15,9 @@ export const IMAGE_JPEG_QUALITY = 0.8;
 export const TOAST_DURATION_MS = 4000;
 // How far down a sheet's top must be dragged to close it.
 export const SWIPE_CLOSE_DISTANCE = 60;
+
+// An invite lasts at most this long (invites_max_7_days).
+export const INVITE_MAX_DAYS = 7;
+
+// How long the mock data takes to answer, so loading states can be seen. Gone with the mock.
+export const MOCK_DELAY_MS = 600;

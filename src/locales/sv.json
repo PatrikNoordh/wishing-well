@@ -60,6 +60,32 @@
     "fieldNote": "Anteckning",
     "cardPress": "Ett kort att trycka på",
     "openToastQuiet": "Visa offlinemeddelandet",
-    "openToastError": "Visa felmeddelandet"
+    "openToastError": "Visa felmeddelandet",
+    "person": "Visa appen som",
+    "personNote": "Anna är ägaren, Bo och Cleo är kontakter, Dan är en främling.",
+    "network": "Låtsasnät",
+    "networkOnline": "Fungerar",
+    "networkFailing": "Misslyckas",
+    "networkOffline": "Inget nät",
+    "wishesOf": "Vems önskningar",
+    "noWishes": "Inga önskningar att visa."
+  },
+  "errors": {
+    "not_signed_in": "Du behöver logga in först.",
+    "invite_not_found": "Inbjudan finns inte. Be om en ny.",
+    "invite_used": "Inbjudan har redan använts.",
+    "invite_expired": "Inbjudan har gått ut. Be om en ny.",
+    "invite_own": "Det här är din egen inbjudan.",
+    "already_connected": "Ni är redan kontakter.",
+    "main_list_has_no_items": "Alla önskningar finns redan i Allt.",
+    "owner_mismatch": "En kategori kan bara ha dina egna önskningar.",
+    "image_path_not_owned": "Bilden kunde inte användas.",
+    "link_not_found": "Länken fungerar inte längre. Be om en ny.",
+    "list_not_shared_by_link": "Listan delas inte med länk.",
+    "not_allowed": "Du kan inte göra det längre.",
+    "already_reserved": "Någon hann före",
+    "invalid_input": "Något är för långt eller fel ifyllt.",
+    "network": "Inget nät. Kontrollera anslutningen och försök igen.",
+    "unknown": "Något gick fel. Försök igen."
   }
 }

@@ -15,6 +15,7 @@ describe('limits match the database checks', () => {
     [`char_length(url) <= ${constants.WISH_URL_MAX_LENGTH})`],
     [`char_length(store_name) <= ${constants.STORE_NAME_MAX_LENGTH})`],
     [`'wish-images', false, ${constants.IMAGE_MAX_BYTES},`],
+    [`interval '${constants.INVITE_MAX_DAYS} days'`],
   ])('%s', (check) => {
     expect(schema).toContain(check);
   });
