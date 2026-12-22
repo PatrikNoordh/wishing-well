@@ -77,6 +77,7 @@ Quality over speed. Do every ticket the way a careful senior engineer would:
 - A development build on the phone, never Expo Go: the app uses native modules Expo Go does not have
 - Styling with `StyleSheet` and the theme in `src/theme/` (colours for light and dark, spacing, radii, type). No UI kit (`docs/decisions/0006-styling.md`)
 - TanStack Query for data, zod for validation, i18next with `expo-localization` for Swedish and English
+- On the phone: `expo-image-picker` (camera and gallery), `expo-image-manipulator` (smaller photos without location), `expo-blur`, `expo-clipboard`, and `expo-sqlite` for the little the app remembers between starts. A new permission is a decision: `src/test/appConfig.test.ts` fails when a config plugin adds one
 - `@supabase/supabase-js` with the session stored as in Supabase's Expo guide
 - Jest with `jest-expo` and React Native Testing Library for unit and component tests. Maestro for end-to-end tests from epic 7
 - ESLint (Expo config) and Prettier. npm with `package-lock.json`

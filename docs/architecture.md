@@ -117,5 +117,6 @@ Inserting a row in `blocks` runs `blocks_cleanup` in the same transaction: the c
 | Who sees a profile | `can_see_profile`; being findable opens nothing | `rls_test.sql` checks 27, 32, 33 |
 | Who owns a row | Triggers and column grants | `rls_test.sql` checks 16, 17, 22 |
 | No secrets in the app | `EXPO_PUBLIC_*` only; secrets in Supabase and EAS | `/wish-review-pr` |
+| The app asks for no permission it does not use | `app.json` (`blockedPermissions`, the `expo-image-picker` options) | `src/test/appConfig.test.ts` |
 | Photos carry no location | Re-encoding on the phone | WISH-14 manual check |
 | Prices are real | Read from the shop page | WISH-23 tests, `docs/ai-eval.md` |
