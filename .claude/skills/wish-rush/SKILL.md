@@ -1,7 +1,7 @@
 ---
 name: wish-rush
 description: "Build as many Wishing Well tickets as possible in a row without stopping: each one built, reviewed by a fresh agent, fixed and committed on its own branch, stacked on the one before. Ends with one question: ship them all? Use when asked to rush, 'build as much as you can', 'keep going', 'build the whole epic' or 'build WISH-4 to WISH-8'."
-argument-hint: "Nothing for the next tickets in order, or a range (WISH-4 to WISH-8), a number (3), 'epic 2', or 'ship'"
+argument-hint: "Nothing for the next tickets (frontend first), or a range (WISH-4 to WISH-8), a number (3), 'epic 2', 'backend', or 'ship'"
 ---
 
 # Rush: build ticket after ticket
@@ -12,11 +12,29 @@ The argument is: `$ARGUMENTS`
 
 | Argument | Builds |
 |---|---|
-| nothing | The next open tickets in WISH order, until something stops the rush, at most **6** |
+| nothing | The next open tickets, until something stops the rush, at most **6**. Frontend first (below) as long as the app runs on mock data, otherwise WISH order |
+| `backend` | The next tickets in WISH order, the backend included |
 | `3`, `WISH-4 to WISH-8`, `epic 2` | Exactly those. A named range or epic may pass 6 |
 | `ship` | Nothing new. Goes to § Ship with what `.wish/rush.md` lists as ready |
 
 Nothing is pushed, merged or posted while building. That is § Ship, after a yes.
+
+## Frontend first
+
+Until the app talks to Supabase (`src/lib/supabase/client.ts` does not exist), a rush builds everything that can be seen and tried on mock data, so the whole app can be felt on a phone before the backend is connected.
+
+1. **WISH-4 and WISH-5 first.** They make the building blocks, every screen and the mock store the rest stands on.
+2. **Then the screen part of later tickets,** in WISH order: each AC that can be built and tried on the mock store. Skip what WISH-5 already did.
+3. **Left for `backend`:** the Supabase project and types (WISH-6), real sign-in (WISH-7), Edge Functions (WISH-10, 18, 22, 23), uploads and signed URLs in WISH-14, and everything measured with the real AI. Tickets with nothing to build on mock data are skipped, not parked.
+
+What keeps the later switch cheap:
+
+- Screens use hooks, and hooks use `src/lib/api/`. The mock lives behind those functions and nowhere else, so connecting the backend changes no screen
+- Mock functions have the names, fields and limits of the schema in `supabase/migrations/`, and fail with the codes in `docs/error-codes.md`
+- The mock store follows the sharing model: each made-up person sees exactly what RLS would show them, and the owner never sees a reservation. Mock data proves how a screen behaves, never that the data is safe
+- No mock sign-in or made-up data in a build for the family's phones
+
+**A ticket built halfway stays open.** Its branch ends in `-ui`, its PR says `Part of #<number>`, and an AC is ticked only when connecting the backend cannot change it. The others are listed in the rush log as "UI done, backend left".
 
 ---
 
@@ -51,7 +69,7 @@ Starts from: <origin/main, or the branch it stacks on>
 Questions: <or leave out>
 ```
 
-- **Order:** WISH order, but a ticket never comes before one it depends on (`Depends on:` in the issue, or a file or table an earlier ticket creates).
+- **Order:** § Frontend first or WISH order, but a ticket never comes before one it depends on (`Depends on:` in the issue, or a file or table an earlier ticket creates).
 - **"Only you can do"** (creating the Supabase project, `db push`, EAS builds, testing on a real phone, provider keys) does not stop a ticket. Everything around it is built, and it goes on the list in Step 4.
 - An epic border does not stop the rush. The epic's checkpoint is listed as waiting for the developer.
 
@@ -74,7 +92,7 @@ Write the full commit it started from in `.wish/rush.md` as its **Base**. § Shi
 ```
 You are building one ticket in the repository at <repo root>, on the branch <branch>, which is already
 checked out. Invoke the Skill tool with skill "wish-implement-ticket" and args "WISH-<N> rush", and follow
-it to the end. Earlier tickets in this rush are already on this branch: build on them, don't redo them.
+it to the end. <Frontend first: build only the ACs <list>, on the mock store, as in wish-rush § Frontend first.> Earlier tickets in this rush are already on this branch: build on them, don't redo them.
 You cannot ask the user anything. Answer with: the full commit, the level, each AC as done or not done,
 what only the developer can do, and what stopped you, if anything.
 ```
