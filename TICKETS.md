@@ -431,3 +431,5 @@ Format: `- [ ] <What could be better> — <file> (PR #<n>, WISH-<N>)`
 - [ ] The limits test reads only `20261116000000_init.sql`, so a later migration that changes a limit would not fail it — `src/lib/constants.test.ts` (PR #31, WISH-3)
 - [ ] Dates, times and prices are tested in Node's `Intl` only; check `sv-SE` and `en-SE` on a device (Hermes) with the first screen that shows one, midnight included — `src/lib/format.ts` (PR #31, WISH-3)
 - [ ] The contrast test leaves out `ink` on `glass` (it needs blending over a photo); add it with the glass label — `src/theme/colors.test.ts` (PR #31, WISH-3)
+
+- [ ] Changing a list's sharing, the chosen people of a list or wish, a new list link, and reading a link and who opened it have data functions in `src/lib/api/` but no hooks; add them with their screens (WISH-13) — `src/hooks/` (found in WISH-5)
