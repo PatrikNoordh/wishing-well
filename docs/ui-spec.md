@@ -58,7 +58,7 @@ The profile avatar in the header of **Wishes** also opens **Me**. Icons come fro
 1. Camera opens at once; switch to gallery, or "Paste link" (epic 4).
 2. After the photo: the wish is saved at once as "Only me", in "All" (and in the category chip that was selected, if any), and the edit form opens with the photo. Title is required.
    - The form says "Only you can see it now." and who will see it once saved, or that it stays private because the lists are not shared, or that this is not known right now.
-   - "Save" writes the title, the note and "Same as the lists" in one go. Leaving the form keeps the wish as "Only me".
+   - "Save" writes the title, the note and "Same as the lists" in one go. It waits while who will see the wish is being checked; when that is not known, the form says so and offers "Try again". If the owner has chosen who sees the wish meanwhile, "Save" writes only the title and the note. Leaving the form is always possible and keeps the wish as it is, "Only me" unless chosen otherwise.
 3. From epic 5: "Looking for prices…" while the AI works; then a sheet **"Is this right?"** with the suggested name and offers. One tap accepts; everything can be edited; "Search yourself" opens the browser.
 
 ### People

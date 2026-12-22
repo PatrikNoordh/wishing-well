@@ -425,6 +425,8 @@ Format: `- [ ] <What is wrong or could be better> — <file or screen> (found in
 - [ ] If the answer to the first write of a new wish is lost, "Try again" makes a second wish: the client cannot name the row itself — `src/hooks/useSaveNewWish.ts`, WISH-14 (found in WISH-30)
 - [ ] The real `addListItem` must ignore a wish that is already in the category, as the mock does, so a retried write succeeds — `src/lib/api/listItems.ts`, WISH-6 (found in WISH-30)
 - [ ] A wish both on a list shared with contacts and on one shared by link is described as "Anyone with the link" only, which does not say that all contacts see it too — `src/lib/audience.ts`, WISH-13 (found in WISH-30)
+- [ ] "Save" on a new wish keeps an audience the owner has chosen only if the app has read it: a choice made on another phone since the last read, or "Only me" chosen on purpose, is still replaced by the lists — `src/components/wishes/NewWishForm.tsx`, WISH-13 (found in WISH-30)
+- [ ] The other writes (reservations, invites, contacts, blocks, links, profile) count as done only when the read after them answers, so a slow read keeps their buttons busy; fix each with its screen — `src/hooks/`, WISH-12 and WISH-13 (found in WISH-30)
 
 
 ## Found while reviewing PRs

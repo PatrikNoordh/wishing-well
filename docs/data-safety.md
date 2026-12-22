@@ -107,6 +107,7 @@ Each runs past RLS to answer one question about the caller, or to do one control
 | Way it could leak | Guard | Test |
 |---|---|---|
 | A new wish or list is visible before sharing | `share` defaults to `private`, `audience` to `lists`; the main list starts private. A wish added from the camera is written as `only_me` by the app, so a shared list does not show it before its form is saved | checks 1, 10; `src/test/privateUntilSaved.test.tsx` (on mock data) |
+| A save goes on as the next person, and the photo lands in their folder | Each step of saving a new wish checks that the person who opened Add is still signed in, and stops otherwise | `src/test/saveNewWish.test.tsx` (on mock data) |
 | A wish for chosen people or "only me" shows through a shared list | `can_view_wish` looks at `audience` first; `people` and `only_me` ignore the lists | checks 12, 13 |
 | The name of an unshared category ("Present for Bo") | `lists_select` uses `can_view_list`; the main list's sharing does not reveal categories | checks 11, 12 |
 | That a visible wish sits in an unshared category | `list_items_select` needs both the list and the wish | checks 12, 14 |
@@ -151,7 +152,7 @@ There is no shared transaction between Postgres and Storage. Each flow picks the
 ## 5. Decisions
 
 - **Private until shared.** New wishes follow their lists, and every list starts private, so nothing is visible until the owner shares.
-- **A wish added from the camera is private until it is saved.** It is written as `only_me` right after the photo, and the first save of its form writes the title and `lists` in one update. Left unsaved, it stays `only_me`. The developer's choice, so a shared list never shows a photo without a name before the owner is ready.
+- **A wish added from the camera is private until it is saved.** It is written as `only_me` right after the photo, and the first save of its form writes the title and `lists` in one update, once the form has said who will see it (and only while the wish is still `only_me`). Left unsaved, it stays `only_me`. The developer's choice, so a shared list never shows a photo without a name before the owner is ready.
 - **The wish's own choice wins, both ways.** `people` shows a wish to exactly the chosen contacts, whatever the lists say; `only_me` hides it from everyone. Chosen by the first users for the intimate-gift case.
 - **One reservation per wish** (`wish_id` is the primary key). Simple and enough for gifts.
 - **Everything between two people goes when they stop being contacts** (`connections_cleanup`), and every path also checks the connection, so a missed row can never leak (check 25).
