@@ -23,13 +23,15 @@ import { useAppTheme } from '@/theme/useAppTheme';
 
 import { useAudienceText } from './useAudienceText';
 
-function Details({ wish }: { wish: Wish }) {
+type DetailsProps = { wish: Wish; read: ReturnType<typeof useWish> };
+
+function Details({ wish, read }: DetailsProps) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
   const price = useFormatPrice();
   const audienceText = useAudienceText();
   const photo = usePhotoUrl(wish.image_path);
-  const audiences = useMyAudiences([wish]);
+  const audiences = useMyAudiences([wish], read);
   const [linkFailed, setLinkFailed] = useState(false);
 
   const audience = audiences.wishOf(wish);
@@ -39,6 +41,8 @@ function Details({ wish }: { wish: Wish }) {
     )
     .map((list) => list.title);
   const { url } = wish;
+  const error = read.error ?? audiences.error;
+  const retry = () => void Promise.all([read.refetch(), audiences.refetch()]);
 
   const openShop = (address: string) => {
     setLinkFailed(false);
@@ -48,7 +52,7 @@ function Details({ wish }: { wish: Wish }) {
   return (
     <>
       <Card>
-        <WishPhoto uri={photo.data} label={audience && audienceText.label(audience)} />
+        <WishPhoto uri={photo.data} label={audienceText.label(audience)} />
       </Card>
       <View style={styles.text}>
         <Text accessibilityRole="header" style={[styles.title, { color: colors.ink }]}>
@@ -71,11 +75,11 @@ function Details({ wish }: { wish: Wish }) {
           </Text>
         )}
       </View>
-      {audiences.error && (
+      {error && (
         <Notice
           kind="error"
-          text={t(errorKey(audiences.error))}
-          action={{ label: t('actions.retry'), onPress: () => void audiences.refetch() }}
+          text={t(errorKey(error))}
+          action={{ label: t('actions.retry'), onPress: retry }}
         />
       )}
       {url && (
@@ -101,7 +105,7 @@ export function WishScreen({ wishId }: { wishId?: string }) {
   const mine = wish.data?.owner_id === userId ? wish.data : undefined;
 
   const body = () => {
-    if (mine) return <Details wish={mine} />;
+    if (mine) return <Details wish={mine} read={wish} />;
     if (wish.data !== undefined) {
       return <Empty title={t('wish.goneTitle')} text={t('wish.goneText')} />;
     }

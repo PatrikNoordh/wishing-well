@@ -27,6 +27,11 @@ export const INVITE_MAX_DAYS = 7;
 // How long the mock data takes to answer, so loading states can be seen. Gone with the mock.
 export const MOCK_DELAY_MS = 600;
 
+// Who sees a wish added from the camera: while it has no name yet, and once the form is saved.
+// "lists" follows the lists it is in at once (docs/data-safety.md § 5).
+export const NEW_WISH_AUDIENCE = 'lists';
+export const NAMED_WISH_AUDIENCE = 'lists';
+
 // A wish added from the camera has no price until the owner or a shop gives one.
 export const DEFAULT_CURRENCY = 'SEK';
 

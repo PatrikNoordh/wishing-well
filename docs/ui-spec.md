@@ -31,6 +31,7 @@ The profile avatar in the header of **Wishes** also opens **Me**. Icons come fro
 - **Category chips** in a horizontal row: "All", "Christmas", "Birthday", "Home decor" …, and "+ New category". A chip filters the grid; a long-press opens the category's menu (rename, share, delete).
 - A grid of wish cards: photo, title, price and shop.
 - **Glass label** in the top-left corner of each photo, on my own cards only: who sees the wish, whichever way. "Everyone", "Bo, Cleo +2", "Only me". Tap opens **Who can see this?**.
+- While who sees a wish or list is being read, the label and the sharing line say "Checking…"; after a failed read, "Not known", with "Try again". Old data is never used to say "Only me".
 - **Never** any sign of reservations.
 - Empty: "Your first wish", the slogan under it, and a button to the camera.
 
@@ -179,3 +180,6 @@ The same words for the same things, in both languages. Docs, tickets, PRs and co
 | Open settings | Öppna inställningar |
 | Title / Note | Titel / Anteckning |
 | Save | Spara |
+| Checking… / Not known (glass label) | Kollar… / Okänt |
+| Checking who can see this… | Kollar vem som ser… |
+| Who can see this is not known right now | Vem som ser är okänt just nu |

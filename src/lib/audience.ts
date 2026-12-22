@@ -6,7 +6,10 @@ export type Audience =
   | { kind: 'onlyMe' }
   | { kind: 'contacts' }
   | { kind: 'people'; names: string[] }
-  | { kind: 'link' };
+  | { kind: 'link' }
+  // Not known: a read is on its way, or one failed. Never shown as "Only me".
+  | { kind: 'checking' }
+  | { kind: 'unknown' };
 
 export type Person = { id: string; name: string };
 

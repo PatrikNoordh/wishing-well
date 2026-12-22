@@ -16,8 +16,11 @@ export function useAddListItem() {
   const { userId } = useAuth();
   const queryClient = useQueryClient();
   return useMutation({
+    // Lets useMyAudiences see that a write is on its way.
+    mutationKey: queryKeys.listItems(userId, userId),
     mutationFn: (item: Parameters<typeof addListItem>[0]) => addListItem(item),
-    onSuccess: () =>
+    // Also after a failure: the write may have gone through though its answer was lost.
+    onSettled: () =>
       queryClient.invalidateQueries({ queryKey: queryKeys.listItems(userId, userId) }),
   });
 }

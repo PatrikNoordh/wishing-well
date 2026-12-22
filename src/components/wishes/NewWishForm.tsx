@@ -14,7 +14,7 @@ import { usePhotoUrl } from '@/hooks/usePhotos';
 import { useUpdateWish, useWish } from '@/hooks/useWishes';
 import { errorKey } from '@/lib/api/errors';
 import type { Wish } from '@/lib/api/types';
-import { WISH_NOTE_MAX_LENGTH, WISH_TITLE_MAX_LENGTH } from '@/lib/constants';
+import { NAMED_WISH_AUDIENCE, WISH_NOTE_MAX_LENGTH, WISH_TITLE_MAX_LENGTH } from '@/lib/constants';
 import { typography } from '@/theme/typography';
 import { useAppTheme } from '@/theme/useAppTheme';
 
@@ -25,18 +25,22 @@ const form = z.object({
   note: z.string().trim().max(WISH_NOTE_MAX_LENGTH),
 });
 
-function Fields({ wish, onSaved }: { wish: Wish; onSaved: () => void }) {
+type FieldsProps = { wish: Wish; read: ReturnType<typeof useWish>; onSaved: () => void };
+
+function Fields({ wish, read, onSaved }: FieldsProps) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
   const audienceText = useAudienceText();
   const photo = usePhotoUrl(wish.image_path);
-  const audiences = useMyAudiences([wish]);
+  const audiences = useMyAudiences([wish], read);
   const update = useUpdateWish();
   // Empty, not the placeholder title, so the name can be typed right away.
   const [title, setTitle] = useState('');
   const [note, setNote] = useState('');
   const [titleMissing, setTitleMissing] = useState(false);
   const audience = audiences.wishOf(wish);
+  const readError = read.error ?? audiences.error;
+  const retry = () => void Promise.all([read.refetch(), audiences.refetch()]);
 
   const submit = () => {
     if (update.isPending) return;
@@ -48,7 +52,11 @@ function Fields({ wish, onSaved }: { wish: Wish; onSaved: () => void }) {
     update.mutate(
       {
         wishId: wish.id,
-        changes: { title: fields.data.title, note: fields.data.note || null },
+        changes: {
+          title: fields.data.title,
+          note: fields.data.note || null,
+          audience: NAMED_WISH_AUDIENCE,
+        },
       },
       { onSuccess: onSaved },
     );
@@ -57,8 +65,15 @@ function Fields({ wish, onSaved }: { wish: Wish; onSaved: () => void }) {
   return (
     <>
       <Card>
-        <WishPhoto uri={photo.data} label={audience && audienceText.label(audience)} />
+        <WishPhoto uri={photo.data} label={audienceText.label(audience)} />
       </Card>
+      {readError && (
+        <Notice
+          kind="error"
+          text={t(errorKey(readError))}
+          action={{ label: t('actions.retry'), onPress: retry }}
+        />
+      )}
       <Text style={[styles.saved, { color: colors.ink }]}>{t('add.saved')}</Text>
       <TextField
         label={t('add.titleLabel')}
@@ -90,7 +105,7 @@ export function NewWishForm({ wishId, onSaved }: { wishId: string; onSaved: () =
   const { t } = useTranslation();
   const wish = useWish(wishId);
 
-  if (wish.data) return <Fields wish={wish.data} onSaved={onSaved} />;
+  if (wish.data) return <Fields wish={wish.data} read={wish} onSaved={onSaved} />;
   if (wish.data === null) {
     return <Empty title={t('wish.goneTitle')} text={t('wish.goneText')} />;
   }

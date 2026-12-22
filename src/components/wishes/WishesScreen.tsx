@@ -31,7 +31,7 @@ export function WishesScreen({ categoryId }: { categoryId?: string }) {
   const audienceText = useAudienceText();
   const profile = useProfile(userId);
   const wishes = useWishes(userId);
-  const audiences = useMyAudiences(wishes.data ?? []);
+  const audiences = useMyAudiences(wishes.data ?? [], wishes);
   const { lists, items } = audiences;
 
   const columns = width / fontScale >= TWO_COLUMN_MIN_WIDTH ? 2 : 1;

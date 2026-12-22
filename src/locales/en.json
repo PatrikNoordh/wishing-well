@@ -91,13 +91,17 @@
     "everyone": "Everyone",
     "link": "Anyone with the link",
     "more": "{{names}} +{{count}}",
-    "label": "Who can see this: {{who}}"
+    "label": "Who can see this: {{who}}",
+    "checking": "Checking…",
+    "unknown": "Not known"
   },
   "sharing": {
     "onlyMe": "Only you can see this",
     "contacts": "Shared with all your contacts",
     "people": "Shared with {{names}}",
-    "link": "Shared with anyone who has the link"
+    "link": "Shared with anyone who has the link",
+    "checking": "Checking who can see this…",
+    "unknown": "Who can see this is not known right now"
   },
   "add": {
     "takePhoto": "Take a photo",

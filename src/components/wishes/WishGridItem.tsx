@@ -9,7 +9,7 @@ import type { Audience } from '@/lib/audience';
 import { useAudienceText } from './useAudienceText';
 
 // One of the signed-in person's own wishes in the grid.
-export function WishGridItem({ wish, audience }: { wish: Wish; audience?: Audience }) {
+export function WishGridItem({ wish, audience }: { wish: Wish; audience: Audience }) {
   const router = useRouter();
   const price = useFormatPrice();
   const audienceText = useAudienceText();
@@ -21,7 +21,7 @@ export function WishGridItem({ wish, audience }: { wish: Wish; audience?: Audien
       price={price(wish)}
       shop={wish.store_name ?? undefined}
       uri={photo.data}
-      label={audience && audienceText.label(audience)}
+      label={audienceText.label(audience)}
       onPress={() => router.navigate({ pathname: '/wish/[id]', params: { id: wish.id } })}
     />
   );

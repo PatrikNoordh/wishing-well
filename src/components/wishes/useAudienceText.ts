@@ -1,7 +1,9 @@
 import type { LucideIcon } from 'lucide-react-native';
 import Eye from 'lucide-react-native/icons/eye';
+import CircleAlert from 'lucide-react-native/icons/circle-alert';
 import Link from 'lucide-react-native/icons/link';
 import Lock from 'lucide-react-native/icons/lock';
+import RefreshCw from 'lucide-react-native/icons/refresh-cw';
 import Users from 'lucide-react-native/icons/users';
 import { useTranslation } from 'react-i18next';
 
@@ -14,6 +16,8 @@ const ICONS: Record<Audience['kind'], LucideIcon> = {
   contacts: Eye,
   people: Users,
   link: Link,
+  checking: RefreshCw,
+  unknown: CircleAlert,
 };
 
 /** An audience in words: on the glass label of a wish, and in the sharing line of a list. */
@@ -36,6 +40,10 @@ export function useAudienceText() {
         return names(audience.names);
       case 'link':
         return t('audience.link');
+      case 'checking':
+        return t('audience.checking');
+      case 'unknown':
+        return t('audience.unknown');
     }
   };
 

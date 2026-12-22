@@ -91,13 +91,17 @@
     "everyone": "Alla",
     "link": "Alla med länken",
     "more": "{{names}} +{{count}}",
-    "label": "Vem ser den: {{who}}"
+    "label": "Vem ser den: {{who}}",
+    "checking": "Kollar…",
+    "unknown": "Okänt"
   },
   "sharing": {
     "onlyMe": "Bara du ser",
     "contacts": "Delas med alla dina kontakter",
     "people": "Delas med {{names}}",
-    "link": "Delas med alla som har länken"
+    "link": "Delas med alla som har länken",
+    "checking": "Kollar vem som ser…",
+    "unknown": "Vem som ser är okänt just nu"
   },
   "add": {
     "takePhoto": "Ta en bild",
