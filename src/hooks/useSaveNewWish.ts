@@ -1,10 +1,12 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useAuth } from '@/contexts/AuthContext';
 import { useAddListItem } from '@/hooks/useListItems';
 import { useUploadPhoto } from '@/hooks/usePhotos';
 import { useCreateWish, useUpdateWish } from '@/hooks/useWishes';
 import { ApiError, type ErrorCode } from '@/lib/api/errors';
+import { getSessionUserId } from '@/lib/api/session';
 import { NEW_WISH_AUDIENCE } from '@/lib/constants';
 import { preparePhoto, type Photo } from '@/lib/preparePhoto';
 
@@ -26,6 +28,8 @@ type Job = { photo: Photo; wishId?: string; filed?: boolean; prepared?: string; 
  */
 export function useSaveNewWish(categoryId?: string) {
   const { t } = useTranslation();
+  // Who opened Add, and so whose wish and photo this is.
+  const { userId } = useAuth();
   const { mutateAsync: upload } = useUploadPhoto();
   const { mutateAsync: create } = useCreateWish();
   const { mutateAsync: update } = useUpdateWish();
@@ -34,24 +38,34 @@ export function useSaveNewWish(categoryId?: string) {
   const job = useRef<Job>(null);
   const running = useRef(false);
 
+  // A step is made as whoever is signed in when it starts, so none starts for anyone else: not
+  // after a slow camera, and not between two writes.
+  const step = <T>(work: () => Promise<T>) => {
+    if (getSessionUserId() !== userId) throw new ApiError('not_signed_in');
+    return work();
+  };
+
   const run = async (current: Job) => {
     if (running.current) return;
     running.current = true;
     setState({ status: 'saving', uri: current.photo.uri });
     try {
       current.wishId ??= (
-        await create({ title: t('wish.untitled'), audience: NEW_WISH_AUDIENCE })
+        await step(() => create({ title: t('wish.untitled'), audience: NEW_WISH_AUDIENCE }))
       ).id;
+      const wishId = current.wishId;
       if (categoryId && !current.filed) {
-        await addToCategory({ list_id: categoryId, wish_id: current.wishId }).catch((error) => {
+        await step(() => addToCategory({ list_id: categoryId, wish_id: wishId })).catch((error) => {
           if (!(error instanceof ApiError && CATEGORY_GONE.includes(error.code))) throw error;
         });
         current.filed = true;
       }
-      current.prepared ??= await preparePhoto(current.photo);
-      current.path ??= await upload(current.prepared);
-      await update({ wishId: current.wishId, changes: { image_path: current.path } });
-      setState({ status: 'saved', wishId: current.wishId });
+      current.prepared ??= await step(() => preparePhoto(current.photo));
+      const prepared = current.prepared;
+      current.path ??= await step(() => upload(prepared));
+      const path = current.path;
+      await step(() => update({ wishId, changes: { image_path: path } }));
+      setState({ status: 'saved', wishId });
     } catch (error) {
       setState({ status: 'failed', uri: current.photo.uri, error });
     } finally {
