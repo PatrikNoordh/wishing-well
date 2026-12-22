@@ -6,7 +6,7 @@ import { spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
 import { useAppTheme } from '@/theme/useAppTheme';
 
-// The start screen until the real screens arrive (WISH-5).
+// The start screen until the real screens arrive (WISH-30).
 export default function StartScreen() {
   const { t } = useTranslation();
   const { colors } = useAppTheme();

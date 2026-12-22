@@ -24,8 +24,8 @@ Nothing is pushed, merged or posted while building. That is § Ship, after a yes
 
 Until the app talks to Supabase (`src/lib/supabase/client.ts` does not exist), a rush builds everything that can be seen and tried on mock data, so the whole app can be felt on a phone before the backend is connected.
 
-1. **WISH-4 and WISH-5 first.** They make the building blocks, every screen and the mock store the rest stands on.
-2. **Then the screen part of later tickets,** in WISH order: each AC that can be built and tried on the mock store. Skip what WISH-5 already did.
+1. **WISH-4, WISH-5 and WISH-30 to WISH-32 first.** They make the building blocks, the mock store, and every screen with the tab layout the rest stands on.
+2. **Then the screen part of later tickets,** in WISH order: each AC that can be built and tried on the mock store. Skip what WISH-5 and WISH-30 to WISH-32 already did.
 3. **Left for `backend`:** the Supabase project and types (WISH-6), real sign-in (WISH-7), Edge Functions (WISH-10, 18, 22, 23), uploads and signed URLs in WISH-14, and everything measured with the real AI. Tickets with nothing to build on mock data are skipped, not parked.
 
 What keeps the later switch cheap:
