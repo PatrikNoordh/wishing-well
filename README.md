@@ -90,7 +90,7 @@ adb shell settings put system font_scale 1.3   # large fonts; 1.0 resets
 
 The same emulator doubles as the second account in manual tests (owner on the phone, a contact in the emulator).
 
-**Made-up data.** Until the backend exists the app runs on a mock store in `src/lib/api/mock/`: four made-up people, kept in memory and reset when the app restarts. In a development build, long-press "Wishing Well" on the start screen to view the app as each of them, or to make the data fail. A release build (`preview` or `production`) stops at start on purpose, so made-up data never reaches anyone.
+**Made-up data.** Until the backend exists the app runs on a mock store in `src/lib/api/mock/`: four made-up people, kept in memory and reset when the app restarts. In a development build, open **Me** and then **Developer screen** to view the app as each of them, or to make the data fail. A release build (`preview` or `production`) stops at start on purpose, so made-up data never reaches anyone.
 
 **Checks** (the same as CI):
 

@@ -418,6 +418,9 @@ Format: `- [ ] <What is wrong or could be better> — <file or screen> (found in
 - [ ] The Blocked list has no names: a block hides the blocked person's profile from the blocker too — `can_see_profile()`, WISH-9 (found in WISH-5)
 - [ ] `preview_invite()` answers nothing for a used and for an expired invite alike, so the Invite screen cannot say which before "Accept" — `docs/ui-spec.md` § Invite, WISH-31 and WISH-9 (found in WISH-5)
 - [ ] Changing a list's sharing, the chosen people of a list or wish, a new list link, and reading a link and who opened it have data functions in `src/lib/api/` but no hooks; add them with their screens (WISH-13) — `src/hooks/` (found in WISH-5)
+- [ ] The form after a new photo has only title and note; price, shop and link come with the full create and edit — `src/components/wishes/NewWishForm.tsx`, WISH-11 (found in WISH-30)
+- [ ] When Android closes the app while the camera is open, the photo is saved in "All" and the selected category is forgotten — `src/hooks/useRecoveredPhoto.ts`, WISH-14 (found in WISH-30)
+- [ ] A photo whose save failed is kept only while Add is open; leaving it drops the photo — `src/hooks/useSaveNewWish.ts`, WISH-14 (found in WISH-30)
 
 
 ## Found while reviewing PRs

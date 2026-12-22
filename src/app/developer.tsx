@@ -2,7 +2,7 @@ import { Redirect } from 'expo-router';
 
 type Screens = typeof import('@/components/developer/DeveloperScreen');
 
-// Every building block on one screen. Long-press the name on the start screen to open it.
+// Every building block on one screen. It is opened from the Me tab.
 export default function DeveloperRoute() {
   // Required inside the `if`: a release build drops the block, and the screen with it.
   if (__DEV__) {
