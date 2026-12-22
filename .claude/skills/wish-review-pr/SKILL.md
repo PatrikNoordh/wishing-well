@@ -1,7 +1,7 @@
 ---
 name: wish-review-pr
-description: "Review a Wishing Well pull request or branch before it merges into main: security and RLS, the reservation promise, data layer rules, TypeScript, UI rules, tests and PR hygiene. Use when asked to review a PR, review this branch, or check a PR before merge."
-argument-hint: "Optional: PR number, e.g. 12. Without it, the current branch is reviewed against main"
+description: "Stage 2: fresh, read-only review of a Wishing Well branch or pull request before it merges into main: security and RLS, the reservation promise, data layer rules, TypeScript, UI rules, tests and PR hygiene. Use when asked to review a PR, review this branch, or check a PR before merge."
+argument-hint: "WISH-<N>, optionally 'base <commit>' for a stacked branch, or a PR number, e.g. 12. Without it, the current branch is reviewed against main"
 allowed-tools: Bash(gh repo view *), Bash(gh pr view *), Bash(gh pr diff *), Bash(gh pr checks *), Bash(gh issue view *), Bash(git diff *), Bash(git log --oneline *), Bash(git rev-parse --abbrev-ref HEAD), Bash(grep -rn *), Read, Glob, Grep
 ---
 
@@ -10,6 +10,10 @@ allowed-tools: Bash(gh repo view *), Bash(gh pr view *), Bash(gh pr diff *), Bas
 Reviews code before it merges into `main`. `main` is what the family's phones get, so this is the last stop.
 
 The argument is: `$ARGUMENTS`
+
+**If this conversation built the change, stop** and ask for a new session: the review works because it has not seen how the change was made. A fresh subagent has not, and counts as a new session (`CLAUDE.md` § Stages).
+
+**Read-only.** Never edit, switch branch or commit. The one file you write is the report. Don't read `build.md` before Step 4.
 
 ```bash
 REPO=$(gh repo view --json nameWithOwner -q .nameWithOwner)
@@ -26,14 +30,16 @@ gh pr diff <number> --repo "$REPO"
 gh pr checks <number> --repo "$REPO"
 ```
 
-Without one, review the current branch:
+Without one, review the current branch. `<base>` is the commit in the argument for a stacked branch, otherwise `origin/main`:
 ```bash
-git diff origin/main...HEAD --name-only
-git diff origin/main...HEAD
-git log --oneline origin/main..HEAD
+git status --short --branch
+git rev-parse HEAD
+git diff <base>...HEAD --name-only
+git diff <base>...HEAD
+git log --oneline <base>..HEAD
 ```
 
-Confirm the PR targets `main`. Find the linked issue (`Closes #<n>`) and read its acceptance criteria.
+For a PR, confirm that it targets `main`. Find the issue (`Closes #<n>`, or the `[WISH-<N>]` title) and make your own list of its acceptance criteria before reading what the build says about them.
 
 ---
 
@@ -83,8 +89,10 @@ Read each file completely before forming an opinion. Do not review code you have
 
 ### Tests and CI
 - New pure logic has a unit test; Edge Function handlers have Deno tests without network
-- `gh pr checks` shows the `language`, `app`, `functions` and `rls` jobs green. If not, it is a blocker
-- The manual test steps in the PR say who each step is run as, and were run on a phone
+- Each new test would fail without the change, and checks everything its name claims
+- Run `CLAUDE.md` § Checks and give counts, not "passed"
+- For a PR, `gh pr checks` shows the `language`, `app`, `functions` and `rls` jobs green. If not, it is a blocker
+- The manual test steps say who each step is run as, and whether they were run on a phone. Not run yet is fine when it says so (`CLAUDE.md` § Definition of done)
 
 ### Quality bar
 - The change meets the quality bar in `CLAUDE.md`: edge cases handled, no dead code or stray `console.log`, no `TODO` without an issue, nothing outside the ticket's scope
@@ -92,12 +100,13 @@ Read each file completely before forming an opinion. Do not review code you have
 ### PR hygiene
 - Branch `wish/WISH-<N>-...`, commits `(MODEL_NAME) <type> [WISH-<N>] ...`. Throwaway and work-in-progress commits on the branch are fine: the PR is squash-merged (`CLAUDE.md` § GitHub)
 - The title follows the commit convention, `(MODEL_NAME) <type> [WISH-<N>] description`, in at most 65 characters: it becomes the commit title on `main`
-- Body has Summary, What Changed, Acceptance Criteria, Manual Test Steps, Tradeoffs and `Closes #<n>`. It becomes the commit body on `main`, so it is short, has no leftover `<!-- -->` hints, and any `Co-Authored-By` trailer is at the very end. A wrong title or a long body is a 🟡 warning, fixed in the PR before the merge
+- The description is the squash message only: Why, What and an optional Note in 3 to 8 lines, plus `Closes #<n>`. Why gives the reason and does not repeat the title, and someone who never saw the PR understands it. No hints, checklists or footer. It becomes the commit body on `main`, so a wrong title or description is a 🟡 warning, fixed before the merge
+- The PR report is one comment, with what changed, every AC, the manual test steps, tradeoffs and validation
 - Every acceptance criterion in the issue is either covered or explained
 - The PR body, the docs and the comments name the UI by its English text (`CLAUDE.md` § Language): a Swedish label where "**Who can see this?**" is meant is a 🟡 warning, fixed in the PR body before the merge. `scripts/check-english.sh` catches it in the repo, not in the PR body
 
 ### Data safety
-- Run `/wish-data-safety` in diff mode on the PR's branch. It answers in one line when no data path is touched; otherwise its risk table goes into the review as it is
+- Run `/wish-data-safety` in diff mode on the branch, with the same `<base>`. It answers in one line when no data path is touched; otherwise its risk table goes into the review as it is
 - A 🔴 row (the owner can learn about a reservation, data lost, or seen or changed by someone who should not) is a blocker, fixed on the branch before the merge
 - 🟡 and 🟢 rows follow the rules below: fixed if quick, otherwise one line each in `TICKETS.md` § Found while reviewing PRs
 - If the diff changes a chain, a policy, a grant or a guard, `docs/data-safety.md` is updated on the branch
@@ -106,9 +115,14 @@ Read each file completely before forming an opinion. Do not review code you have
 
 ## Step 4 — Output
 
+Now read `build.md` in the stage folder, if it is there. A claim in it that the code does not support is a finding.
+
+Print the report, and save it as `review.md` in the stage folder. Give each issue its trigger and its effect. Something without them is a question, not a finding. "No issues" is a good result: say what was checked.
+
 ```
 ## Code Review — [WISH-<N>] <PR title>
 
+Reviewed: <full sha>
 **Status:** ✅ Approved | ⚠️ Needs changes | ❌ Blocked
 
 ### Summary
@@ -151,4 +165,4 @@ If reviewing a real PR, ask the developer before posting the review as a comment
 - Do not suggest refactors outside the PR's scope
 - Never approve a PR with a 🔴 blocker
 - Never approve or merge on the developer's behalf. The review is advice
-- Fix 🔴 blockers and real bugs on the branch before the merge. Log 🟢 suggestions, and 🟡 warnings that are not quick to fix, as one line each in `TICKETS.md` § Found while reviewing PRs, with the PR number
+- `/wish-self-review` in the build session fixes 🔴 blockers and real bugs on the branch before the merge, and logs the rest. Log 🟢 suggestions, and 🟡 warnings that are not quick to fix, as one line each in `TICKETS.md` § Found while reviewing PRs, with the PR number

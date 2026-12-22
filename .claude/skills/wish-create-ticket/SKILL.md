@@ -125,7 +125,8 @@ Write the issue in English and name the UI by its English text from `src/locales
 - New dependency: <No / Yes — name and reason, needs approval>
 - Native change: <No / Yes — new development build needed>
 - Spec reference: <docs/ui-spec.md section, docs/requirements.md id, or "none">
-- Depends on: <WISH-<N> or "none">
+- Depends on: <WISH-<N> or "none">. `/wish-rush` plans its order from this line
+- Only the developer can do: <a step in Supabase, EAS or on a real phone, or "nothing">
 
 ## Edge Cases
 - [ ] Loading, empty and error states; no network

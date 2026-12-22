@@ -7,7 +7,7 @@ allowed-tools: Bash(git status), Bash(git diff --stat), Bash(git diff --name-onl
 
 # Git Branch and Ship — Wishing Well
 
-Takes the **staged** changes only, moves them onto a correctly named `wish/WISH-<N>-...` branch, then hands off to `wish-git-ship` to validate, commit, push and open a PR.
+Takes the **staged** changes only, moves them onto a correctly named `wish/WISH-<N>-...` branch, then hands off to `wish-git-ship` to validate, commit, push and open a PR. Getting work onto the right branch does not skip the reviews (`CLAUDE.md` § Stages).
 
 The argument is: `$ARGUMENTS`
 
@@ -38,7 +38,7 @@ Read the staged list and decide in one sentence what the work is, and which laye
 wish/WISH-<N>-short-kebab-description
 ```
 
-- `WISH-<N>` is required. Take it from `$ARGUMENTS`. If it is missing, **stop and ask** which ticket this belongs to. If there is no ticket yet, suggest `wish-create-ticket` first
+- `WISH-<N>` is required. Take it from `$ARGUMENTS`. If it is missing, **stop and ask** which ticket this belongs to. If there is no ticket yet, suggest `wish-create-ticket` first; small work on the workflow itself can use `wish/<short-name>` without one
 - Slug: 2–5 lowercase words describing what changed, no ticket number in the slug
 - At most 50 characters after `wish/`
 
@@ -103,7 +103,7 @@ Never resolve stash conflicts automatically.
 git diff --name-only --cached
 ```
 
-The list must match Step 1 exactly. Then run `wish-git-ship`. It must only commit the files that are staged now. Never `git add .` or `git add -A`.
+The list must match Step 1 exactly. Commit it with `wish-git-commit`, run the stages its level still needs, and then `wish-git-ship`. It must only commit the files that are staged now. Never `git add .` or `git add -A`.
 
 ---
 
