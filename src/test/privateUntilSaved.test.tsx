@@ -1,18 +1,20 @@
 // A new wish is only the owner's until its form is saved, whatever its lists say.
+import { onlineManager, type QueryClient } from '@tanstack/react-query';
 import * as ImagePicker from 'expo-image-picker';
-import { fireEvent, screen, waitFor } from 'expo-router/testing-library';
+import { router } from 'expo-router';
+import { act, fireEvent, screen, waitFor } from 'expo-router/testing-library';
 import { Platform } from 'react-native';
 
 import * as connections from '@/lib/api/connections';
 import { ApiError } from '@/lib/api/errors';
-import { fetchListItems } from '@/lib/api/listItems';
+import * as listItems from '@/lib/api/listItems';
 import { PEOPLE } from '@/lib/api/mock/seed';
 import { mock } from '@/lib/api/mock/server';
 import * as photos from '@/lib/api/photos';
 import * as wishes from '@/lib/api/wishes';
 import { i18n } from '@/lib/i18n';
 
-import { freshApp, listId, openApp, press } from './setupScreens';
+import { freshApp, listId, openApp, press, pressSave } from './setupScreens';
 
 jest.mock('expo-font', () => ({ useFonts: () => [true, null] }));
 jest.mock('expo-image-picker', () => ({
@@ -25,6 +27,17 @@ jest.mock('expo-image-picker', () => ({
 }));
 jest.mock('@/lib/preparePhoto', () => ({ preparePhoto: async () => 'file:///small.jpg' }));
 
+// The mock from setup.ts, so the client the app makes can be kept.
+const queryClients = jest.requireMock<{ createQueryClient: () => QueryClient }>(
+  '@/lib/queryClient',
+);
+let client: QueryClient;
+const reread = () => act(() => void client.invalidateQueries());
+
+const never = () => new Promise<never>(() => {});
+const saveButton = () => screen.getByRole('button', { name: 'Save' });
+const UNKNOWN = 'Who will see it when you save is not known right now.';
+
 const { owner, contact, otherContact } = PEOPLE;
 const newWish = () => mock.db.wishes.at(-1)!;
 const form = () => screen.findByText('Saved. What is it?');
@@ -35,7 +48,7 @@ async function seenBy(person: { id: string }) {
   mock.userId = person.id;
   try {
     const wish = (await wishes.fetchWishes(owner.id)).find((w) => w.id === id);
-    const items = (await fetchListItems(owner.id)).filter((item) => item.wish_id === id);
+    const items = (await listItems.fetchListItems(owner.id)).filter((item) => item.wish_id === id);
     const photo = image_path === null ? null : await photos.fetchPhotoUrl(image_path);
     return { title: wish?.title ?? null, items: items.length, photo };
   } finally {
@@ -47,7 +60,7 @@ const NOTHING = { title: null, items: 0, photo: null };
 
 async function save(title = 'Kite') {
   await fireEvent.changeText(screen.getByLabelText('Title'), title);
-  await press('button', 'Save');
+  await pressSave();
 }
 
 const share = (title: string | null, mode: 'contacts' | 'private' | 'link') =>
@@ -55,8 +68,18 @@ const share = (title: string | null, mode: 'contacts' | 'private' | 'link') =>
 
 describe('a new wish', () => {
   beforeAll(() => i18n.changeLanguage('en'));
-  beforeEach(freshApp);
-  afterEach(() => jest.restoreAllMocks());
+  beforeEach(() => {
+    freshApp();
+    const create = queryClients.createQueryClient;
+    jest.spyOn(queryClients, 'createQueryClient').mockImplementation(() => {
+      client = create();
+      return client;
+    });
+  });
+  afterEach(() => {
+    jest.restoreAllMocks();
+    onlineManager.setOnline(true);
+  });
 
   it.each([
     ['a shared category', otherContact, () => `/add?category=${listId('Christmas')}`, 1],
@@ -145,6 +168,7 @@ describe('a new wish', () => {
     share(null, 'contacts');
     await openApp('/add');
     await form();
+    await screen.findByText('Only you can see it now.');
     mock.network = 'failing';
 
     await save();
@@ -152,7 +176,10 @@ describe('a new wish', () => {
     expect(newWish()).toMatchObject({ title: 'New wish', audience: 'only_me' });
 
     mock.network = 'online';
-    await press('button', 'Save');
+    expect(saveButton()).toBeDisabled();
+    // The failed save also left who would see it unknown.
+    await press('button', 'Try again');
+    await pressSave();
 
     await waitFor(() => expect(newWish()).toMatchObject({ title: 'Kite', audience: 'lists' }));
   });
@@ -188,5 +215,106 @@ describe('a new wish', () => {
       await screen.findByRole('button', { name: /^New wish, .*Checking…$/ }),
     ).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: /Only me$/ })).toBeNull();
+  });
+
+  it.each(['click', 'the keyboard'])('is not saved by %s before it is known', async (how) => {
+    jest.spyOn(connections, 'fetchContacts').mockImplementation(never);
+    const written = jest.spyOn(wishes, 'updateWish');
+    await openApp('/add');
+    await form();
+    written.mockClear();
+    await fireEvent.changeText(screen.getByLabelText('Title'), 'Kite');
+
+    expect(await screen.findByText('Checking who will see it when you save…')).toBeOnTheScreen();
+    expect(saveButton()).toBeDisabled();
+    if (how === 'click') await press('button', 'Save');
+    else await fireEvent(screen.getByLabelText('Title'), 'submitEditing');
+
+    expect(written).not.toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+    await press('button', 'Back');
+    expect(await screen.findByRole('button', { name: 'Add a wish' })).toBeOnTheScreen();
+    expect(newWish().audience).toBe('only_me');
+  });
+
+  it('can be tried again when who will see it is not known, keeping what was typed', async () => {
+    const real = connections.fetchContacts;
+    const contacts = jest
+      .spyOn(connections, 'fetchContacts')
+      .mockRejectedValue(new ApiError('network'));
+    await openApp('/add');
+    await form();
+    await fireEvent.changeText(screen.getByLabelText('Title'), 'Kite');
+    expect(await screen.findByText(UNKNOWN)).toBeOnTheScreen();
+    expect(saveButton()).toBeDisabled();
+    contacts.mockImplementation(real);
+
+    await press('button', 'Try again');
+    await pressSave();
+
+    await waitFor(() => expect(newWish()).toMatchObject({ title: 'Kite', audience: 'lists' }));
+  });
+
+  it('offers "Try again" when a read is held back without an error', async () => {
+    await openApp('/add');
+    await form();
+    await screen.findByText('Only you can see it now.');
+    await act(() => onlineManager.setOnline(false));
+    await reread();
+
+    expect(await screen.findByText(UNKNOWN)).toBeOnTheScreen();
+    expect(saveButton()).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeEnabled();
+  });
+
+  it('keeps the people the owner has chosen meanwhile', async () => {
+    share(null, 'contacts');
+    const written = jest.spyOn(wishes, 'updateWish');
+    await openApp('/add');
+    await form();
+    await screen.findByText('Only you can see it now.');
+    written.mockClear();
+    newWish().audience = 'people';
+    mock.db.wish_audience.push({ wish_id: newWish().id, person_id: contact.id });
+    await reread();
+    await screen.findByLabelText(`Who can see this: ${contact.name}`);
+    // Saving shares nothing here, so it does not wait to know who.
+    jest.spyOn(connections, 'fetchContacts').mockRejectedValue(new ApiError('network'));
+    await reread();
+
+    await save();
+
+    await waitFor(() => expect(newWish().title).toBe('Kite'));
+    expect(written.mock.calls).toEqual([[newWish().id, { title: 'Kite', note: null }]]);
+    expect(newWish().audience).toBe('people');
+  });
+
+  it('closes the form when the save is answered, though the reads after it are not', async () => {
+    await openApp();
+    await press('button', 'Add a wish');
+    await form();
+    await fireEvent.changeText(screen.getByLabelText('Title'), 'Kite');
+    await waitFor(() => expect(saveButton()).toBeEnabled());
+    jest.spyOn(wishes, 'fetchWish').mockImplementation(never);
+    jest.spyOn(wishes, 'fetchWishes').mockImplementation(never);
+
+    await press('button', 'Save');
+
+    expect(
+      await screen.findByRole('button', { name: /^New wish, .*Checking…$/ }),
+    ).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
+  });
+
+  it('gets its photo though the reads after its writes are not answered', async () => {
+    await openApp();
+    await screen.findByRole('button', { name: /^Sofa/ });
+    jest.spyOn(wishes, 'fetchWishes').mockImplementation(never);
+    jest.spyOn(listItems, 'fetchListItems').mockImplementation(never);
+
+    await act(() => router.navigate(`/add?category=${listId('Christmas')}`));
+
+    await form();
+    expect(newWish().image_path).not.toBeNull();
   });
 });

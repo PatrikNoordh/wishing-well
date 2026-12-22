@@ -1,4 +1,4 @@
-import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
 import { mock, resetMock } from '@/lib/api/mock/server';
 
@@ -17,3 +17,9 @@ export const listId = (title: string) => mock.db.lists.find((l) => l.title === t
 
 export const press = (role: 'button' | 'tab', name: string | RegExp) =>
   fireEvent.press(screen.getByRole(role, { name }));
+
+/** "Save" on a new wish is held until the form knows who will see it. */
+export async function pressSave() {
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled());
+  await press('button', 'Save');
+}

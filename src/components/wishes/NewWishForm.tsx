@@ -50,11 +50,13 @@ function Fields({ wish, read, onSaved }: FieldsProps) {
   // Until the first save the wish is only the owner's, and saving decides who else gets it.
   const unsaved = wish.audience === NEW_WISH_AUDIENCE;
   const afterSave = audiences.wishOf({ ...wish, audience: NAMED_WISH_AUDIENCE });
+  // Saving shares the wish, so it waits until the form can say with whom.
+  const held = unsaved && (afterSave.kind === 'checking' || afterSave.kind === 'unknown');
   const readError = read.error ?? audiences.error;
   const retry = () => void Promise.all([read.refetch(), audiences.refetch()]);
 
   const submit = () => {
-    if (update.isPending) return;
+    if (update.isPending || held) return;
     const fields = form.safeParse({ title, note });
     if (!fields.success) {
       setTitleMissing(true);
@@ -66,7 +68,8 @@ function Fields({ wish, read, onSaved }: FieldsProps) {
         changes: {
           title: fields.data.title,
           note: fields.data.note || null,
-          audience: NAMED_WISH_AUDIENCE,
+          // Who the owner has chosen since is their choice, and stays.
+          ...(unsaved && { audience: NAMED_WISH_AUDIENCE }),
         },
       },
       { onSuccess: onSaved },
@@ -92,6 +95,10 @@ function Fields({ wish, read, onSaved }: FieldsProps) {
             <Text style={[styles.body, { color: colors.ink }]}>{t('add.onlyYouNow')}</Text>
           )}
           <Text style={[styles.body, { color: colors.ink }]}>{audienceText.onSave(afterSave)}</Text>
+          {/* A failed read has its "Try again" above. */}
+          {afterSave.kind === 'unknown' && !readError && (
+            <Button label={t('actions.retry')} variant="secondary" size="small" onPress={retry} />
+          )}
         </View>
       )}
       <TextField
@@ -114,7 +121,7 @@ function Fields({ wish, read, onSaved }: FieldsProps) {
         multiline
       />
       {update.error && <Notice kind="error" text={t(errorKey(update.error))} />}
-      <Button label={t('add.save')} loading={update.isPending} onPress={submit} />
+      <Button label={t('add.save')} loading={update.isPending} disabled={held} onPress={submit} />
     </>
   );
 }

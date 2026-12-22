@@ -9,7 +9,7 @@ import * as photos from '@/lib/api/photos';
 import { i18n } from '@/lib/i18n';
 import { preparePhoto } from '@/lib/preparePhoto';
 
-import { freshApp, listId, openApp, press } from './setupScreens';
+import { freshApp, listId, openApp, press, pressSave } from './setupScreens';
 
 jest.mock('expo-font', () => ({ useFonts: () => [true, null] }));
 jest.mock('expo-image-picker', () => ({
@@ -101,7 +101,7 @@ describe('adding a wish', () => {
     await form();
 
     await fireEvent.changeText(screen.getByLabelText('Title'), '  Kite  ');
-    await press('button', 'Save');
+    await pressSave();
 
     await waitFor(() => expect(screen).toHavePathname('/'));
     expect(mock.db.wishes.at(-1)).toMatchObject({ title: 'Kite', note: null });
@@ -114,7 +114,7 @@ describe('adding a wish', () => {
     await form();
 
     await fireEvent.changeText(screen.getByLabelText('Title'), '   ');
-    await press('button', 'Save');
+    await pressSave();
     expect(screen.getByText('Write a title.')).toBeOnTheScreen();
     await press('button', 'Back');
 
@@ -128,7 +128,7 @@ describe('adding a wish', () => {
     await form();
 
     await fireEvent.changeText(screen.getByLabelText('Title'), 'a'.repeat(121));
-    await press('button', 'Save');
+    await pressSave();
 
     expect(await screen.findByText(/Something is too long/)).toBeOnTheScreen();
     expect(mock.db.wishes.at(-1)).toMatchObject({ title: 'New wish', audience: 'only_me' });
@@ -292,7 +292,7 @@ describe('adding a wish', () => {
     mock.db.wishes = mock.db.wishes.filter((w) => w.title !== 'New wish');
 
     await fireEvent.changeText(screen.getByLabelText('Title'), 'Kite');
-    await press('button', 'Save');
+    await pressSave();
 
     expect(await screen.findByRole('header', { name: 'This wish is gone' })).toBeOnTheScreen();
   });
