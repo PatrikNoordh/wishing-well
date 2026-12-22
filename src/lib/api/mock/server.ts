@@ -16,6 +16,10 @@ export const mock = {
   delayMs: MOCK_DELAY_MS,
 };
 
+export function setMockNetwork(network: MockNetwork) {
+  mock.network = network;
+}
+
 /** Fails loudly, so made-up people never reach a build for the family's phones. */
 export function assertMockAllowed() {
   if (!__DEV__) {

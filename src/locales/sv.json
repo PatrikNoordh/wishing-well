@@ -68,7 +68,8 @@
     "networkFailing": "Misslyckas",
     "networkOffline": "Inget nät",
     "wishesOf": "Vems önskningar",
-    "noWishes": "Inga önskningar att visa."
+    "noWishes": "Inga önskningar att visa.",
+    "ownerWishes": "{{name}}s önskningar"
   },
   "errors": {
     "not_signed_in": "Du behöver logga in först.",

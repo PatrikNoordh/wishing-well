@@ -68,7 +68,8 @@
     "networkFailing": "Fails",
     "networkOffline": "No network",
     "wishesOf": "Whose wishes",
-    "noWishes": "No wishes to show."
+    "noWishes": "No wishes to show.",
+    "ownerWishes": "{{name}}'s wishes"
   },
   "errors": {
     "not_signed_in": "You need to sign in first.",

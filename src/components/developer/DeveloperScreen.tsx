@@ -24,6 +24,8 @@ import { spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
 import { useAppTheme } from '@/theme/useAppTheme';
 
+import { MockDataSection } from './MockDataSection';
+
 const THEMES = [
   { scheme: 'unspecified', label: 'developer.themePhone' },
   { scheme: 'light', label: 'developer.themeLight' },
@@ -67,6 +69,8 @@ export function DeveloperScreen() {
       onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))}
       overlay={<Toast toast={toast} onDismiss={() => setToast(null)} />}
     >
+      <MockDataSection />
+
       <Section name={t('developer.theme')}>
         <View style={styles.wrap}>
           {THEMES.map((theme) => (
