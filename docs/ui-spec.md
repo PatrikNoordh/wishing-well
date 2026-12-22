@@ -169,3 +169,13 @@ The same words for the same things, in both languages. Docs, tickets, PRs and co
 | Loading | Laddar |
 | Add a wish | Lägg till en önskan |
 | Developer screen (development builds only) | Utvecklarsida |
+| Only you can see this | Bara du ser |
+| Shared with all your contacts | Delas med alla dina kontakter |
+| Shared with … | Delas med … |
+| Shared with anyone who has the link | Delas med alla som har länken |
+| New wish (a wish before it has a name) | Ny önskan |
+| This wish is gone | Önskan finns inte längre |
+| Take a photo / Choose a photo | Ta en bild / Välj en bild |
+| Open settings | Öppna inställningar |
+| Title / Note | Titel / Anteckning |
+| Save | Spara |

@@ -1,0 +1,105 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { StyleSheet, Text } from 'react-native';
+import { z } from 'zod';
+
+import { Empty, ErrorState, Loading } from '@/components/States';
+import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
+import { Notice } from '@/components/ui/Notice';
+import { TextField } from '@/components/ui/TextField';
+import { WishPhoto } from '@/components/ui/WishPhoto';
+import { useMyAudiences } from '@/hooks/useMyAudiences';
+import { usePhotoUrl } from '@/hooks/usePhotos';
+import { useUpdateWish, useWish } from '@/hooks/useWishes';
+import { errorKey } from '@/lib/api/errors';
+import type { Wish } from '@/lib/api/types';
+import { WISH_NOTE_MAX_LENGTH, WISH_TITLE_MAX_LENGTH } from '@/lib/constants';
+import { typography } from '@/theme/typography';
+import { useAppTheme } from '@/theme/useAppTheme';
+
+import { useAudienceText } from './useAudienceText';
+
+const form = z.object({
+  title: z.string().trim().min(1).max(WISH_TITLE_MAX_LENGTH),
+  note: z.string().trim().max(WISH_NOTE_MAX_LENGTH),
+});
+
+function Fields({ wish, onSaved }: { wish: Wish; onSaved: () => void }) {
+  const { t } = useTranslation();
+  const { colors } = useAppTheme();
+  const audienceText = useAudienceText();
+  const photo = usePhotoUrl(wish.image_path);
+  const audiences = useMyAudiences([wish]);
+  const update = useUpdateWish();
+  // Empty, not the placeholder title, so the name can be typed right away.
+  const [title, setTitle] = useState('');
+  const [note, setNote] = useState('');
+  const [titleMissing, setTitleMissing] = useState(false);
+  const audience = audiences.wishOf(wish);
+
+  const submit = () => {
+    if (update.isPending) return;
+    const fields = form.safeParse({ title, note });
+    if (!fields.success) {
+      setTitleMissing(true);
+      return;
+    }
+    update.mutate(
+      {
+        wishId: wish.id,
+        changes: { title: fields.data.title, note: fields.data.note || null },
+      },
+      { onSuccess: onSaved },
+    );
+  };
+
+  return (
+    <>
+      <Card>
+        <WishPhoto uri={photo.data} label={audience && audienceText.label(audience)} />
+      </Card>
+      <Text style={[styles.saved, { color: colors.ink }]}>{t('add.saved')}</Text>
+      <TextField
+        label={t('add.titleLabel')}
+        value={title}
+        onChangeText={(value) => {
+          setTitle(value);
+          setTitleMissing(false);
+        }}
+        error={titleMissing ? t('add.titleRequired') : undefined}
+        maxLength={WISH_TITLE_MAX_LENGTH}
+        returnKeyType="done"
+        onSubmitEditing={submit}
+      />
+      <TextField
+        label={t('add.noteLabel')}
+        value={note}
+        onChangeText={setNote}
+        maxLength={WISH_NOTE_MAX_LENGTH}
+        multiline
+      />
+      {update.error && <Notice kind="error" text={t(errorKey(update.error))} />}
+      <Button label={t('add.save')} loading={update.isPending} onPress={submit} />
+    </>
+  );
+}
+
+// The form that opens on a wish just saved from its photo. Leaving it keeps the wish.
+export function NewWishForm({ wishId, onSaved }: { wishId: string; onSaved: () => void }) {
+  const { t } = useTranslation();
+  const wish = useWish(wishId);
+
+  if (wish.data) return <Fields wish={wish.data} onSaved={onSaved} />;
+  if (wish.data === null) {
+    return <Empty title={t('wish.goneTitle')} text={t('wish.goneText')} />;
+  }
+  if (wish.error) {
+    return <ErrorState text={t(errorKey(wish.error))} onRetry={() => void wish.refetch()} />;
+  }
+  return <Loading shape="rows" />;
+}
+
+const styles = StyleSheet.create({
+  saved: typography.heading,
+});

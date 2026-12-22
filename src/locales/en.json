@@ -71,6 +71,49 @@
     "noWishes": "No wishes to show.",
     "ownerWishes": "{{name}}'s wishes"
   },
+  "wishes": {
+    "main": "All",
+    "snap": "Snap something",
+    "firstTitle": "Your first wish",
+    "emptyCategory": "Nothing in this category yet.",
+    "offline": "No network. Showing what was loaded before."
+  },
+  "wish": {
+    "untitled": "New wish",
+    "goneTitle": "This wish is gone",
+    "goneText": "It has been removed.",
+    "openInShop": "Open in shop",
+    "openFailed": "The link could not be opened.",
+    "categories": "Categories: {{names}}"
+  },
+  "audience": {
+    "onlyMe": "Only me",
+    "everyone": "Everyone",
+    "link": "Anyone with the link",
+    "more": "{{names}} +{{count}}",
+    "label": "Who can see this: {{who}}"
+  },
+  "sharing": {
+    "onlyMe": "Only you can see this",
+    "contacts": "Shared with all your contacts",
+    "people": "Shared with {{names}}",
+    "link": "Shared with anyone who has the link"
+  },
+  "add": {
+    "takePhoto": "Take a photo",
+    "choosePhoto": "Choose a photo",
+    "denied": "The camera is not allowed. Allow it in the settings, or choose a photo.",
+    "unavailable": "The camera could not be opened. Choose a photo instead.",
+    "pickFailed": "Your photos could not be opened. Try again.",
+    "openSettings": "Open settings",
+    "saving": "Saving your wish…",
+    "saved": "Saved. What is it?",
+    "titleLabel": "Title",
+    "titleRequired": "Write a title.",
+    "noteLabel": "Note",
+    "save": "Save"
+  },
+  "comingSoon": "This screen is not built yet.",
   "errors": {
     "not_signed_in": "You need to sign in first.",
     "invite_not_found": "This invite does not exist. Ask for a new one.",

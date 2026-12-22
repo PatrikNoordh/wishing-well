@@ -71,6 +71,49 @@
     "noWishes": "Inga önskningar att visa.",
     "ownerWishes": "{{name}}s önskningar"
   },
+  "wishes": {
+    "main": "Allt",
+    "snap": "Fota något",
+    "firstTitle": "Din första önskan",
+    "emptyCategory": "Inget i den här kategorin än.",
+    "offline": "Inget nät. Visar det som hämtades förut."
+  },
+  "wish": {
+    "untitled": "Ny önskan",
+    "goneTitle": "Önskan finns inte längre",
+    "goneText": "Den har tagits bort.",
+    "openInShop": "Öppna i butiken",
+    "openFailed": "Länken gick inte att öppna.",
+    "categories": "Kategorier: {{names}}"
+  },
+  "audience": {
+    "onlyMe": "Bara jag",
+    "everyone": "Alla",
+    "link": "Alla med länken",
+    "more": "{{names}} +{{count}}",
+    "label": "Vem ser den: {{who}}"
+  },
+  "sharing": {
+    "onlyMe": "Bara du ser",
+    "contacts": "Delas med alla dina kontakter",
+    "people": "Delas med {{names}}",
+    "link": "Delas med alla som har länken"
+  },
+  "add": {
+    "takePhoto": "Ta en bild",
+    "choosePhoto": "Välj en bild",
+    "denied": "Kameran är inte tillåten. Tillåt den i inställningarna, eller välj en bild.",
+    "unavailable": "Kameran gick inte att öppna. Välj en bild i stället.",
+    "pickFailed": "Dina bilder gick inte att öppna. Försök igen.",
+    "openSettings": "Öppna inställningar",
+    "saving": "Sparar din önskan…",
+    "saved": "Sparad. Vad är det?",
+    "titleLabel": "Titel",
+    "titleRequired": "Skriv en titel.",
+    "noteLabel": "Anteckning",
+    "save": "Spara"
+  },
+  "comingSoon": "Den här sidan är inte byggd än.",
   "errors": {
     "not_signed_in": "Du behöver logga in först.",
     "invite_not_found": "Inbjudan finns inte. Be om en ny.",
