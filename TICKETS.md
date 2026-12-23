@@ -456,6 +456,7 @@ Findings from `/wish-review-pr`. Blockers and real bugs are fixed on the branch 
 
 Format: `- [ ] <What could be better> — <file> (PR #<n>, WISH-<N>)`
 
+- [ ] An upload that fails while "Add" still shows the category's error is not told in a toast when "Add" is then left; only the card says "Not saved" — `src/hooks/useSaveNewWish.ts`, `src/components/wishes/AddWishScreen.tsx` (found in WISH-35's self-review)
 - [ ] Android Auto Backup is on by default (`android.allowBackup`), so the Supabase session WISH-6 stores could be copied to the user's Google Drive backup; decide in WISH-6 whether to turn it off or exclude the session — `app.json` (PR #29, WISH-1)
 - [ ] `extra.router.asyncRoutes.web` is a template leftover for a web build the app does not have — `app.json` (PR #29, WISH-1)
 - [x] The PR template opens with a `## [WISH-<N>] <Title>` heading that repeats the PR title in the squash commit body, and its Validation list lacks `check-english.sh` — `.github/pull_request_template.md` (PR #30, WISH-2)

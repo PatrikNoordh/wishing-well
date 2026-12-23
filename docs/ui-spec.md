@@ -77,7 +77,7 @@ The profile avatar in the header of **Wishes** also opens **Me**. Icons come fro
 - Actions: edit, categories, "Who can see this?", delete.
 - Under the photo: "Change photo", or "Add photo" for a wish without one. It opens a sheet with "Take a photo" and "Choose a photo", and what is picked is saved at once. Nothing else about the wish changes, and whoever sees the wish sees the new photo.
 - While a new photo is on its way, the photo says "Uploading…", here and on its card. A failed one says "Not saved", with "Try again" and "Discard photo" under it ("This photo is not saved yet. …"); "Change photo" picks another. The old photo is kept until the new one is saved.
-- A photo that fails while its wish is not on screen is told in a toast ("The photo of “Sofa” could not be saved."). A photo saved from another phone meanwhile is not written over ("“Sofa” has a newer photo already, so yours was not used.").
+- A photo that fails while its wish is not on screen is told in a toast ("The photo of “Sofa” could not be saved."). A photo found to have been saved from another phone meanwhile is not written over ("“Sofa” has a newer photo already, so yours was not used.").
 - "Categories" opens a sheet with a checkbox per category, applied on "Done"; closing changes nothing. Above "Done" it says who will see the wish ("After “Done”, all your contacts can see it."), or that its own choice stays. "Done" waits while who would see it is not known.
 - "Edit" opens the form below. "Delete wish" asks first ("Delete “Sofa”?", "The wish and its photo are removed from All and from your categories. This cannot be undone."), with the same question and the same steps whether or not anyone has reserved it, and then goes back.
 
