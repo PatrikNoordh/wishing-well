@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 
 import { useAuth } from '@/contexts/AuthContext';
+import { useUploadStore } from '@/contexts/PhotoUploadsContext';
 import {
   createWish,
   deleteWish,
@@ -83,6 +84,7 @@ export function useUpdateWish() {
 
 export function useDeleteWish() {
   const { userId } = useAuth();
+  const uploads = useUploadStore();
   const queryClient = useQueryClient();
   return useMutation({
     // Lets useMyAudiences see that a write is on its way.
@@ -92,7 +94,11 @@ export function useDeleteWish() {
     mutationFn: async ({ id, image_path }: Pick<Wish, 'id' | 'image_path'>) => {
       // The row is not deleted once the session that asked is over, as whoever is in now.
       const stillSignedIn = watchSession();
-      if (image_path) await deletePhoto(image_path);
+      if (image_path) {
+        await deletePhoto(image_path);
+        // Its file is gone, so it is no longer shown from the phone, however the rest goes.
+        if (uploads.get(id)?.path === image_path) uploads.remove(id);
+      }
       if (!stillSignedIn()) throw new ApiError('not_signed_in');
       await deleteWish(id);
     },

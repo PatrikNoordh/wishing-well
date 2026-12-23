@@ -359,6 +359,23 @@ describe('a new photo on a wish', () => {
     expect(await screen.findByRole('header', { name: 'This wish is gone' })).toBeOnTheScreen();
   });
 
+  it('is not shown from the phone once a delete that failed half way removed its file', async () => {
+    await openSofa();
+    await pick('new');
+    jest.spyOn(wishes, 'deleteWish').mockImplementationOnce(offline);
+
+    await press('button', 'Delete wish');
+    await press('button', 'Delete');
+    await flush();
+
+    expect(files()).toEqual([]);
+    expect(
+      screen.container
+        .queryAll(({ type }) => type === 'Image')
+        .map(({ props }) => props.source.uri),
+    ).not.toContain('file:///new.jpg');
+  });
+
   it('leaves no file when the wish is deleted after the row could not be written', async () => {
     await openSofa();
     jest.spyOn(wishes, 'updateWish').mockImplementationOnce(offline);
