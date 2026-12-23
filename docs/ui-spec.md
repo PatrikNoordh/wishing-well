@@ -59,6 +59,7 @@ The profile avatar in the header of **Wishes** also opens **Me**. Icons come fro
 - "Chosen people" with nobody checked cannot be saved ("Check at least one person, or choose “Only me”.").
 - The sheet never claims fewer people than can see the wishes. Under "All" it says that "All" holds every wish. Under a category it says who sees "All", and so these wishes too. Under either, whichever choice is made, it says when others also see some wishes, through a shared category or a wish's own choice, and only then. "Done" waits until all of that is read.
 - "Anyone with the link" is offered only for a list already shared by it until WISH-34. Leaving it asks first ("Stop sharing by link?", "Stop the link").
+- "Done" writes over no sharing the sheet did not show. If "Done" reads a sharing saved on another phone that the sheet had not shown, and that is not what "Done" asks for (or, between two sets of chosen people, part of the way there), nothing is written; if it is saved while the writes are on their way, the sharing is not switched. Either way: "This has changed since you looked. Check who sees it, then press “Done” again." What was tapped stays, so the next "Done" saves that. What two phones saving at the same moment can still do is in `docs/data-safety.md` (Two phones).
 - A save that fails says so ("Who sees “All” could not be saved."), and "Done" again finishes it.
 - WISH-34: the link with "Copy link" (then "Copied") and "Share" (share sheet), "New link" (confirmation: "The old link stops working, also for people who have already opened it."), and "Opened by" with names. Under the copy button: "Anyone who has the link and signs in can see the list. Only send it to people you want to see it."
 
@@ -71,9 +72,9 @@ The profile avatar in the header of **Wishes** also opens **Me**. Icons come fro
 - "Only chosen people" — checkboxes for my contacts, pre-filled with the contacts who see it now, also those who came by link. Someone who came by link and is not a contact cannot be checked, and the sheet says so. With nobody checked it cannot be saved.
 - "Only me".
 - Says: "Your choice here wins over the lists."
-- A choice applies on "Done"; closing changes nothing. When what the sheet said is no longer so, nothing is closed: "This has changed since you looked. Check who sees it, then press “Done” again."
+- A choice applies on "Done"; closing changes nothing. When what the sheet said is no longer so, or "Done" meets a choice for the wish saved on another phone that the sheet had not shown (other than as for Share, above), it stays open: "This has changed since you looked. Check who sees it, then press “Done” again." What was tapped stays, so the next "Done" saves that. What two phones saving at the same moment can still do is in `docs/data-safety.md` (Two phones).
 - A wish someone has reserved looks and behaves like any other here.
-- On a new wish that is not saved yet, "Done" answers the question, "Only me" included: "Save" then says "Saving does not change who can see it." and leaves it.
+- On a new wish that is not saved yet, "Done" answers the question, "Only me" included: "Save" then says "Saving does not change who can see it." and leaves it. If the wish was saved from another phone before this one wrote its photo to it, the form says the same words once the photo is saved, and "Save" leaves who sees it. If that happens later, before "Save", "Save" writes nothing and says "This wish has changed since you opened it, so saving now leaves who can see it as it is. Press “Save” again."; the next "Save" writes the rest.
 
 ### A wish (mine)
 - Photo, title, price and shop, link ("Open in shop"), note, categories (chips, editable), the glass label.

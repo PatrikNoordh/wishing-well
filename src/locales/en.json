@@ -252,7 +252,8 @@
       "checking": "Checking who will see it when you save…",
       "unknown": "Who will see it when you save is not known right now."
     },
-    "choiceStays": "Saving does not change who can see it."
+    "choiceStays": "Saving does not change who can see it.",
+    "changed": "This wish has changed since you opened it, so saving now leaves who can see it as it is. Press “Save” again."
   },
   "wishForm": {
     "titleLabel": "Title",

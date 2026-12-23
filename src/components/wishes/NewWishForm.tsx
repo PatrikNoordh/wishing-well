@@ -11,9 +11,9 @@ import { WishPhoto } from '@/components/ui/WishPhoto';
 import { useMyAudiences } from '@/hooks/useMyAudiences';
 import { useWishPhoto } from '@/hooks/useWishPhoto';
 import { useWish } from '@/hooks/useWishes';
-import { errorKey } from '@/lib/api/errors';
+import { errorKey, SharingChangedError } from '@/lib/api/errors';
 import type { Wish } from '@/lib/api/types';
-import { wasChosen } from '@/lib/chosenWishes';
+import { wasChosen, writtenAt } from '@/lib/chosenWishes';
 import { NAMED_WISH_AUDIENCE, NEW_WISH_AUDIENCE } from '@/lib/constants';
 import { emptyWishForm } from '@/lib/wishForm';
 import { spacing } from '@/theme/spacing';
@@ -66,7 +66,8 @@ function Fields({ wish, read, onSaved }: FieldsProps) {
     save(
       // Who the owner has chosen is their choice, and stays.
       { ...fields, ...(shares && { audience: NAMED_WISH_AUDIENCE }) },
-      shares ? NEW_WISH_AUDIENCE : undefined,
+      // Not the `updated_at` the form reads: another phone's write may be in that already.
+      shares ? { audience: NEW_WISH_AUDIENCE, updated_at: writtenAt(wish.id) } : undefined,
     );
   };
 
@@ -77,8 +78,9 @@ function Fields({ wish, read, onSaved }: FieldsProps) {
           uri={photo.uri}
           status={photo.status}
           label={audienceText.label(audience)}
+          onPressLabel={() => setSharing(true)}
           // Not while the form is on its way: its save would land over the choice.
-          onPressLabel={() => !settled && setSharing(true)}
+          labelDisabled={settled}
         />
       </Card>
       <PhotoControls wish={wish} disabled={settled} />
@@ -111,7 +113,12 @@ function Fields({ wish, read, onSaved }: FieldsProps) {
         </View>
       )}
       <WishFields form={form} disabled={settled} onSubmit={submit} />
-      {error && <Notice kind="error" text={t(errorKey(error))} />}
+      {error && (
+        <Notice
+          kind="error"
+          text={t(error instanceof SharingChangedError ? 'add.changed' : errorKey(error))}
+        />
+      )}
       <Button label={t('wishForm.save')} loading={saving} disabled={held} onPress={submit} />
       <DiscardGuard active={form.changed && !settled} />
       {sharing && <WishShareSheet wishId={wish.id} onClose={() => setSharing(false)} />}

@@ -42,6 +42,11 @@ describe('contactsSeeing', () => {
     expect(contactsSeeing(wish, facts)).toEqual(['bo', 'cleo']);
   });
 
+  it('counts every contact when a list of the wish is public', () => {
+    const lists = [list('All', 'public', true)];
+    expect(contactsSeeing(wish, { ...facts, lists })).toEqual(['bo', 'cleo', 'eve']);
+  });
+
   it('is the chosen people, or nobody, when the wish has its own choice', () => {
     expect(contactsSeeing({ ...wish, audience: 'people' }, facts)).toEqual(['eve']);
     expect(contactsSeeing({ ...wish, audience: 'only_me' }, facts)).toEqual([]);
@@ -87,10 +92,22 @@ describe('wishWrites', () => {
     ]);
   });
 
-  it('writes only the choice for the other two, and nothing that is so already', () => {
+  it('writes only the choice for the other two, and nothing that is so already but "Only me"', () => {
+    expect(wishWrites({ audience: 'only_me', chosen: [] }, 'only_me', [])).toEqual([
+      { kind: 'audience', audience: 'only_me' },
+    ]);
     expect(wishWrites({ audience: 'people', chosen: ['bo'] }, 'only_me', [])).toEqual([
       { kind: 'audience', audience: 'only_me' },
     ]);
     expect(wishWrites({ audience: 'lists', chosen: ['bo'] }, 'lists', [])).toEqual([]);
+    expect(wishWrites({ audience: 'people', chosen: ['bo'] }, 'people', ['bo'])).toEqual([]);
+  });
+
+  it('writes the choice after the people, also when it is so already', () => {
+    expect(wishWrites({ audience: 'people', chosen: ['bo'] }, 'people', ['eve'])).toEqual([
+      { kind: 'remove', personId: 'bo' },
+      { kind: 'add', personId: 'eve' },
+      { kind: 'audience', audience: 'people' },
+    ]);
   });
 });

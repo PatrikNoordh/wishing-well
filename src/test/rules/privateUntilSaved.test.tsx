@@ -12,6 +12,7 @@ import * as listItems from '@/lib/api/listItems';
 import { PEOPLE } from '@/lib/api/mock/seed';
 import { mock } from '@/lib/api/mock/server';
 import * as photos from '@/lib/api/photos';
+import * as wishAudience from '@/lib/api/wishAudience';
 import * as wishes from '@/lib/api/wishes';
 import { i18n } from '@/lib/i18n';
 
@@ -23,6 +24,10 @@ jest.mock('expo-image-picker', () => ({
   launchCameraAsync: jest.fn(async () => ({
     canceled: false,
     assets: [{ uri: 'file:///camera.jpg' }],
+  })),
+  launchImageLibraryAsync: jest.fn(async () => ({
+    canceled: false,
+    assets: [{ uri: 'file:///gallery.jpg' }],
   })),
   getPendingResultAsync: jest.fn(async () => null),
 }));
@@ -102,11 +107,16 @@ describe('a new wish', () => {
     ).toBeOnTheScreen();
 
     written.mockClear();
+    const openedAt = newWish().updated_at;
     await save();
 
     await waitFor(() => expect(newWish().audience).toBe('lists'));
     expect(written.mock.calls).toEqual([
-      [newWish().id, { title: 'Kite', ...EMPTY, audience: 'lists' }, 'only_me'],
+      [
+        newWish().id,
+        { title: 'Kite', ...EMPTY, audience: 'lists' },
+        { audience: 'only_me', updated_at: openedAt },
+      ],
     ]);
     expect(await seenBy(person)).toEqual({ title: 'Kite', items, photo: 'file:///small.jpg' });
   });
@@ -413,17 +423,200 @@ describe('a new wish', () => {
       await waitFor(() => expect(newWish().audience).toBe('lists'));
     });
 
-    it('keeps a choice made on another phone that the form has not read', async () => {
+    const CHANGED = /This wish has changed since you opened it/;
+
+    it.each(['only_me', 'people', 'lists'] as const)(
+      'leaves "%s", written on another phone after the form opened',
+      async (audience) => {
+        share(null, 'contacts');
+        await openApp('/add');
+        await form();
+        await screen.findByText('When you save, all your contacts will see it.');
+        // What the sheet on the other phone writes, "Only me" over "Only me" too.
+        await act(async () => void (await wishes.updateWish(newWish().id, { audience })));
+
+        await save();
+
+        expect(await screen.findByText(CHANGED)).toBeOnTheScreen();
+        // With another audience than "Only me" the label says who, and there is no more to say.
+        if (audience === 'only_me') expect(screen.getByText(STAYS)).toBeOnTheScreen();
+        expect(screen.queryByText(/When you save/)).toBeNull();
+        expect(newWish()).toMatchObject({ title: 'New wish', audience });
+        await pressSave();
+        await waitFor(() => expect(newWish().title).toBe('Kite'));
+        expect(newWish().audience).toBe(audience);
+      },
+    );
+
+    it('leaves "Only me" chosen on another phone between a failed "Save" and the next', async () => {
       share(null, 'contacts');
       await openApp('/add');
       await form();
-      await screen.findByText('When you save, all your contacts will see it.');
-      newWish().audience = 'people';
+      await screen.findByText('Only you can see it now.');
+      const opened = newWish().updated_at;
+      const written = jest.spyOn(wishes, 'updateWish').mockImplementationOnce(async () => {
+        await wishes.updateWish(newWish().id, { audience: 'only_me' });
+        throw new ApiError('network');
+      });
+      // Read again after the failure, so the form has the other phone's write by now.
+      await save();
+      await waitFor(() => expect(written).toHaveBeenCalledTimes(2));
+      await act(() => jest.advanceTimersByTimeAsync(1000));
+      expect(newWish().updated_at > opened).toBe(true);
+
+      await pressSave();
+
+      expect(await screen.findByText(CHANGED)).toBeOnTheScreen();
+      expect(newWish().audience).toBe('only_me');
+    });
+
+    it('leaves "Only me" chosen on another phone while the photo was on its way', async () => {
+      share(null, 'contacts');
+      const upload = photos.uploadPhoto;
+      jest.spyOn(photos, 'uploadPhoto').mockImplementationOnce(async (...args) => {
+        await wishes.updateWish(newWish().id, { audience: 'only_me' });
+        return upload(...args);
+      });
+      await openApp('/add');
+      await form();
+      await screen.findByText('Saving does not change who can see it.');
 
       await save();
 
       await waitFor(() => expect(newWish().title).toBe('Kite'));
-      expect(newWish().audience).toBe('people');
+      expect(newWish()).toMatchObject({ audience: 'only_me', image_path: expect.any(String) });
+    });
+
+    it('leaves "Only me" chosen on another phone before the form had read the wish', async () => {
+      share(null, 'contacts');
+      const write = wishes.updateWish;
+      jest.spyOn(wishes, 'updateWish').mockImplementationOnce(async (...args) => {
+        const written = await write(...args);
+        const answer = { ...written };
+        await write(written.id, { audience: 'only_me' });
+        return answer;
+      });
+      await openApp('/add');
+      await form();
+      await screen.findByText('Only you can see it now.');
+
+      await save();
+
+      expect(await screen.findByText(CHANGED)).toBeOnTheScreen();
+      expect(newWish().audience).toBe('only_me');
+    });
+
+    it.each([
+      ['it was uploaded again after a failure', 'works'],
+      ['it was changed on the form', 'change'],
+    ])('is shared on the first "Save" though %s', async (_case, second) => {
+      share(null, 'contacts');
+      if (second === 'works') mock.upload = 'failing';
+      await openApp('/add');
+      await form();
+      const written = jest.spyOn(wishes, 'updateWish');
+      if (second === 'works') {
+        await screen.findByText(/This photo is not saved yet/);
+        mock.upload = 'works';
+        await press('button', 'Try again');
+      } else {
+        await waitFor(() => expect(newWish().image_path).not.toBeNull());
+        await press('button', 'Change photo');
+        await press('button', 'Choose a photo');
+      }
+      await waitFor(() => expect(written).toHaveBeenCalledTimes(1));
+      await screen.findByText('Only you can see it now.');
+
+      await save();
+
+      await waitFor(() => expect(newWish()).toMatchObject({ title: 'Kite', audience: 'lists' }));
+    });
+
+    it('stays private when "Only me" was chosen on another phone before its photo was changed', async () => {
+      share(null, 'contacts');
+      await openApp('/add');
+      await form();
+      await waitFor(() => expect(newWish().image_path).not.toBeNull());
+      const first = newWish().image_path;
+      await act(async () => void (await wishes.updateWish(newWish().id, { audience: 'only_me' })));
+      await press('button', 'Change photo');
+      await press('button', 'Choose a photo');
+      await waitFor(() => expect(newWish().image_path).not.toBe(first));
+      expect(await screen.findByText(STAYS)).toBeOnTheScreen();
+
+      await save();
+
+      await waitFor(() => expect(newWish().title).toBe('Kite'));
+      expect(newWish().audience).toBe('only_me');
+    });
+
+    // The limit: the phone cannot tell that write from another phone's.
+    it('stays private when the answer to the write of its photo was lost', async () => {
+      share(null, 'contacts');
+      const write = wishes.updateWish;
+      jest.spyOn(wishes, 'updateWish').mockImplementationOnce(async (...args) => {
+        await write(...args);
+        throw new ApiError('network');
+      });
+      await openApp('/add');
+      await form();
+      await screen.findByText('Only you can see it now.');
+
+      await save();
+
+      expect(await screen.findByText(CHANGED)).toBeOnTheScreen();
+      expect(newWish().audience).toBe('only_me');
+    });
+
+    it('has a later photo written once, as nothing hangs on it any more', async () => {
+      await openApp('/add');
+      await form();
+      await screen.findByText('Only you can see it now.');
+      await save();
+      await fireEvent.press(await screen.findByRole('button', { name: /^Kite, / }));
+      await screen.findByRole('button', { name: 'Change photo' });
+      const first = newWish().image_path;
+      const written = jest.spyOn(wishes, 'updateWish');
+
+      await press('button', 'Change photo');
+      await press('button', 'Choose a photo');
+
+      await waitFor(() => expect(newWish().image_path).not.toBe(first));
+      expect(written).toHaveBeenCalledTimes(1);
+    });
+
+    it('names the people chosen on the other phone once the save has been refused', async () => {
+      await openApp('/add');
+      await form();
+      await screen.findByText('Only you can see it now.');
+      await act(async () => {
+        await wishAudience.addWishAudience({ wish_id: newWish().id, person_id: contact.id });
+        await wishes.updateWish(newWish().id, { audience: 'people' });
+      });
+
+      await save();
+
+      await screen.findByText(CHANGED);
+      expect(await screen.findByLabelText(`Who can see this: ${contact.name}`)).toBeOnTheScreen();
+    });
+
+    it('is saved again after a save whose answer was lost, once that is read', async () => {
+      share(null, 'contacts');
+      await openApp('/add');
+      await form();
+      await screen.findByText('Only you can see it now.');
+      const write = wishes.updateWish;
+      jest.spyOn(wishes, 'updateWish').mockImplementationOnce(async (...args) => {
+        await write(...args);
+        throw new ApiError('network');
+      });
+      await save();
+      await screen.findByLabelText('Who can see this: Everyone');
+
+      await pressSave();
+
+      await waitFor(() => expect(screen.queryByRole('button', { name: 'Save' })).toBeNull());
+      expect(newWish()).toMatchObject({ title: 'Kite', audience: 'lists' });
     });
 
     it('cannot be chosen over while its save is on the way', async () => {
@@ -436,6 +629,7 @@ describe('a new wish', () => {
       await fireEvent.press(screen.getByLabelText(/^Who can see this: /));
 
       expect(screen.queryByRole('radio')).toBeNull();
+      expect(screen.getByLabelText(/^Who can see this: /)).toBeDisabled();
     });
 
     it('can be shared from the sheet when it was left unsaved', async () => {

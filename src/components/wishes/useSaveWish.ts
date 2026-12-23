@@ -6,7 +6,9 @@ import { useIsInFront } from '@/hooks/useIsInFront';
 import { useLeaveWhen } from '@/hooks/useLeaveWhen';
 import { useUpdateWish } from '@/hooks/useWishes';
 import type { Wish } from '@/lib/api/types';
-import type { WishChanges } from '@/lib/api/wishes';
+import { SharingChangedError } from '@/lib/api/errors';
+import type { WishAsRead, WishChanges } from '@/lib/api/wishes';
+import { markChosen } from '@/lib/chosenWishes';
 
 /**
  * The write behind a wish's form, one at a time. `onSaved` runs after the screen has drawn the
@@ -25,7 +27,6 @@ export function useSaveWish(wish: Wish, onSaved: () => void) {
   // A second press can land before the first is drawn, so the state cannot say it.
   const sending = useRef(false);
   useLeaveWhen(saved, onSaved);
-
   return {
     error: update.error,
     saving: update.isPending,
@@ -34,7 +35,7 @@ export function useSaveWish(wish: Wish, onSaved: () => void) {
      * can be typed. After a failure it can again.
      */
     settled: saved || (sent && !update.isError),
-    save: (changes: WishChanges, audienceWas?: Wish['audience']) => {
+    save: (changes: WishChanges, was?: WishAsRead) => {
       if (sending.current) return;
       sending.current = true;
       // Nothing to write is as good as written.
@@ -44,10 +45,13 @@ export function useSaveWish(wish: Wish, onSaved: () => void) {
       }
       setSent(true);
       // Not mutate(): its callbacks are dropped with the screen.
-      update.mutateAsync({ wishId: wish.id, changes, audienceWas }).then(
+      update.mutateAsync({ wishId: wish.id, changes, was }).then(
         () => setSaved(true),
-        () => {
+        (error) => {
           sending.current = false;
+          // Written to since it was read, maybe by "Only me" on another phone: from here on
+          // saving leaves who sees it alone.
+          if (error instanceof SharingChangedError) markChosen(wish.id);
           if (!isInFront()) tell(t('wish.notSaved', { title: wish.title }));
         },
       );

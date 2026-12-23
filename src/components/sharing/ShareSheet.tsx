@@ -20,7 +20,7 @@ import { useMyAudiences } from '@/hooks/useMyAudiences';
 import { LinkStillOnError, useShareList } from '@/hooks/useShareList';
 import { useWishes } from '@/hooks/useWishes';
 import { errorKey, SharingChangedError } from '@/lib/api/errors';
-import { choiceOf, sameIds, toggled, type ShareChoice } from '@/lib/sharing';
+import { choiceOf, sameIds, toggled, type ShareChoice, ownChoice } from '@/lib/sharing';
 import { spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
 import { useAppTheme } from '@/theme/useAppTheme';
@@ -51,6 +51,9 @@ export function ShareSheet({ listId, onClose }: ShareSheetProps) {
   const [picked, setPicked] = useState<ShareChoice>();
   const [ticks, setTicks] = useState<ReadonlyMap<string, boolean>>(new Map());
   const [asking, setAsking] = useState(false);
+  // The list's own choice as it stood at the first tap: a tap hides it, so a choice read after
+  // that has not been seen. Kept through a failed try, for the next one.
+  const [seen, setSeen] = useState<string>();
   const [saved, setSaved] = useState(false);
   // A second press can land before the first is drawn, so the state cannot say it.
   const sending = useRef(false);
@@ -113,19 +116,28 @@ export function ShareSheet({ listId, onClose }: ShareSheetProps) {
         chosen.map(({ id }) => id),
       );
 
+    const standing = known ? ownChoice(list.share, rows) : undefined;
+    const see = () => setSeen((before) => before ?? standing);
+    // What "Done" says the sheet showed. A dialog over it changes nothing about that.
+    const showed = seen ?? standing;
+
     const pick = (choice: ShareChoice) => {
       // Nothing is chosen while the choice is on its way: it would be lost.
-      if (!sending.current) setPicked(choice);
+      if (sending.current) return;
+      see();
+      setPicked(choice);
     };
     const toggle = (id: string) => {
       if (sending.current) return;
+      see();
       setPicked('people');
       setTicks((previous) => toggled(previous, id, rows.includes(id)));
     };
 
     const send = (mayEndLink: boolean) => {
-      if (sending.current || !selected) return;
+      if (sending.current || !selected || !showed) return;
       sending.current = true;
+      setSeen(showed);
       // Not mutate(): its callbacks are dropped with the sheet.
       save
         .mutateAsync({
@@ -134,12 +146,17 @@ export function ShareSheet({ listId, onClose }: ShareSheetProps) {
           // A tap on someone who is no contact any more counts for nothing.
           ticks: new Map([...ticks].filter(([id]) => people.some((p) => p.id === id))),
           people: chosen.map(({ id }) => id),
+          seen: showed,
           mayEndLink,
         })
         .then(
           () => setSaved(true),
-          () => {
+          (error) => {
             sending.current = false;
+            // The owner is told, so what is read now is what the next "Done" goes by.
+            if (error instanceof SharingChangedError) setSeen(undefined);
+            // Asked about next, so what is read then is what has been seen.
+            if (error instanceof LinkStillOnError) setSeen(undefined);
             if (!isInFront()) tell(notSaved);
           },
         );
@@ -147,7 +164,7 @@ export function ShareSheet({ listId, onClose }: ShareSheetProps) {
     const done = () => {
       if (sending.current) return;
       // After a tap it is read afresh even when it looks unchanged: the sheet may be behind.
-      if (!touched) return onClose();
+      if (!touched || !showed) return onClose();
       // Leaving the link shuts out everyone who has it, so it is asked first.
       if (current === 'link' && selected !== 'link') return setAsking(true);
       send(false);

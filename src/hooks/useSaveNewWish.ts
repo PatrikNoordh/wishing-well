@@ -8,6 +8,7 @@ import { usePhotoUploads } from '@/hooks/usePhotoUploads';
 import { useCreateWish } from '@/hooks/useWishes';
 import { ApiError, type ErrorCode } from '@/lib/api/errors';
 import { watchSession } from '@/lib/api/session';
+import { keepWrittenAt } from '@/lib/chosenWishes';
 import { NEW_WISH_AUDIENCE } from '@/lib/constants';
 import type { Photo } from '@/lib/preparePhoto';
 
@@ -53,10 +54,12 @@ export function useSaveNewWish(categoryId?: string) {
     setState({ status: 'saving', uri: current.photo.uri });
     try {
       if (!current.wishId) {
-        current.wishId = (
-          await step(() => create({ title: t('wish.untitled'), audience: NEW_WISH_AUDIENCE }))
-        ).id;
-        photos.start(current.wishId, current.photo, isInFront);
+        const wish = await step(() =>
+          create({ title: t('wish.untitled'), audience: NEW_WISH_AUDIENCE }),
+        );
+        current.wishId = wish.id;
+        keepWrittenAt(wish.id, wish.updated_at);
+        photos.start(wish.id, current.photo, isInFront);
       }
       const wishId = current.wishId;
       if (categoryId) {

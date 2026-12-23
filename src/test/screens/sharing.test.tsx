@@ -293,6 +293,22 @@ describe('the sharing sheet', () => {
     expect(write).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps what was chosen on screen while it is saved', async () => {
+    await openShare('Christmas');
+    await choose(CHOSEN);
+    await tick('Bo');
+    await doneEnabled();
+    const write = holdNextRead(listShares, 'addListShare');
+
+    await press('button', 'Done');
+    await settle();
+
+    expect(box('Bo')).toBeChecked();
+    expect(screen.queryByText('Check at least one person, or choose “Only me”.')).toBeNull();
+    await act(() => write.arrive());
+    await closed('Christmas');
+  });
+
   it('tells of a failure after it is closed', async () => {
     await openShare();
     await choose(EVERYONE);
@@ -828,6 +844,55 @@ describe('a sheet that something has changed under', () => {
     putIn('Christmas', bo.id);
     await openShare('Christmas');
   }
+
+  it('saves what was tapped on the next "Done", once it has said so', async () => {
+    await openShare('Christmas');
+    await choose(ONLY_ME);
+    await doneEnabled();
+    list('Christmas').share = 'people';
+    await press('button', 'Done');
+    await changed();
+    await doneEnabled();
+
+    await press('button', 'Done');
+
+    await closed('Christmas');
+    expect(list('Christmas').share).toBe('private');
+  });
+
+  it('asks about a link made meanwhile, and then ends it', async () => {
+    await openShare('Christmas');
+    await choose(ONLY_ME);
+    await doneEnabled();
+    await act(async () => void (await lists.updateListShare(listId('Christmas'), 'link')));
+    await press('button', 'Done');
+    await screen.findByText(/now shared by link/);
+    await doneEnabled();
+    await press('button', 'Done');
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Stop the link' }));
+
+    await closed('Christmas');
+    expect(list('Christmas').share).toBe('private');
+  });
+
+  it('reads the list before the people, so a save between the two is not missed', async () => {
+    await openWithBo();
+    await choose(ONLY_ME);
+    await doneEnabled();
+    const slow = holdNextRead(lists, 'fetchList');
+    await press('button', 'Done');
+    await settle();
+    await act(async () => {
+      await listShares.addListShare({ list_id: listId('Christmas'), person_id: cleo.id });
+      await lists.updateListShare(listId('Christmas'), 'people');
+    });
+
+    await act(async () => slow.arrive());
+
+    expect(await changed()).toBeOnTheScreen();
+    expect(list('Christmas').share).toBe('people');
+  });
 
   it('does not put back a person taken out on another phone', async () => {
     await openWithBo();

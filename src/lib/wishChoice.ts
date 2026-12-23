@@ -78,6 +78,11 @@ export type WishWrite =
  * only while the wish is theirs to see, so until the switch they change nothing, unless it
  * already is: then each one added is one of those chosen.
  *
+ * After any change of the people the choice is written too, also when it is so already: the
+ * write moves `updated_at`, which is how a save on another phone, read before this one, finds
+ * that it has been passed. "Only me" is always written, which also tells the form of a new
+ * wish there that who sees it has been chosen (useSaveWish).
+ *
  * `chosen` is everyone in wish_audience now, also left from an earlier choice.
  */
 export function wishWrites(
@@ -96,5 +101,6 @@ export function wishWrites(
             .map((personId) => ({ kind: 'add', personId }) as const),
         ]
       : [];
-  return choice === wish.audience ? rows : [...rows, { kind: 'audience', audience: choice }];
+  const nothing = rows.length === 0 && choice === wish.audience && choice !== 'only_me';
+  return nothing ? rows : [...rows, { kind: 'audience', audience: choice }];
 }

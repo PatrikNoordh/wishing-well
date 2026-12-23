@@ -20,6 +20,7 @@ export type GlassLabelProps = {
   blurTarget: ComponentProps<typeof BlurView>['blurTarget'];
   // Opens "Who can see this?". The button is 48 dp to touch, larger than what is drawn.
   onPress?: () => void;
+  disabled?: boolean;
 };
 
 // Who sees a wish, on its photo. For the owner only. The fill alone is readable where the
@@ -30,6 +31,7 @@ export function GlassLabel({
   accessibilityLabel,
   blurTarget,
   onPress,
+  disabled,
 }: GlassLabelProps) {
   const { colors, isDark } = useAppTheme();
 
@@ -60,6 +62,7 @@ export function GlassLabel({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
+      disabled={disabled}
       style={styles.button}
     >
       {pill}

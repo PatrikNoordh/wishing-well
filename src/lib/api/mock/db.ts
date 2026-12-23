@@ -63,6 +63,13 @@ export function newCode(): string {
 
 export const now = () => new Date().toISOString();
 
+// The touch triggers. Postgres tells writes a microsecond apart: here two in one millisecond
+// must differ too.
+export function laterThan(previous: string) {
+  const at = now();
+  return at > previous ? at : new Date(Date.parse(previous) + 1).toISOString();
+}
+
 /** What handle_new_user() does: a profile and a private main list. */
 export function addUser(db: Db, id: string, displayName: string, birthday: string | null = null) {
   const createdAt = now();

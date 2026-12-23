@@ -21,8 +21,8 @@ import { useWish } from '@/hooks/useWishes';
 import { errorKey, SharingChangedError } from '@/lib/api/errors';
 import type { WishAudienceMode } from '@/lib/api/types';
 import { markChosen } from '@/lib/chosenWishes';
-import { sameIds, toggled } from '@/lib/sharing';
-import { contactsSeeing, outcomeOf, viaLists, type Via } from '@/lib/wishChoice';
+import { ownChoice, sameIds, toggled } from '@/lib/sharing';
+import { contactsSeeing, outcomeOf, viaLists, type Via, type WishFacts } from '@/lib/wishChoice';
 import { spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
 import { useAppTheme } from '@/theme/useAppTheme';
@@ -49,6 +49,11 @@ export function WishShareSheet({ wishId, onClose }: WishShareSheetProps) {
   const [picked, setPicked] = useState<WishAudienceMode>();
   const [ticks, setTicks] = useState<ReadonlyMap<string, boolean>>(new Map());
   const [saved, setSaved] = useState(false);
+  // What the sheet said when "Done" was pressed, which it goes on saying while that is saved.
+  const [sent, setSent] = useState<WishFacts>();
+  // The wish's own choice as it stood at the first tap: a tap hides it, so a choice read after
+  // that has not been seen. Kept through a failed try, for the next one.
+  const [seen, setSeen] = useState<string>();
   // A second press can land before the first is drawn, so the state cannot say it.
   const sending = useRef(false);
   useLeaveWhen(saved, onClose);
@@ -63,28 +68,41 @@ export function WishShareSheet({ wishId, onClose }: WishShareSheetProps) {
       return readError ? <ErrorState text={t(errorKey(readError))} onRetry={retry} /> : <Loading />;
     }
 
-    // Everything the sheet says is as old as its reads, and a write on its way changes it.
-    const facts =
+    // Everything the sheet says is as old as its reads, and a write on its way changes it. Its
+    // own write is the exception: until that is over, it shows what it is saving.
+    const current =
       audiences.facts && openers.isSuccess && openers.fetchStatus === 'idle'
         ? { ...audiences.facts, openers: openers.data }
         : undefined;
+    const facts = save.isPending ? sent : current;
     const selected = picked ?? (facts ? wish.audience : undefined);
     const seeing = facts ? contactsSeeing(wish, facts) : [];
     const isChosen = (id: string) => ticks.get(id) ?? seeing.includes(id);
     const chosen = facts?.contacts.filter(({ id }) => isChosen(id)) ?? [];
     const chosenIds = chosen.map(({ id }) => id);
     const touched = picked !== undefined || ticks.size > 0;
-    const nobody = selected === 'people' && chosen.length === 0;
+    // Not known without the reads, so nothing is said about it then.
+    const nobody = facts !== undefined && selected === 'people' && chosen.length === 0;
     const unchanged = selected === wish.audience && sameIds(chosenIds, seeing);
     const held = touched && (!facts || (nobody && !unchanged));
     const via = facts ? viaLists(wish, facts) : [];
+    const standing =
+      facts &&
+      ownChoice(
+        wish.audience,
+        facts.audiences.filter((row) => row.wish_id === wish.id).map((row) => row.person_id),
+      );
+    const see = () => setSeen((before) => before ?? standing);
 
     const pick = (choice: WishAudienceMode) => {
       // Nothing is chosen while the choice is on its way: it would be lost.
-      if (!sending.current) setPicked(choice);
+      if (sending.current) return;
+      see();
+      setPicked(choice);
     };
     const toggle = (id: string) => {
       if (sending.current) return;
+      see();
       setPicked('people');
       setTicks((previous) => toggled(previous, id, seeing.includes(id)));
     };
@@ -94,8 +112,13 @@ export function WishShareSheet({ wishId, onClose }: WishShareSheetProps) {
       // "Done" answers the question, also when nothing was tapped.
       if (selected) markChosen(wish.id);
       // After a tap it is read afresh even when it looks unchanged: the sheet may be behind.
-      if (!touched || !selected || !facts) return onClose();
+      // "Only me" is written without one too, see wishWrites().
+      if (!selected || !facts || !standing || (!touched && selected !== 'only_me')) {
+        return onClose();
+      }
       sending.current = true;
+      setSent(facts);
+      setSeen(seen ?? standing);
       // A tap on someone who is no contact any more counts for nothing.
       const tapped = new Map(
         [...ticks].filter(([id]) => facts.contacts.some((contact) => contact.id === id)),
@@ -107,11 +130,14 @@ export function WishShareSheet({ wishId, onClose }: WishShareSheetProps) {
           choice: selected,
           ticks: tapped,
           shown: outcomeOf(wish, selected, tapped, facts),
+          seen: seen ?? standing,
         })
         .then(
           () => setSaved(true),
-          () => {
+          (error) => {
             sending.current = false;
+            // The owner is told, so what is read now is what the next "Done" goes by.
+            if (error instanceof SharingChangedError) setSeen(undefined);
             if (!isInFront()) tell(t('wishShare.notSaved', { title: wish.title }));
           },
         );

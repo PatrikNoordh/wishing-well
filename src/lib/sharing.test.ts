@@ -1,4 +1,4 @@
-import { toggled, choiceOf, shareWrites } from './sharing';
+import { toggled, choiceOf, ownChoice, shareWrites, standsOn } from './sharing';
 
 describe('choiceOf', () => {
   it.each([
@@ -27,9 +27,10 @@ describe('shareWrites', () => {
     ]);
   });
 
-  it('switches nothing for a list already shared with chosen people', () => {
+  it('writes the choice also for a list already shared with chosen people', () => {
     expect(shareWrites(now('people', ['bo', 'cleo']), 'people', ['cleo'])).toEqual([
       { kind: 'remove', personId: 'bo' },
+      { kind: 'share', share: 'people' },
     ]);
   });
 
@@ -63,5 +64,48 @@ describe('toggled', () => {
   it('turns the box over also when the read has caught up with the earlier tap', () => {
     const unticked = toggled(none, 'bo', true);
     expect([...toggled(unticked, 'bo', false)]).toEqual([['bo', true]]);
+  });
+});
+
+describe('ownChoice', () => {
+  it('tells chosen people apart, not their order, and ignores them under another choice', () => {
+    expect(ownChoice('people', ['cleo', 'bo'])).toBe(ownChoice('people', ['bo', 'cleo']));
+    expect(ownChoice('people', ['bo'])).not.toBe(ownChoice('people', ['cleo']));
+    expect(ownChoice('contacts', ['bo'])).toBe(ownChoice('contacts', []));
+  });
+});
+
+describe('standsOn', () => {
+  const people = (...ids: string[]) => ownChoice('people', ids);
+
+  it.each([
+    ['what the sheet showed', 'lists', 'lists', 'only_me', true],
+    ['what is asked for already', 'only_me', 'lists', 'only_me', true],
+    ['a third choice', 'lists', 'only_me', 'contacts', false],
+    [
+      'half way between two sets of people',
+      people('bo'),
+      people('bo', 'cleo'),
+      people('bo', 'dan'),
+      true,
+    ],
+    ['someone neither shown nor asked for', people('bo', 'eve'), people('bo'), people('bo'), false],
+    [
+      'someone taken out whom both kept',
+      people('cleo'),
+      people('bo', 'cleo'),
+      people('bo', 'dan'),
+      false,
+    ],
+    ['nobody left of people both kept', people(), people('bo'), people('bo', 'cleo'), false],
+    [
+      'chosen people in place of another choice',
+      people('bo'),
+      'only_me',
+      people('bo', 'cleo'),
+      false,
+    ],
+  ])('%s: now %s, shown %s, asked %s', (_name, now, seen, asked, stands) => {
+    expect(standsOn(now, seen, asked)).toBe(stands);
   });
 });

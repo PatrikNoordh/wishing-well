@@ -11,7 +11,7 @@ import {
 
 import { ApiError, SharingChangedError } from './errors';
 import { parseInput, requiredText, text } from './input';
-import { newId, now } from './mock/db';
+import { laterThan, newId, now } from './mock/db';
 import { canViewWish } from './mock/rules';
 import { request } from './mock/server';
 import { remove } from './mock/triggers';
@@ -92,19 +92,25 @@ export async function createWish(input: NewWish): Promise<Wish> {
   });
 }
 
-/** With `was`, only a wish whose audience is still that is written. */
+/** What a write can require to be unchanged since the wish was read. */
+export type WishAsRead = Partial<Pick<Wish, 'audience' | 'updated_at'>>;
+
+/** With `was`, only a wish that is still so is written. Any write moves `updated_at`. */
 export async function updateWish(
   wishId: string,
   changes: WishChanges,
-  was?: Wish['audience'],
+  was: WishAsRead = {},
 ): Promise<Wish> {
   const fields = parseInput(wishChanges, changes);
   return request((db, me) => {
     const wish = db.wishes.find((w) => w.id === wishId && w.owner_id === me);
     if (!wish) throw new ApiError('not_allowed');
-    if (was !== undefined && wish.audience !== was) throw new SharingChangedError();
+    const { audience = wish.audience, updated_at = wish.updated_at } = was;
+    if (wish.audience !== audience || wish.updated_at !== updated_at) {
+      throw new SharingChangedError();
+    }
     assertOwnPhoto(fields.image_path, me);
-    Object.assign(wish, fields, { updated_at: now() });
+    Object.assign(wish, fields, { updated_at: laterThan(wish.updated_at) });
     return wish;
   });
 }

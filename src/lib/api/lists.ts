@@ -4,7 +4,7 @@ import { LIST_TITLE_MAX_LENGTH } from '@/lib/constants';
 
 import { ApiError, SharingChangedError } from './errors';
 import { parseInput, requiredText } from './input';
-import { newId, now } from './mock/db';
+import { laterThan, newId, now } from './mock/db';
 import { canViewList } from './mock/rules';
 import { request } from './mock/server';
 import { remove, syncListLink } from './mock/triggers';
@@ -30,20 +30,24 @@ export function fetchList(listId: string): Promise<List | null> {
   );
 }
 
+/** What a write can require to be unchanged since the list was read. */
+export type ListAsRead = Partial<Pick<List, 'share' | 'updated_at'>>;
+
 /** With `was`, only a list still shared that way is written. */
 export async function updateListShare(
   listId: string,
   mode: ListShareMode,
-  was?: ListShareMode,
+  was: ListAsRead = {},
 ): Promise<List> {
   const next = parseInput(share, mode);
   return request((db, me) => {
     const list = db.lists.find((l) => l.id === listId && l.owner_id === me);
     if (!list) throw new ApiError('not_allowed');
     const before = list.share;
-    if (was !== undefined && before !== was) throw new SharingChangedError();
+    const { share: read = before, updated_at = list.updated_at } = was;
+    if (before !== read || list.updated_at !== updated_at) throw new SharingChangedError();
     list.share = next;
-    list.updated_at = now();
+    list.updated_at = laterThan(list.updated_at);
     syncListLink(db, list, before);
     return list;
   });
@@ -76,7 +80,7 @@ export async function renameList(listId: string, title: string): Promise<List> {
     // lists_title: "All" has none.
     if (list.is_main) throw new ApiError('invalid_input');
     list.title = next;
-    list.updated_at = now();
+    list.updated_at = laterThan(list.updated_at);
     return list;
   });
 }

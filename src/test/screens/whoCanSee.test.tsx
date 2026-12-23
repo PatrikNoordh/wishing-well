@@ -2,7 +2,7 @@
 // Cleo and Dan see exactly what it says, also when a save fails half way.
 import { act } from '@testing-library/react-native';
 import { router } from 'expo-router';
-import { fireEvent, screen, waitFor } from 'expo-router/testing-library';
+import { fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
 import { StyleSheet } from 'react-native';
 
 import * as connections from '@/lib/api/connections';
@@ -94,6 +94,17 @@ describe('the label of a wish', () => {
     await fireEvent.press(open);
     expect(await screen.findByRole('header', { name: HEADER })).toBeOnTheScreen();
     expect(screen).toHavePathname('/');
+  });
+
+  it('is drawn once on a card', async () => {
+    await openApp('/');
+    await screen.findByRole('button', { name: 'Who can see “Sofa”: Only me' });
+
+    const buttons = screen.getAllByRole('button', { name: /^Who can see “.+”: Only me$/ });
+
+    expect(screen.getAllByText('Only me', { includeHiddenElements: true })).toHaveLength(
+      buttons.length,
+    );
   });
 
   it('opens the sheet from the wish itself, as the button under it does', async () => {
@@ -368,6 +379,38 @@ describe('a sheet of a wish that something has changed under', () => {
     expect(seenBy('Cookbook')).toEqual(['Cleo']);
   });
 
+  it('saves what was tapped on the next "Done", once it has said so', async () => {
+    await openSheet('Cookbook');
+    await choose(SAME);
+    await doneEnabled();
+    wish('Cookbook').audience = 'only_me';
+    await press('button', 'Done');
+    await changed();
+
+    await save();
+
+    await closed();
+    expect(wish('Cookbook').audience).toBe('lists');
+  });
+
+  it('reads the wish before the people, so a save between the two is not missed', async () => {
+    await openSheet('Headphones');
+    await choose(ONLY_ME);
+    await doneEnabled();
+    const slow = holdNextRead(wishes, 'fetchWish');
+    await press('button', 'Done');
+    await settle();
+    await act(async () => {
+      await wishAudience.addWishAudience({ wish_id: seededId('Headphones'), person_id: cleo.id });
+      await wishes.updateWish(seededId('Headphones'), { audience: 'people' });
+    });
+
+    await act(async () => slow.arrive());
+
+    expect(await changed()).toBeOnTheScreen();
+    expect(wish('Headphones').audience).toBe('people');
+  });
+
   it('does not put back a chosen person taken out on another phone', async () => {
     await openSheet('Headphones');
     await tick('Cleo');
@@ -462,7 +505,86 @@ describe('a sheet of a wish that something has changed under', () => {
   });
 });
 
+describe('the sheet while it cannot say', () => {
+  const NOBODY = 'Check at least one person, or choose “Only me”.';
+
+  it('keeps what was chosen on screen while it is saved', async () => {
+    await openSheet('Sofa');
+    await choose(CHOSEN);
+    await tick('Bo');
+    await doneEnabled();
+    const write = holdNextRead(wishAudience, 'addWishAudience');
+
+    await press('button', 'Done');
+    await settle();
+
+    expect(box('Bo')).toBeChecked();
+    expect(radio(/^Only chosen people, Checked: Bo\./)).toBeChecked();
+    expect(screen.queryByText(NOBODY)).toBeNull();
+    // The line behind the sheet says it: in the sheet, nothing is being checked.
+    const sheet = within(screen.getByTestId('wish-share-sheet'));
+    expect(sheet.queryByText('Checking who can see this…')).toBeNull();
+    await act(() => write.arrive());
+    await closed();
+  });
+
+  it('asks for nobody to be checked when the reads have failed', async () => {
+    jest.spyOn(listLinkAccess, 'fetchMyListLinkAccess').mockRejectedValue(new ApiError('network'));
+    await openApp('/');
+    await pressLabel('Sofa');
+    await settle();
+
+    await choose(CHOSEN);
+
+    expect(screen.queryByText(NOBODY)).toBeNull();
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(button('Done')).toBeDisabled();
+  });
+});
+
+describe('"Done" on "Only me"', () => {
+  // The write is the trace another phone needs: a new wish's "Save" there must not share it.
+  it.each([
+    ['nothing was tapped', async () => {}],
+    ['it was tapped', () => choose(ONLY_ME)],
+  ])('is written although it was so already, when %s', async (_name, tap) => {
+    const before = wish('Journal').updated_at;
+    await openSheet('Journal');
+    await tap();
+
+    await save();
+
+    await closed();
+    expect(wish('Journal').updated_at > before).toBe(true);
+    expect(wish('Journal').audience).toBe('only_me');
+  });
+});
+
 describe('saving a wish’s choice', () => {
+  it.each([
+    ['only me', ONLY_ME, 'lists'],
+    ['as the lists', SAME, 'only_me'],
+  ] as const)(
+    'does not close as %s when another choice was made right after',
+    async (_name, option, other) => {
+      wish('Sofa').audience = option === SAME ? 'only_me' : 'lists';
+      await openSheet('Sofa');
+      await choose(option);
+      await doneEnabled();
+      const write = holdNextRead(wishes, 'updateWish');
+      await press('button', 'Done');
+      await settle();
+      await act(async () => write.answer());
+      await settle();
+      wish('Sofa').audience = other;
+
+      await act(() => write.arrive());
+
+      expect(await changed()).toBeOnTheScreen();
+      expect(screen.getByRole('header', { name: HEADER })).toBeOnTheScreen();
+    },
+  );
+
   it('is done once by two presses, takes no tap on the way, and says "Checking…"', async () => {
     const written = jest.spyOn(wishes, 'updateWish');
     await openSheet('Sofa');
@@ -485,6 +607,39 @@ describe('saving a wish’s choice', () => {
 
     await closed();
     expect(written).toHaveBeenCalledTimes(1);
+  });
+
+  it('is done once by two presses before the first is drawn', async () => {
+    const written = jest.spyOn(wishes, 'updateWish');
+    await openSheet('Sofa');
+    await choose(ONLY_ME);
+    await doneEnabled();
+    mock.delayMs = 50;
+    const done = button('Done');
+
+    await act(async () => {
+      void fireEvent.press(done);
+      void fireEvent.press(done);
+    });
+
+    await closed();
+    expect(written).toHaveBeenCalledTimes(1);
+  });
+
+  it('takes no tick on the way', async () => {
+    await openSheet('Sofa');
+    await choose(CHOSEN);
+    await tick('Bo');
+    await doneEnabled();
+    const write = holdNextRead(wishAudience, 'addWishAudience');
+    await press('button', 'Done');
+    await settle();
+
+    await tick('Bo');
+
+    expect(box('Bo')).toBeChecked();
+    await act(() => write.arrive());
+    await closed();
   });
 
   it('tells of a failure after it is closed', async () => {

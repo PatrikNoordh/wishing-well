@@ -8,6 +8,7 @@ import {
   fetchWishes,
   updateWish,
   type NewWish,
+  type WishAsRead,
   type WishChanges,
 } from '@/lib/api/wishes';
 import { ApiError, SharingChangedError } from '@/lib/api/errors';
@@ -57,8 +58,7 @@ function showWritten(queryClient: QueryClient, userId: string, written: Wish) {
 type Update = {
   wishId: string;
   changes: WishChanges;
-  // The audience the wish was read with, when the write sets another.
-  audienceWas?: Wish['audience'];
+  was?: WishAsRead;
 };
 
 export function useUpdateWish() {
@@ -67,23 +67,15 @@ export function useUpdateWish() {
   return useMutation({
     // Lets useMyAudiences see that a write is on its way.
     mutationKey: queryKeys.wishes(userId, userId),
-    mutationFn: async ({ wishId, changes, audienceWas }: Update) => {
-      if (audienceWas === undefined) return updateWish(wishId, changes);
-      const stillSignedIn = watchSession();
-      try {
-        return await updateWish(wishId, changes, audienceWas);
-      } catch (error) {
-        // Who sees it was chosen since it was read. That choice stays, and the rest is written.
-        if (!(error instanceof SharingChangedError)) throw error;
-        if (!stillSignedIn()) throw new ApiError('not_signed_in');
-        const { audience: _chosenSince, ...rest } = changes;
-        return updateWish(wishId, rest);
-      }
-    },
+    mutationFn: ({ wishId, changes, was }: Update) => updateWish(wishId, changes, was),
     // Also after a failure, as above. The reads start before the write counts as done, so
     // nothing shows old data as known.
-    onSettled: (written, _error, { wishId }) => {
+    onSettled: (written, error, { wishId }) => {
       if (written) showWritten(queryClient, userId, written);
+      // Written to elsewhere, perhaps with other people chosen for it.
+      if (error instanceof SharingChangedError) {
+        readAgain(queryClient, queryKeys.wishAudiences(userId));
+      }
       readAgain(queryClient, queryKeys.wishes(userId, userId), queryKeys.wish(userId, wishId));
     },
   });

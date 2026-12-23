@@ -13,7 +13,7 @@ import { addWishAudience, fetchWishAudience, removeWishAudience } from '@/lib/ap
 import { fetchWish, updateWish } from '@/lib/api/wishes';
 import { queryKeys } from '@/lib/queryKeys';
 import { readAgain } from '@/lib/readAgain';
-import { ticked, type Ticks } from '@/lib/sharing';
+import { ownChoice, standsOn, ticked, type Ticks } from '@/lib/sharing';
 import { contactsSeeing, outcomeOf, wishWrites } from '@/lib/wishChoice';
 
 type Choice = {
@@ -23,12 +23,15 @@ type Choice = {
   ticks: Ticks;
   // What the sheet showed the choice to come to: outcomeOf() on what it had read.
   shown: string;
+  // The wish's own choice as the sheet showed it: ownChoice().
+  seen: string;
 };
 
 /** The wish and everything that decides who sees it, as it is now. */
 async function readNow(userId: string, wishId: string) {
-  const [wish, lists, items, shares, audiences, contacts, openers] = await Promise.all([
-    fetchWish(wishId),
+  // The wish first: its `updated_at` is then no newer than anything read with it.
+  const wish = await fetchWish(wishId);
+  const [lists, items, shares, audiences, contacts, openers] = await Promise.all([
     fetchLists(userId),
     fetchListItems(userId),
     fetchMyListShares(),
@@ -56,22 +59,30 @@ export function useShareWish() {
   return useMutation({
     // Lets useMyAudiences see that a write is on its way.
     mutationKey: queryKeys.wishes(userId, userId),
-    mutationFn: async ({ wishId, choice, ticks, shown }: Choice) => {
+    mutationFn: async ({ wishId, choice, ticks, shown, seen }: Choice) => {
       // Nothing more is written once the session that asked is over, as whoever is in now.
       const stillSignedIn = watchSession();
       // Read first: what was on screen may be old, and a try whose answer was lost may have
-      // written some of it. Where the choice no longer comes to what was shown, nothing is
-      // written and the sheet shows what is read now.
+      // written some of it. Nothing is written over a choice the sheet did not show, nor where
+      // the choice made no longer comes to what it showed.
       const { wish, facts } = await readNow(userId, wishId);
-      if (outcomeOf(wish, choice, ticks, facts) !== shown) throw new SharingChangedError();
-
       const chosen = facts.audiences.map((row) => row.person_id);
       const people = ticked(contactsSeeing(wish, facts), ticks);
+      const asked = choice === 'people' ? ownChoice(choice, people) : choice;
+      if (
+        !standsOn(ownChoice(wish.audience, chosen), seen, asked) ||
+        outcomeOf(wish, choice, ticks, facts) !== shown
+      ) {
+        throw new SharingChangedError();
+      }
+
       for (const write of wishWrites({ audience: wish.audience, chosen }, choice, people)) {
         if (!stillSignedIn()) throw new ApiError('not_signed_in');
-        // Only while the choice is the one read: one made since is not written over.
+        // Only while the wish has not been written to since it was read: a choice saved
+        // meanwhile is not written over.
         if (write.kind === 'audience') {
-          await updateWish(wishId, { audience: write.audience }, wish.audience);
+          const read = { audience: wish.audience, updated_at: wish.updated_at };
+          await updateWish(wishId, { audience: write.audience }, read);
         } else {
           const row = { wish_id: wishId, person_id: write.personId };
           await (write.kind === 'add' ? addWishAudience(row) : removeWishAudience(row));

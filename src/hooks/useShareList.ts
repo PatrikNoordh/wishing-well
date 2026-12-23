@@ -14,6 +14,8 @@ import {
   ticked,
   type ShareChoice,
   type Ticks,
+  ownChoice,
+  standsOn,
 } from '@/lib/sharing';
 
 /** The list was found shared by link, and nobody has said that the link may end. */
@@ -26,6 +28,8 @@ type Sharing = {
   // is read when the sheet was behind.
   ticks: Ticks;
   people: readonly string[];
+  // The list's own choice as the sheet showed it: ownChoice().
+  seen: string;
   mayEndLink: boolean;
 };
 
@@ -36,7 +40,7 @@ export function useShareList() {
   return useMutation({
     // Lets useMyAudiences see that a write is on its way.
     mutationKey: queryKeys.lists(userId, userId),
-    mutationFn: async ({ listId, choice, ticks, people, mayEndLink }: Sharing) => {
+    mutationFn: async ({ listId, choice, ticks, people, seen, mayEndLink }: Sharing) => {
       // Nothing more is written once the session that asked is over, as whoever is in now.
       const stillSignedIn = watchSession();
       // Both are read first: what was on screen may be old, and a try whose answer was lost
@@ -47,16 +51,25 @@ export function useShareList() {
       if (list.share === 'link' && choice !== 'link' && !mayEndLink) throw new LinkStillOnError();
 
       const chosen = rows.map((row) => row.person_id);
-      // Only what was tapped is changed. Where that is not what the sheet said, nothing is
-      // written, and the sheet shows what is read now.
+      // Nothing is written over a choice the sheet did not show, and only what was tapped is
+      // changed. Where that is not what the sheet said, nothing is written either.
       const wanted = ticked(chosen, ticks);
-      if (choice === 'people' && !sameIds(wanted, people)) throw new SharingChangedError();
+      const asked = choice === 'onlyMe' ? 'private' : ownChoice(choice, wanted);
+      if (
+        !standsOn(ownChoice(list.share, chosen), seen, asked) ||
+        (choice === 'people' && !sameIds(wanted, people))
+      ) {
+        throw new SharingChangedError();
+      }
 
       for (const write of shareWrites({ share: list.share, chosen }, choice, wanted)) {
         if (!stillSignedIn()) throw new ApiError('not_signed_in');
-        // Only while it is shared as it was read: a link made since is not ended unasked.
-        if (write.kind === 'share') await updateListShare(listId, write.share, list.share);
-        else {
+        // Only while the list has not been written to since it was read: a choice saved
+        // meanwhile is not written over, and a link made since is not ended unasked.
+        if (write.kind === 'share') {
+          const read = { share: list.share, updated_at: list.updated_at };
+          await updateListShare(listId, write.share, read);
+        } else {
           const row = { list_id: listId, person_id: write.personId };
           await (write.kind === 'add' ? addListShare(row) : removeListShare(row));
         }

@@ -252,7 +252,8 @@
       "checking": "Kollar vem som ser den när du sparar…",
       "unknown": "Vem som ser den när du sparar är okänt just nu."
     },
-    "choiceStays": "Att spara ändrar inte vem som ser den."
+    "choiceStays": "Att spara ändrar inte vem som ser den.",
+    "changed": "Önskan har ändrats sedan du öppnade den, så att spara nu ändrar inte vem som ser den. Tryck på ”Spara” igen."
   },
   "wishForm": {
     "titleLabel": "Titel",
