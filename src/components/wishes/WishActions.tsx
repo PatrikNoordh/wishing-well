@@ -84,6 +84,8 @@ export function WishActions({ wish, read, onDeleted, onShare }: WishActionsProps
               onDeleted();
             },
             () => {
+              // The row may be gone though the answer was lost.
+              void photos.dropIfGone(wish.id);
               if (!isInFront()) tell(t('wish.notDeleted', { title: wish.title }));
             },
           );

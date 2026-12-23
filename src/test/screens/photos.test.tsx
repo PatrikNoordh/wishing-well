@@ -388,6 +388,27 @@ describe('a new photo on a wish', () => {
     expect(files()).toEqual([]);
   });
 
+  it.each([
+    ['and leaves no file when the wish is gone', true, []],
+    ['and keeps the photo to retry when the wish is still there', false, ['file:///new-small.jpg']],
+  ])('after a delete that was not answered, %s', async (_case, gone, left) => {
+    await openSofa();
+    jest.spyOn(wishes, 'updateWish').mockImplementationOnce(offline);
+    await pick('new');
+    const remove = wishes.deleteWish;
+    jest.spyOn(wishes, 'deleteWish').mockImplementationOnce(async (id) => {
+      if (gone) await remove(id);
+      return offline();
+    });
+
+    await press('button', 'Delete wish');
+    await press('button', 'Delete');
+    await flush();
+
+    expect(files()).toEqual(left);
+    if (!gone) expect(screen.getByText(NOT_SAVED)).toBeOnTheScreen();
+  });
+
   it('shows a failure in its place on the wish, without a toast', async () => {
     await openSofa();
     jest.spyOn(photos, 'uploadPhoto').mockImplementationOnce(offline);

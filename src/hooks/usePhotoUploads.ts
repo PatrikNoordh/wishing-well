@@ -150,6 +150,16 @@ export function usePhotoUploads() {
     void run(wishId, job);
   };
 
+  const drop = async (wishId: string) => {
+    const sent = [...store.files(wishId)];
+    store.remove(wishId);
+    // Nothing was ever sent for it.
+    if (sent.length === 0) return;
+    // A write whose answer was lost shows now.
+    readWishAgain(wishId);
+    await discard(wishId, sent);
+  };
+
   return {
     start: (wishId: string, photo: Photo, inSight?: () => boolean) => {
       const path = newPhotoPath(userId);
@@ -162,14 +172,17 @@ export function usePhotoUploads() {
       if (job?.status === 'failed') go(wishId, { ...job, status: 'uploading', error: undefined });
     },
     /** Gives up on the new photo, or clears up after a wish that has been deleted. */
-    drop: async (wishId: string) => {
-      const sent = [...store.files(wishId)];
-      store.remove(wishId);
-      // Nothing was ever sent for it.
-      if (sent.length === 0) return;
-      // A write whose answer was lost shows now.
-      readWishAgain(wishId);
-      await discard(wishId, sent);
+    drop,
+    /** For a delete that was not answered: clears up if the wish turns out to be gone. */
+    dropIfGone: async (wishId: string) => {
+      if (store.files(wishId).size === 0) return;
+      try {
+        if (await step(() => fetchWish(wishId))) return;
+      } catch {
+        // It cannot be told, so the files stay.
+        return;
+      }
+      await drop(wishId);
     },
   };
 }
