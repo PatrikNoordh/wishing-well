@@ -13,7 +13,13 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useWishes } from '@/hooks/useWishes';
 import { errorKey } from '@/lib/api/errors';
 import { PEOPLE, SEED_CODES } from '@/lib/api/mock/seed';
-import { mock, setMockNetwork, type MockNetwork } from '@/lib/api/mock/server';
+import {
+  mock,
+  setMockNetwork,
+  setMockSignInCode,
+  type MockNetwork,
+  type MockSignInCode,
+} from '@/lib/api/mock/server';
 import { spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
 import { useAppTheme } from '@/theme/useAppTheme';
@@ -22,6 +28,12 @@ const NETWORKS = [
   { network: 'online', label: 'developer.networkOnline' },
   { network: 'failing', label: 'developer.networkFailing' },
   { network: 'offline', label: 'developer.networkOffline' },
+] as const;
+
+const SIGN_IN_CODES = [
+  { code: 'works', label: 'developer.codeWorks' },
+  { code: 'wrong', label: 'developer.codeWrong' },
+  { code: 'expired', label: 'developer.codeExpired' },
 ] as const;
 
 // Links that would come in a message. The codes are the seed's.
@@ -44,6 +56,7 @@ export function MockDataSection() {
   const router = useRouter();
   const [network, setNetwork] = useState<MockNetwork>(mock.network);
   const [ownerId, setOwnerId] = useState(userId);
+  const [signInCode, setSignInCode] = useState<MockSignInCode>(mock.signInCode);
   const wishes = useWishes(ownerId);
   const people = Object.values(PEOPLE);
 
@@ -74,6 +87,21 @@ export function MockDataSection() {
             label={t(option.label)}
             selected={network === option.network}
             onPress={() => changeNetwork(option.network)}
+          />
+        ))}
+      </View>
+
+      {label(t('developer.signInCode'))}
+      <View style={styles.wrap}>
+        {SIGN_IN_CODES.map((option) => (
+          <Chip
+            key={option.code}
+            label={t(option.label)}
+            selected={signInCode === option.code}
+            onPress={() => {
+              setSignInCode(option.code);
+              setMockSignInCode(option.code);
+            }}
           />
         ))}
       </View>

@@ -31,6 +31,8 @@ export type TextFieldProps = Pick<
   error?: string;
   // Stops the typing there and shows the count.
   maxLength?: number;
+  // false for a short field, where a count says nothing.
+  showCount?: boolean;
 };
 
 export function TextField({
@@ -39,6 +41,7 @@ export function TextField({
   hint,
   error,
   maxLength,
+  showCount = true,
   multiline,
   ...inputProps
 }: TextFieldProps) {
@@ -88,7 +91,7 @@ export function TextField({
         >
           {message}
         </Text>
-        {maxLength !== undefined && (
+        {maxLength !== undefined && showCount && (
           <Text
             accessibilityLabel={t('field.characters', { count: maxLength, length: value.length })}
             style={[

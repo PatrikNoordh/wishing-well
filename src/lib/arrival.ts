@@ -1,0 +1,29 @@
+// Where to go once someone is signed in and set up: to the link that was opened before that,
+// or after a first sign-in to the camera. Kept in memory only, and dropped on sign-out, so it
+// is never acted on by the next person.
+import type { Href } from 'expo-router';
+
+// wishingwell://invite/<code> and wishingwell://l/<code>, with or without the scheme.
+const LINK = /^(?:[a-z][a-z0-9+.-]*:)?\/*(invite|l)\/([0-9a-f]{32})\/?(?:[?#].*)?$/i;
+
+let arrival: Href | null = null;
+
+/** The link in an address from outside the app, if it is one of the two kinds. */
+export function parseLink(path: string): Href | null {
+  const [, kind, code] = LINK.exec(path) ?? [];
+  if (!code) return null;
+  return { pathname: kind === 'l' ? '/l/[code]' : '/invite/[code]', params: { code } };
+}
+
+export function keepArrival(href: Href) {
+  arrival = href;
+}
+
+export const hasArrival = () => arrival !== null;
+
+/** Hands it over once. */
+export function takeArrival(): Href | null {
+  const next = arrival;
+  arrival = null;
+  return next;
+}

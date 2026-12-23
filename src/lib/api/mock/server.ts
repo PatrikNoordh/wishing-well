@@ -8,16 +8,24 @@ import { createSeed, PEOPLE } from './seed';
 
 export type MockNetwork = 'online' | 'failing' | 'offline';
 
+export type MockSignInCode = 'works' | 'wrong' | 'expired';
+
 export const mock = {
   db: createSeed(),
-  // Who the session belongs to. In the real app the client holds it.
-  userId: PEOPLE.owner.id as string | null,
+  // Who the session belongs to, or null when signed out. In the real app the client holds it.
+  userId: null as string | null,
+  // What the next check of a sign-in code answers. Any code works unless changed.
+  signInCode: 'works' as MockSignInCode,
   network: 'online' as MockNetwork,
   delayMs: MOCK_DELAY_MS,
 };
 
 export function setMockNetwork(network: MockNetwork) {
   mock.network = network;
+}
+
+export function setMockSignInCode(outcome: MockSignInCode) {
+  mock.signInCode = outcome;
 }
 
 /** Fails loudly, so made-up people never reach a build for the family's phones. */
@@ -33,11 +41,22 @@ export function resetMock(db: Db = createSeed()) {
   mock.db = db;
   mock.userId = PEOPLE.owner.id;
   mock.network = 'online';
+  mock.signInCode = 'works';
 }
 
 // Plain data only, so a caller never holds a row of the store itself.
 function copy<T>(value: T): T {
   return value === undefined ? value : JSON.parse(JSON.stringify(value));
+}
+
+/** One request that needs no session, such as the two of signing in. */
+export async function anonymousRequest<T>(run: (db: Db) => T): Promise<T> {
+  assertMockAllowed();
+  const { network, delayMs, db } = mock;
+  if (delayMs > 0) await new Promise((resolve) => setTimeout(resolve, delayMs));
+  if (network === 'offline') throw new ApiError('network');
+  if (network === 'failing') throw new ApiError('unknown');
+  return copy(run(db));
 }
 
 /**
@@ -46,10 +65,9 @@ function copy<T>(value: T): T {
  */
 export async function request<T>(run: (db: Db, caller: string) => T): Promise<T> {
   assertMockAllowed();
-  const { userId, network, delayMs, db } = mock;
-  if (delayMs > 0) await new Promise((resolve) => setTimeout(resolve, delayMs));
-  if (network === 'offline') throw new ApiError('network');
-  if (network === 'failing') throw new ApiError('unknown');
-  if (userId === null) throw new ApiError('not_signed_in');
-  return copy(run(db, userId));
+  const { userId } = mock;
+  return anonymousRequest((db) => {
+    if (userId === null) throw new ApiError('not_signed_in');
+    return run(db, userId);
+  });
 }

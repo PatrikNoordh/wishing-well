@@ -2,6 +2,8 @@
 // under `errors.` in the locale files (errors.test.ts).
 export const ERROR_CODES = [
   'not_signed_in',
+  'code_wrong',
+  'code_expired',
   'invite_not_found',
   'invite_used',
   'invite_expired',
