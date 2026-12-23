@@ -6,6 +6,7 @@ import * as listItems from '@/lib/api/listItems';
 import { PEOPLE } from '@/lib/api/mock/seed';
 import { mock, resetMock } from '@/lib/api/mock/server';
 import * as photos from '@/lib/api/photos';
+import { setSessionUserId } from '@/lib/api/session';
 import * as wishes from '@/lib/api/wishes';
 import { preparePhoto } from '@/lib/preparePhoto';
 
@@ -40,11 +41,16 @@ describe('useSaveNewWish', () => {
   const PEOPLE_AFTER = [
     ['the next person', PEOPLE.contact.id],
     ['nobody', null],
+    ['the same person, after signing out', PEOPLE.owner.id],
   ] as const;
 
   describe.each(PEOPLE_AFTER)('when %s is signed in', (_who, next) => {
     it.each(STEPS)('during %s, goes no further', async (during) => {
-      const change = () => (mock.userId = next);
+      // Out, and then in as `next`, as the app does it.
+      const change = () => {
+        setSessionUserId(null);
+        setSessionUserId(next);
+      };
       // Changes the person while `step` is running, after its own request has left.
       const changeDuring =
         <Args extends unknown[], T>(step: (typeof STEPS)[number], run: (...args: Args) => T) =>

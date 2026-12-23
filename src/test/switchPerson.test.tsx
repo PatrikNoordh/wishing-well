@@ -9,7 +9,9 @@ import { useReservations, useReserveWish } from '@/hooks/useReservations';
 import { useCreateWish, useWishes } from '@/hooks/useWishes';
 import { PEOPLE } from '@/lib/api/mock/seed';
 import { mock, resetMock } from '@/lib/api/mock/server';
+import { takeArrival, keepArrival } from '@/lib/arrival';
 import { queryKeys } from '@/lib/queryKeys';
+import { keepRecoveredPhoto, peekRecoveredPhoto } from '@/lib/recoveredPhoto';
 
 const { owner, contact, stranger } = PEOPLE;
 const DELAY_MS = 500;
@@ -51,6 +53,17 @@ describe('switching person', () => {
     expect(result.current.invite.data).toBeUndefined();
     const cache = result.current.client.getQueryCache();
     expect(cache.findAll({ queryKey: queryKeys.all(owner.id) })).toEqual([]);
+  });
+
+  it('takes no waiting link and no held photo over to the next person', async () => {
+    const { result } = await renderScreen();
+    keepArrival('/add');
+    keepRecoveredPhoto({ uri: 'file:///photo.jpg' });
+
+    await act(() => result.current.switchUser(stranger.id));
+
+    expect(takeArrival()).toBeNull();
+    expect(peekRecoveredPhoto()).toBeNull();
   });
 
   it('keeps what is read when the same person is chosen again', async () => {

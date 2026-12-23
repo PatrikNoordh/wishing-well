@@ -1,14 +1,15 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { createContext, Fragment, useContext, useState, type PropsWithChildren } from 'react';
 
-import { getSession, setSessionUserId, type Session } from '@/lib/api/session';
+import { getSession, setSessionUserId, watchSession, type Session } from '@/lib/api/session';
 import { takeArrival } from '@/lib/arrival';
 import { keepRecoveredPhoto } from '@/lib/recoveredPhoto';
 
 type SessionState = {
   session: Session | null;
-  // Whether someone was already signed in when the app started.
-  restored: boolean;
+  // Whether the session the app started with is still on. A function, so that something slow
+  // gets the answer of the moment it lands.
+  isStartSession: () => boolean;
   signIn: (userId: string) => void;
   signOut: () => void;
   // The name has been saved, so onboarding is over.
@@ -20,10 +21,15 @@ const AuthContext = createContext<SessionState | null>(null);
 export function AuthProvider({ children }: PropsWithChildren) {
   const queryClient = useQueryClient();
   const [session, setSession] = useState(getSession);
-  const [restored] = useState(session !== null);
+  const [isStartSession] = useState(watchSession);
 
   // Nothing read or waiting for the last person is kept for the next one.
   const change = (userId: string | null) => {
+    // What waits for the person who leaves. A link opened before a sign-in stays.
+    if (session) {
+      takeArrival();
+      keepRecoveredPhoto(null);
+    }
     setSessionUserId(userId);
     queryClient.clear();
     setSession(getSession());
@@ -31,15 +37,11 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
   const value: SessionState = {
     session,
-    restored,
+    isStartSession,
     signIn: (userId) => {
       if (userId !== session?.userId) change(userId);
     },
-    signOut: () => {
-      takeArrival();
-      keepRecoveredPhoto(null);
-      change(null);
-    },
+    signOut: () => change(null),
     finishOnboarding: () => setSession(getSession()),
   };
 

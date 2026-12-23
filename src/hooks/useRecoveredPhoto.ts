@@ -8,14 +8,14 @@ import { keepRecoveredPhoto } from '@/lib/recoveredPhoto';
 
 /**
  * Android may close the app's screen while the camera is open. The photo then waits here when
- * the app starts again, and goes on to Add. If the app starts signed out, there is no telling
- * whose photo it is, so it is dropped.
+ * the app starts again, and goes on to Add. It is dropped when the app starts signed out, as
+ * there is no telling whose it is, and when the session the app started with has ended.
  */
 export function useRecoveredPhoto() {
   const router = useRouter();
-  const { restored } = useAuth();
+  const { isStartSession } = useAuth();
   const openAdd = useEffectEvent((photo: ImagePicker.ImagePickerAsset) => {
-    if (!restored) return;
+    if (!isStartSession()) return;
     keepRecoveredPhoto(photo);
     router.navigate('/add');
   });

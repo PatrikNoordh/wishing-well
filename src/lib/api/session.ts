@@ -7,6 +7,9 @@ export type Session = {
   needsName: boolean;
 };
 
+// Counts sign-ins and log outs, so that two sessions of one person can be told apart.
+let changes = 0;
+
 export function getSessionUserId(): string | null {
   assertMockAllowed();
   return mock.userId;
@@ -23,5 +26,15 @@ export function getSession(): Session | null {
 /** Takes over the session of a person who has signed in, or ends it with null. */
 export function setSessionUserId(userId: string | null) {
   assertMockAllowed();
+  changes += 1;
   mock.userId = userId;
+}
+
+/**
+ * Call when something slow starts. The answer tells, when it lands, whether the session it
+ * started in is still on: not after a log out, also when the same person is back.
+ */
+export function watchSession(): () => boolean {
+  const startedAt = changes;
+  return () => changes === startedAt;
 }

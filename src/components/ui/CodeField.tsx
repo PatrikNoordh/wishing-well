@@ -1,5 +1,5 @@
 import CircleAlert from 'lucide-react-native/icons/circle-alert';
-import { useState } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { typedCode } from '@/lib/typedCode';
@@ -34,6 +34,12 @@ export function CodeField({
   const { colors } = useAppTheme();
   const [focused, setFocused] = useState(false);
   const next = Math.min(value.length, length - 1);
+  const input = useRef<ComponentRef<typeof TextInput>>(null);
+
+  // Android drops the focus, and with it the keyboard, from a field that is locked.
+  useEffect(() => {
+    if (editable) input.current?.focus();
+  }, [editable]);
 
   return (
     <View style={styles.field}>
@@ -68,6 +74,7 @@ export function CodeField({
           })}
         </View>
         <TextInput
+          ref={input}
           accessibilityLabel={label}
           accessibilityHint={error}
           value={value}

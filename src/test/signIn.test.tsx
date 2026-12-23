@@ -8,11 +8,13 @@ import { Platform } from 'react-native';
 import { redirectSystemPath } from '@/app/+native-intent';
 import * as auth from '@/lib/api/auth';
 import * as profiles from '@/lib/api/profiles';
+import { addUser } from '@/lib/api/mock/db';
 import { SEED_CODES, PEOPLE } from '@/lib/api/mock/seed';
 import { mock, setMockNetwork, setMockSignInCode } from '@/lib/api/mock/server';
 import { mockUserId } from '@/lib/api/mock/signIn';
 import { takeArrival } from '@/lib/arrival';
 import { i18n } from '@/lib/i18n';
+import { peekRecoveredPhoto } from '@/lib/recoveredPhoto';
 
 import { freshApp, openApp, press } from './setupScreens';
 
@@ -25,6 +27,10 @@ jest.mock('expo-image-picker', () => ({
 }));
 
 const picker = jest.mocked(ImagePicker);
+// What React Native's Jest setup gives every input.
+const nativeMethods = jest.requireActual<{ default: { focus: () => void } }>(
+  '@react-native/jest-preset/jest/MockNativeMethods',
+).default;
 const { owner, contact, stranger } = PEOPLE;
 const NEW_ADDRESS = 'eve@example.com';
 
@@ -115,6 +121,33 @@ describe('sign-in', () => {
     expect(screen.getByLabelText('Code').props.editable).toBe(false);
     expect(screen.getByRole('button', { name: 'Use another email' })).toBeDisabled();
     await act(() => jest.advanceTimersByTimeAsync(500));
+  });
+
+  it('takes no code while a new one is on its way, and then has the keyboard again', async () => {
+    const verify = jest.spyOn(auth, 'verifySignInCode');
+    await openApp();
+    await askForCode('anna@example.com');
+    setMockSignInCode('expired');
+    await type('Code', '123456');
+    await screen.findByText(/That code has expired/);
+    mock.delayMs = 500;
+    await press('button', 'Send a new code');
+    await screen.findByRole('button', { name: 'Sending…' });
+    const focus = jest.mocked(nativeMethods.focus);
+    focus.mockClear();
+
+    expect(screen.getByLabelText('Code').props.editable).toBe(false);
+    await type('Code', '222222');
+    expect(verify).toHaveBeenCalledTimes(1);
+    expect(focus).not.toHaveBeenCalled();
+    await act(() => jest.advanceTimersByTimeAsync(500));
+
+    expect(screen.getByLabelText('Code').props.editable).toBe(true);
+    expect(screen.getByLabelText('Code').props.value).toBe('');
+    expect(focus).toHaveBeenCalledTimes(1);
+    mock.delayMs = 0;
+    await type('Code', '222222');
+    expect(await myWishes()).toBeOnTheScreen();
   });
 
   it('keeps no failure from the code step on the email step', async () => {
@@ -585,6 +618,87 @@ describe('a photo Android kept while it had closed the app', () => {
   });
   afterEach(() => {
     Platform.OS = 'ios';
+  });
+
+  // The app starts signed in, and the phone is still reading the photo.
+  const openWithSlowPhoto = async (userId: string | null = owner.id) => {
+    let arrive = () => {};
+    picker.getPendingResultAsync.mockReturnValueOnce(
+      new Promise((resolve) => {
+        arrive = () => resolve(photo as ImagePicker.ImagePickerResult);
+      }),
+    );
+    mock.userId = userId;
+    await openApp();
+    return () => act(async () => arrive());
+  };
+  const logOut = async () => {
+    await press('tab', 'Me');
+    await press('button', 'Log out');
+  };
+  const expectNotFiled = async (wishesBefore: number) => {
+    await act(async () => {});
+    expect(screen).toHavePathname('/');
+    expect(peekRecoveredPhoto()).toBeNull();
+    expect(mock.db.wishes).toHaveLength(wishesBefore);
+  };
+
+  it('goes to Add for its owner, however long the phone takes', async () => {
+    const before = mock.db.wishes.length;
+    const arrive = await openWithSlowPhoto();
+    await myWishes();
+
+    await arrive();
+
+    await waitFor(() => expect(mock.db.wishes).toHaveLength(before + 1));
+    expect(screen).toHavePathname('/add');
+  });
+
+  it.each([
+    ['the next person', 'bo@example.com'],
+    ['its owner, signed in again', 'anna@example.com'],
+  ])('that arrives after a log out is not filed for %s', async (_who, address) => {
+    const before = mock.db.wishes.length;
+    const arrive = await openWithSlowPhoto();
+    await logOut();
+    await arrive();
+    expect(peekRecoveredPhoto()).toBeNull();
+
+    await signIn(address);
+    await myWishes();
+
+    await expectNotFiled(before);
+  });
+
+  it.each([
+    ['the next person', 'bo@example.com'],
+    ['its owner, signed in again', 'anna@example.com'],
+  ])('that arrives when %s is already signed in is dropped', async (_who, address) => {
+    const before = mock.db.wishes.length;
+    const arrive = await openWithSlowPhoto();
+    await logOut();
+    await signIn(address);
+    await myWishes();
+
+    await arrive();
+
+    await expectNotFiled(before);
+  });
+
+  it('left unread by someone without a name is not filed for the next person', async () => {
+    const before = mock.db.wishes.length;
+    const nameless = mockUserId(NEW_ADDRESS);
+    addUser(mock.db, nameless, '');
+    picker.getPendingResultAsync.mockResolvedValueOnce(photo as ImagePicker.ImagePickerResult);
+    mock.userId = nameless;
+    await openApp();
+    await onboarding();
+
+    await press('button', 'Log out');
+    await signIn('bo@example.com');
+    await myWishes();
+
+    await expectNotFiled(before);
   });
 
   it('is not filed for whoever signs in to a signed-out app', async () => {

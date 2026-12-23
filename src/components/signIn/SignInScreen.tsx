@@ -90,7 +90,8 @@ export function SignInScreen() {
         value={code}
         onChangeText={changeCode}
         error={codeError}
-        editable={!verify.isPending}
+        // A code typed while a new one is on its way would be thrown away.
+        editable={!verify.isPending && !send.isPending}
       />
       {failure && <Notice kind="error" text={t(errorKey(failure))} />}
       {expired ? (
