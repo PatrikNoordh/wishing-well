@@ -17,8 +17,10 @@ import {
   mock,
   setMockNetwork,
   setMockSignInCode,
+  setMockUpload,
   type MockNetwork,
   type MockSignInCode,
+  type MockUpload,
 } from '@/lib/api/mock/server';
 import { MANY_WISHES } from '@/lib/constants';
 import { spacing } from '@/theme/spacing';
@@ -35,6 +37,12 @@ const SIGN_IN_CODES = [
   { code: 'works', label: 'developer.codeWorks' },
   { code: 'wrong', label: 'developer.codeWrong' },
   { code: 'expired', label: 'developer.codeExpired' },
+] as const;
+
+const UPLOADS = [
+  { upload: 'works', label: 'developer.uploadWorks' },
+  { upload: 'slow', label: 'developer.uploadSlow' },
+  { upload: 'failing', label: 'developer.uploadFails' },
 ] as const;
 
 // Links that would come in a message. The codes are the seed's.
@@ -58,6 +66,7 @@ export function MockDataSection() {
   const [network, setNetwork] = useState<MockNetwork>(mock.network);
   const [ownerId, setOwnerId] = useState(userId);
   const [signInCode, setSignInCode] = useState<MockSignInCode>(mock.signInCode);
+  const [upload, setUpload] = useState<MockUpload>(mock.upload);
   const wishes = useWishes(ownerId);
   const people = Object.values(PEOPLE);
 
@@ -88,6 +97,21 @@ export function MockDataSection() {
             label={t(option.label)}
             selected={network === option.network}
             onPress={() => changeNetwork(option.network)}
+          />
+        ))}
+      </View>
+
+      {label(t('developer.uploads'))}
+      <View style={styles.wrap}>
+        {UPLOADS.map((option) => (
+          <Chip
+            key={option.upload}
+            label={t(option.label)}
+            selected={upload === option.upload}
+            onPress={() => {
+              setUpload(option.upload);
+              setMockUpload(option.upload);
+            }}
           />
         ))}
       </View>

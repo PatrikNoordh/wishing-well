@@ -1,6 +1,6 @@
 import { PEOPLE } from './mock/seed';
 import { mock, resetMock } from './mock/server';
-import { deletePhoto, fetchPhotoUrl, uploadPhoto } from './photos';
+import { deletePhoto, fetchPhotoUrl, newPhotoPath, uploadPhoto } from './photos';
 import { fetchMyReservations } from './reservations';
 import { deleteWish } from './wishes';
 
@@ -19,6 +19,13 @@ beforeEach(() => {
   resetMock();
   mock.delayMs = 0;
 });
+
+/** A file in the caller's own folder, as the app sends one. */
+async function upload(uri: string) {
+  const path = newPhotoPath(mock.userId!);
+  await uploadPhoto(uri, path);
+  return path;
+}
 
 describe('deleting a wish', () => {
   it.each(['Cookbook', 'Headphones'])(
@@ -56,7 +63,7 @@ describe('deleting a wish', () => {
 
 describe('deleting a photo', () => {
   it('removes the file, also when it is already gone', async () => {
-    const path = await uploadPhoto('file:///small.jpg');
+    const path = await upload('file:///small.jpg');
 
     await deletePhoto(path);
 
@@ -65,7 +72,7 @@ describe('deleting a photo', () => {
   });
 
   it("refuses a file in someone else's folder", async () => {
-    const path = await uploadPhoto('file:///small.jpg');
+    const path = await upload('file:///small.jpg');
     as(contact);
 
     await expect(deletePhoto(path)).rejects.toMatchObject({ code: 'not_allowed' });

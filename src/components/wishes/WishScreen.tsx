@@ -10,7 +10,7 @@ import { useFormatPrice } from '@/hooks/useFormatPrice';
 import { useGoBack } from '@/hooks/useGoBack';
 import { useLeaveWhen } from '@/hooks/useLeaveWhen';
 import { useMyAudiences } from '@/hooks/useMyAudiences';
-import { usePhotoUrl } from '@/hooks/usePhotos';
+import { useWishPhoto } from '@/hooks/useWishPhoto';
 import type { useWish } from '@/hooks/useWishes';
 import { errorKey } from '@/lib/api/errors';
 import type { Wish } from '@/lib/api/types';
@@ -19,6 +19,7 @@ import { typography } from '@/theme/typography';
 import { useAppTheme } from '@/theme/useAppTheme';
 
 import { OwnWish } from './OwnWish';
+import { PhotoControls } from './PhotoControls';
 import { ShopLink } from './ShopLink';
 import { useAudienceText } from './useAudienceText';
 import { WishActions } from './WishActions';
@@ -30,7 +31,7 @@ function Details({ wish, read, onDeleted }: DetailsProps) {
   const { colors } = useAppTheme();
   const price = useFormatPrice();
   const audienceText = useAudienceText();
-  const photo = usePhotoUrl(wish.image_path);
+  const photo = useWishPhoto(wish);
   const audiences = useMyAudiences([wish], read);
 
   const audience = audiences.wishOf(wish);
@@ -46,8 +47,9 @@ function Details({ wish, read, onDeleted }: DetailsProps) {
   return (
     <>
       <Card>
-        <WishPhoto uri={photo.data} label={audienceText.label(audience)} />
+        <WishPhoto uri={photo.uri} status={photo.status} label={audienceText.label(audience)} />
       </Card>
+      <PhotoControls wish={wish} />
       <View style={styles.text}>
         <Text accessibilityRole="header" style={[styles.title, { color: colors.ink }]}>
           {wish.title}

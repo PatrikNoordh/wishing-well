@@ -7,6 +7,7 @@ import { Card } from '@/components/ui/Card';
 import { Notice } from '@/components/ui/Notice';
 import { WishPhoto } from '@/components/ui/WishPhoto';
 import { useMyAudiences } from '@/hooks/useMyAudiences';
+import { useWishPhoto } from '@/hooks/useWishPhoto';
 import { useWish } from '@/hooks/useWishes';
 import { errorKey } from '@/lib/api/errors';
 import type { Wish } from '@/lib/api/types';
@@ -17,6 +18,7 @@ import { typography } from '@/theme/typography';
 import { useAppTheme } from '@/theme/useAppTheme';
 
 import { DiscardGuard } from './DiscardGuard';
+import { PhotoControls } from './PhotoControls';
 import { useAudienceText } from './useAudienceText';
 import { useSaveWish } from './useSaveWish';
 import { useWishForm } from './useWishForm';
@@ -29,13 +31,14 @@ type FormProps = {
   onSaved: () => void;
 };
 
-type FieldsProps = Omit<FormProps, 'wishId'> & { wish: Wish; read: ReturnType<typeof useWish> };
+type FieldsProps = Pick<FormProps, 'onSaved'> & { wish: Wish; read: ReturnType<typeof useWish> };
 
-function Fields({ wish, read, photoUri, onSaved }: FieldsProps) {
+function Fields({ wish, read, onSaved }: FieldsProps) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
   const audienceText = useAudienceText();
   const audiences = useMyAudiences([wish], read);
+  const photo = useWishPhoto(wish);
   const { save, saving, settled, error } = useSaveWish(wish, onSaved);
   // Empty, not the placeholder title, so the name can be typed right away.
   const form = useWishForm(emptyWishForm);
@@ -62,8 +65,9 @@ function Fields({ wish, read, photoUri, onSaved }: FieldsProps) {
   return (
     <>
       <Card>
-        <WishPhoto uri={photoUri} label={audienceText.label(audience)} />
+        <WishPhoto uri={photo.uri} status={photo.status} label={audienceText.label(audience)} />
       </Card>
+      <PhotoControls wish={wish} disabled={settled} />
       {readError && (
         <Notice
           kind="error"
@@ -98,7 +102,7 @@ export function NewWishForm({ wishId, photoUri, onSaved }: FormProps) {
   const wish = useWish(wishId);
 
   if (wish.data) {
-    return <Fields wish={wish.data} read={wish} photoUri={photoUri} onSaved={onSaved} />;
+    return <Fields wish={wish.data} read={wish} onSaved={onSaved} />;
   }
   if (wish.data === null) {
     return <Empty title={t('wish.goneTitle')} text={t('wish.goneText')} />;

@@ -86,7 +86,11 @@
     "signInCode": "Next sign-in code",
     "codeWorks": "Correct",
     "codeWrong": "Wrong",
-    "codeExpired": "Expired"
+    "codeExpired": "Expired",
+    "uploads": "Photo uploads",
+    "uploadWorks": "Uploads work",
+    "uploadSlow": "Uploads are slow",
+    "uploadFails": "Uploads fail"
   },
   "wishes": {
     "main": "All",
@@ -354,5 +358,17 @@
     "deleteTitle": "Delete your account?",
     "deleteText": "Your wishes and photos, your categories and what you have shared, your contacts and your reservations disappear. This cannot be undone.",
     "deleteNotBuilt": "Deleting an account is not built yet. Nothing was deleted."
+  },
+  "photo": {
+    "uploading": "Uploading…",
+    "failed": "Not saved",
+    "add": "Add photo",
+    "change": "Change photo",
+    "discard": "Discard photo",
+    "sheetTitle": "Photo of “{{title}}”",
+    "notSaved": "This photo is not saved yet. {{reason}}",
+    "notSavedOf": "The photo of “{{title}}” could not be saved.",
+    "newer": "“{{title}}” has a newer photo already, so yours was not used.",
+    "wishNotSaved": "Your new wish could not be saved. Add it again."
   }
 }

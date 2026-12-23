@@ -86,7 +86,11 @@
     "signInCode": "Nästa inloggningskod",
     "codeWorks": "Rätt",
     "codeWrong": "Fel",
-    "codeExpired": "Utgången"
+    "codeExpired": "Utgången",
+    "uploads": "Uppladdning av bilder",
+    "uploadWorks": "Uppladdning fungerar",
+    "uploadSlow": "Uppladdning går långsamt",
+    "uploadFails": "Uppladdning misslyckas"
   },
   "wishes": {
     "main": "Allt",
@@ -354,5 +358,17 @@
     "deleteTitle": "Radera ditt konto?",
     "deleteText": "Dina önskningar och bilder, dina kategorier och det du har delat, dina kontakter och dina reservationer försvinner. Det går inte att ångra.",
     "deleteNotBuilt": "Att radera kontot är inte byggt än. Ingenting raderades."
+  },
+  "photo": {
+    "uploading": "Laddar upp…",
+    "failed": "Inte sparad",
+    "add": "Lägg till bild",
+    "change": "Byt bild",
+    "discard": "Släng bilden",
+    "sheetTitle": "Bild till ”{{title}}”",
+    "notSaved": "Bilden är inte sparad än. {{reason}}",
+    "notSavedOf": "Bilden till ”{{title}}” kunde inte sparas.",
+    "newer": "”{{title}}” har redan en nyare bild, så din användes inte.",
+    "wishNotSaved": "Din nya önskan kunde inte sparas. Lägg till den igen."
   }
 }

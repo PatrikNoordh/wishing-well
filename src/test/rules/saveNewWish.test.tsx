@@ -12,9 +12,18 @@ import * as wishes from '@/lib/api/wishes';
 import { preparePhoto } from '@/lib/preparePhoto';
 
 jest.mock('@/lib/preparePhoto', () => ({ preparePhoto: jest.fn() }));
+// There is no screen around the hook here.
+jest.mock('@/hooks/useIsInFront', () => ({ useIsInFront: () => () => true }));
 
 const christmas = () => mock.db.lists.find((l) => l.title === 'Christmas')!.id;
 const PHOTO = { uri: 'file:///camera.jpg' };
+
+/** Saves, and lets the upload that goes on after it finish. */
+const save = (hook: ReturnType<typeof useSaveNewWish>) =>
+  act(async () => {
+    await hook.save(PHOTO);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
 
 describe('useSaveNewWish', () => {
   beforeEach(() => {
@@ -39,17 +48,15 @@ describe('useSaveNewWish', () => {
 
   it('leaves no file when the wish was deleted while its photo uploaded', async () => {
     const real = photos.uploadPhoto;
-    jest.spyOn(photos, 'uploadPhoto').mockImplementationOnce(async (uri) => {
-      const path = await real(uri);
+    jest.spyOn(photos, 'uploadPhoto').mockImplementationOnce(async (uri, path) => {
+      await real(uri, path);
       await wishes.deleteWish(mock.db.wishes.at(-1)!.id);
-      return path;
     });
     const { result } = await renderHook(() => useSaveNewWish(), { wrapper: AppProviders });
 
-    await act(() => result.current.save(PHOTO));
+    await save(result.current);
 
     expect(mock.db.photos).toEqual({});
-    expect(result.current.state.status).toBe('failed');
   });
 
   it('removes no file once the session it was sent in is over', async () => {
@@ -61,53 +68,36 @@ describe('useSaveNewWish', () => {
     const remove = jest.spyOn(photos, 'deletePhoto');
     const { result } = await renderHook(() => useSaveNewWish(), { wrapper: AppProviders });
 
-    await act(() => result.current.save(PHOTO));
+    await save(result.current);
 
     expect(remove).not.toHaveBeenCalled();
   });
 
-  it.each(['network', 'unknown'] as const)(
-    'keeps the file for a retry when the last write fails with %s',
-    async (code) => {
-      jest.spyOn(wishes, 'updateWish').mockRejectedValueOnce(new ApiError(code));
-      const { result } = await renderHook(() => useSaveNewWish(), { wrapper: AppProviders });
-
-      await act(() => result.current.save(PHOTO));
-      expect(result.current.state.status).toBe('failed');
-      expect(Object.keys(mock.db.photos)).toHaveLength(1);
-      await act(async () => void (await result.current.retry()));
-
-      expect(result.current.state.status).toBe('saved');
-      expect(mock.db.wishes.at(-1)!.image_path).toBe(Object.keys(mock.db.photos)[0]);
-    },
-  );
-
   // Every step is made as whoever is signed in, so none may start for someone else.
-  const STEPS = ['the picker', 'the wish', 'its category', 'the photo', 'the upload'] as const;
+  const STEPS = ['the picker', 'the wish', 'the photo', 'the upload'] as const;
   const PEOPLE_AFTER = [
     ['the next person', PEOPLE.contact.id],
     ['nobody', null],
     ['the same person, after signing out', PEOPLE.owner.id],
   ] as const;
+  // Out, and then in as `next`, as the app does it.
+  const change = (next: string | null) => {
+    setSessionUserId(null);
+    setSessionUserId(next);
+  };
 
   describe.each(PEOPLE_AFTER)('when %s is signed in', (_who, next) => {
     it.each(STEPS)('during %s, goes no further', async (during) => {
-      // Out, and then in as `next`, as the app does it.
-      const change = () => {
-        setSessionUserId(null);
-        setSessionUserId(next);
-      };
       // Changes the person while `step` is running, after its own request has left.
       const changeDuring =
         <Args extends unknown[], T>(step: (typeof STEPS)[number], run: (...args: Args) => T) =>
         (...args: Args) => {
           const result = run(...args);
-          if (step === during) change();
+          if (step === during) change(next);
           return result;
         };
       const spies = [
         jest.spyOn(wishes, 'createWish'),
-        jest.spyOn(listItems, 'addListItem'),
         jest.mocked(preparePhoto),
         jest.spyOn(photos, 'uploadPhoto'),
         jest.spyOn(wishes, 'updateWish'),
@@ -116,16 +106,31 @@ describe('useSaveNewWish', () => {
         const real = spy.getMockImplementation()!;
         spy.mockImplementation(changeDuring(STEPS[index + 1], real));
       });
-      const { result } = await renderHook(() => useSaveNewWish(christmas()), {
-        wrapper: AppProviders,
-      });
-      if (during === 'the picker') change();
+      const { result } = await renderHook(() => useSaveNewWish(), { wrapper: AppProviders });
+      if (during === 'the picker') change(next);
 
-      await act(() => result.current.save(PHOTO));
+      await save(result.current);
 
       expect(spies.map((spy) => spy.mock.calls.length)).toEqual(
         spies.map((_spy, index) => (index < STEPS.indexOf(during) ? 1 : 0)),
       );
+    });
+
+    it('during the wish, files it in no category', async () => {
+      const real = wishes.createWish;
+      jest.spyOn(wishes, 'createWish').mockImplementation((wish) => {
+        const result = real(wish);
+        change(next);
+        return result;
+      });
+      const file = jest.spyOn(listItems, 'addListItem');
+      const { result } = await renderHook(() => useSaveNewWish(christmas()), {
+        wrapper: AppProviders,
+      });
+
+      await save(result.current);
+
+      expect(file).not.toHaveBeenCalled();
     });
   });
 });

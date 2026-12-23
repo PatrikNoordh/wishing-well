@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { spacing } from '@/theme/spacing';
@@ -20,15 +21,19 @@ export type WishCardProps = WishPhotoProps & {
   );
 
 // A wish in the grid. What is on the card is read as one, so its name says all of it.
-export function WishCard({ title, price, shop, uri, label, onPress, footer }: WishCardProps) {
+export function WishCard(props: WishCardProps) {
+  const { title, price, shop, uri, label, status, onPress, footer } = props;
+  const { t } = useTranslation();
   const { colors } = useAppTheme();
-  const name = [title, price, shop, label?.accessibilityLabel].filter(Boolean).join(', ');
+  const name = [title, price, shop, label?.accessibilityLabel, status && t(`photo.${status}`)]
+    .filter(Boolean)
+    .join(', ');
 
   const content = (
     <>
       {/* The name says it all, so nothing in the photo is read on its own. */}
       <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <WishPhoto uri={uri} label={label} />
+        <WishPhoto uri={uri} label={label} status={status} />
       </View>
       <View style={styles.body}>
         <Text numberOfLines={2} style={[styles.title, { color: colors.ink }]}>

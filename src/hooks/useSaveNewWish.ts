@@ -1,13 +1,15 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useNotice } from '@/contexts/NoticeContext';
+import { useIsInFront } from '@/hooks/useIsInFront';
 import { useAddListItem } from '@/hooks/useListItems';
-import { useDeletePhoto, useUploadPhoto } from '@/hooks/usePhotos';
-import { useCreateWish, useUpdateWish } from '@/hooks/useWishes';
+import { usePhotoUploads } from '@/hooks/usePhotoUploads';
+import { useCreateWish } from '@/hooks/useWishes';
 import { ApiError, type ErrorCode } from '@/lib/api/errors';
 import { watchSession } from '@/lib/api/session';
 import { NEW_WISH_AUDIENCE } from '@/lib/constants';
-import { preparePhoto, type Photo } from '@/lib/preparePhoto';
+import type { Photo } from '@/lib/preparePhoto';
 
 // What a category that was removed meanwhile answers. The wish is in "All" either way.
 const CATEGORY_GONE: readonly ErrorCode[] = ['owner_mismatch', 'not_allowed'];
@@ -19,21 +21,21 @@ export type SaveState =
   | { status: 'saved'; uri: string; wishId: string };
 
 // What has been done so far, so a retry goes on from there and never makes a second wish.
-type Job = { photo: Photo; wishId?: string; filed?: boolean; prepared?: string; path?: string };
+type Job = { photo: Photo; wishId?: string };
 
 /**
  * Saves a photo as a new wish at once, before it has a real name. The wish comes first and the
- * photo after it (docs/data-safety.md § 4).
+ * photo after it (docs/data-safety.md § 4). Nothing waits for the upload.
  */
 export function useSaveNewWish(categoryId?: string) {
   const { t } = useTranslation();
   // The session Add was opened in, and so whose wish and photo this is.
   const [stillSignedIn] = useState(watchSession);
-  const { mutateAsync: upload } = useUploadPhoto();
-  const { mutateAsync: removeFile } = useDeletePhoto();
   const { mutateAsync: create } = useCreateWish();
-  const { mutateAsync: update } = useUpdateWish();
   const { mutateAsync: addToCategory } = useAddListItem();
+  const photos = usePhotoUploads();
+  const tell = useNotice();
+  const isInFront = useIsInFront();
   const [state, setState] = useState<SaveState>({ status: 'idle' });
   const job = useRef<Job>(null);
   const running = useRef(false);
@@ -50,31 +52,29 @@ export function useSaveNewWish(categoryId?: string) {
     running.current = true;
     setState({ status: 'saving', uri: current.photo.uri });
     try {
-      current.wishId ??= (
-        await step(() => create({ title: t('wish.untitled'), audience: NEW_WISH_AUDIENCE }))
-      ).id;
+      if (!current.wishId) {
+        current.wishId = (
+          await step(() => create({ title: t('wish.untitled'), audience: NEW_WISH_AUDIENCE }))
+        ).id;
+        photos.start(current.wishId, current.photo, isInFront);
+      }
       const wishId = current.wishId;
-      if (categoryId && !current.filed) {
+      if (categoryId) {
         await step(() => addToCategory({ list_id: categoryId, wish_id: wishId })).catch((error) => {
           if (!(error instanceof ApiError && CATEGORY_GONE.includes(error.code))) throw error;
         });
-        current.filed = true;
       }
-      current.prepared ??= await step(() => preparePhoto(current.photo));
-      const prepared = current.prepared;
-      current.path ??= await step(() => upload(prepared));
-      const path = current.path;
-      await step(() => update({ wishId, changes: { image_path: path } })).catch(async (error) => {
-        // Refused: the wish was deleted while its photo was on the way, so nothing would ever
-        // point at the file. Any other failure keeps it for the retry.
-        if (error instanceof ApiError && error.code === 'not_allowed') {
-          await step(() => removeFile(path)).catch(() => {});
-        }
-        throw error;
-      });
       setState({ status: 'saved', uri: current.photo.uri, wishId });
     } catch (error) {
       setState({ status: 'failed', uri: current.photo.uri, error });
+      // Left before the answer: the screen that would say it is gone.
+      if (!isInFront() && stillSignedIn()) {
+        tell(
+          current.wishId
+            ? t('category.notFiled', { title: t('wish.untitled') })
+            : t('photo.wishNotSaved'),
+        );
+      }
     } finally {
       running.current = false;
     }
