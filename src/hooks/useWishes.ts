@@ -75,6 +75,9 @@ export function useUpdateWish({ ofPhoto = false, wishId: scopeOf }: UpdateOf) {
     // Lets useMyAudiences see that a write is on its way.
     mutationKey: ofPhoto ? queryKeys.photoWrite(userId) : queryKeys.wishes(userId, userId),
     scope: scopeOf === undefined ? undefined : wishWriteScope(userId, scopeOf),
+    // Held for later without network, it would keep its turn, and a "Done" behind it would be
+    // sent long after it was pressed, without a word.
+    networkMode: 'always',
     mutationFn: async ({ wishId, changes, was, again }: Update) => {
       const stillSignedIn = watchSession();
       try {

@@ -4,7 +4,7 @@ import { Share } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 
 import { useNotice } from '@/contexts/NoticeContext';
-import { useCurrentListLink, useRegenerateListLink } from '@/hooks/useListLink';
+import { NothingSentError, useCurrentListLink, useRegenerateListLink } from '@/hooks/useListLink';
 import { useIsInFront } from '@/hooks/useIsInFront';
 import { ApiError, errorKey, SharingChangedError } from '@/lib/api/errors';
 import { watchSession } from '@/lib/api/session';
@@ -93,14 +93,16 @@ export function useLinkActions(listId: string, name: string) {
     callOff();
     // Not mutate(): its callbacks are dropped with the sheet.
     renew.mutateAsync({ listId, seen }).catch((error) => {
-      // Refused, so there is no new one. Otherwise it may have been made: only the answer is
-      // known to be missing.
+      // Refused, or not asked for, so there is no new one. Otherwise it may have been made:
+      // only the answer is known to be missing.
       const refused =
         error instanceof SharingChangedError ||
         (error instanceof ApiError && error.code === 'list_not_shared_by_link');
       const text = refused
         ? t('listLink.changed', { name })
-        : `${t('listLink.newNotConfirmed', { name })} ${t(errorKey(error))}`;
+        : error instanceof NothingSentError
+          ? `${t('listLink.newNotMade', { name })} ${t(errorKey(error.reason))}`
+          : `${t('listLink.newNotConfirmed', { name })} ${t(errorKey(error))}`;
       if (isInFront()) setRenewProblem(text);
       else tell(text);
     });

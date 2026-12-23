@@ -68,6 +68,13 @@ export function useCurrentListLink() {
   });
 }
 
+/** "New link" failed before anything was asked for, so there is certainly no new one. */
+export class NothingSentError extends Error {
+  constructor(readonly reason: unknown) {
+    super('nothing sent');
+  }
+}
+
 /** "New link": the one the sheet showed stops working, and no other one. */
 export function useRegenerateListLink() {
   const { userId } = useAuth();
@@ -75,10 +82,15 @@ export function useRegenerateListLink() {
   return useMutation({
     // Lets useMyAudiences see that a write is on its way.
     mutationKey: queryKeys.lists(userId, userId),
+    // Without network it fails at once and says so, and no link is replaced later on its own.
+    networkMode: 'always',
     mutationFn: async ({ listId, seen }: { listId: string; seen: string }) => {
       const stillSignedIn = watchSession();
       // A link made on another phone meanwhile may have been sent to people already.
-      if ((await fetchListLink(listId))?.code !== seen) throw new SharingChangedError();
+      const now = await fetchListLink(listId).catch((error) => {
+        throw new NothingSentError(error);
+      });
+      if (now?.code !== seen) throw new SharingChangedError();
       if (!stillSignedIn()) throw new ApiError('not_signed_in');
       await regenerateListLink(listId);
     },

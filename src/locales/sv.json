@@ -247,7 +247,8 @@
     "notCopied": "Länken till ”{{name}}” kopierades inte.",
     "notSent": "Länken till ”{{name}}” delades inte.",
     "send": "Dela länken till ”{{name}}”",
-    "moved": "Den har ändrats sedan du tryckte. Kontrollera den och försök igen."
+    "moved": "Den har ändrats sedan du tryckte. Kontrollera den och försök igen.",
+    "newNotMade": "Ingen ny länk skapades för ”{{name}}”."
   },
   "add": {
     "takePhoto": "Ta en bild",

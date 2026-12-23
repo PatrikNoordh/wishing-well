@@ -354,6 +354,35 @@ describe('the link', () => {
     expect(screen.queryByText(/was not copied/)).toBeNull();
   });
 
+  // Both reads left while the link was still on, and are answered before it is ended.
+  it('is not shown as it was before it was ended and made again, nor who had opened it', async () => {
+    await as(dan, () => openListLink(SEED_CODES.birthdayLink));
+    const link = holdNextRead(links, 'fetchListLink');
+    const names = holdNextRead(openers, 'fetchListOpeners');
+    await openShare();
+    link.answer();
+    names.answer();
+
+    await fireEvent.press(radio(/^Only me,/));
+    await press('button', 'Done');
+    await press('button', 'Stop the link');
+    await settle();
+    await press('button', 'Share');
+    await settle();
+    await fireEvent.press(radio(LINK));
+    await press('button', 'Done');
+    await settle();
+    await act(async () => {
+      link.arrive();
+      names.arrive();
+    });
+    await settle();
+
+    expect(screen.queryByText(url(SEED_CODES.birthdayLink))).toBeNull();
+    expect(screen.queryByText('Dan')).toBeNull();
+    expect(screen.getByText(url(code('Birthday')!))).toBeOnTheScreen();
+  });
+
   it('is read again on the screen after the read at the press fails', async () => {
     await openShare();
     await act(() => regenerateListLink(listId('Birthday')));

@@ -247,7 +247,8 @@
     "notCopied": "The link to “{{name}}” was not copied.",
     "notSent": "The link to “{{name}}” was not shared.",
     "send": "Share the link to “{{name}}”",
-    "moved": "It has changed since you pressed. Check it and try again."
+    "moved": "It has changed since you pressed. Check it and try again.",
+    "newNotMade": "A new link for “{{name}}” was not made."
   },
   "add": {
     "takePhoto": "Take a photo",

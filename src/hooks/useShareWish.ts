@@ -60,6 +60,8 @@ export function useShareWish(wishId: string) {
     // Lets useMyAudiences see that a write is on its way.
     mutationKey: queryKeys.wishes(userId, userId),
     scope: wishWriteScope(userId, wishId),
+    // Without network it fails at once and says so, and is not sent later on its own.
+    networkMode: 'always',
     mutationFn: async ({ wishId, choice, ticks, shown, seen }: Choice) => {
       // Nothing more is written once the session that asked is over, as whoever is in now.
       const stillSignedIn = watchSession();

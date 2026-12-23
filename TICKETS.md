@@ -241,6 +241,8 @@ Tracked in #37.
 
 Tracked in #50.
 
+From WISH-34: give writes a time limit. A "Done" on a wish's sharing and an edit of the same wish take turns, so a first one that is never answered holds the second, which is not sent and is lost if the app is closed (`wishWriteScope`, `docs/data-safety.md` Two phones).
+
 ### WISH-14 · feat · Photos
 
 **Context**
@@ -452,6 +454,7 @@ Format: `- [ ] <What is wrong or could be better> — <file or screen> (found in
 - [ ] Changing the system font size while the app is open restarts the screen and loses typed text, because Android recreates the activity — `configChanges`, needs a config plugin and a new build (found in the emulator test)
 - [ ] No test fails when a save answered after a log out is written back into the cleared cache: the guard is the `?.` in `showWritten` — `src/hooks/useWishes.ts` (found in the pre-push review of the emulator fixes)
 - [ ] A screen already open re-reads on reconnect or when it is opened again, but not when the app comes back to the front, so a list whose link was replaced stays on screen until then: TanStack Query's `focusManager` is not wired to `AppState` — `src/components/AppProviders.tsx` (found in WISH-34)
+- [ ] Writes outside the two sharing sheets and a wish's fields (categories, adding and deleting, contacts, blocks, invites, photos) have TanStack Query's default network mode: if its `onlineManager` is ever told about the network, they are held without a word and sent when it is back. Today nothing tells it, so they are sent at once and fail — `src/hooks/`, decide with the network wiring (found in WISH-34)
 
 ## Found while reviewing PRs
 
