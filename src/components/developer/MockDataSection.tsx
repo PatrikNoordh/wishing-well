@@ -12,7 +12,7 @@ import { ListRow } from '@/components/ui/ListRow';
 import { useAuth } from '@/contexts/AuthContext';
 import { useWishes } from '@/hooks/useWishes';
 import { errorKey } from '@/lib/api/errors';
-import { PEOPLE, SEED_CODES } from '@/lib/api/mock/seed';
+import { addManyWishes, PEOPLE, SEED_CODES } from '@/lib/api/mock/seed';
 import {
   mock,
   setMockNetwork,
@@ -20,6 +20,7 @@ import {
   type MockNetwork,
   type MockSignInCode,
 } from '@/lib/api/mock/server';
+import { MANY_WISHES } from '@/lib/constants';
 import { spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
 import { useAppTheme } from '@/theme/useAppTheme';
@@ -118,6 +119,16 @@ export function MockDataSection() {
           />
         ))}
       </View>
+
+      <Button
+        label={t('developer.manyWishes', { number: MANY_WISHES })}
+        variant="secondary"
+        size="small"
+        onPress={() => {
+          addManyWishes(mock.db, userId, MANY_WISHES);
+          void queryClient.resetQueries();
+        }}
+      />
 
       {label(t('developer.wishesOf'))}
       <View style={styles.wrap}>

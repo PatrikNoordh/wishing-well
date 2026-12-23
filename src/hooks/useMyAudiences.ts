@@ -7,7 +7,7 @@ import { useLists } from '@/hooks/useLists';
 import { fetchListShares } from '@/lib/api/listShares';
 import type { List, Wish } from '@/lib/api/types';
 import { fetchWishAudience } from '@/lib/api/wishAudience';
-import { listsAudience, wishAudienceOf, type Audience } from '@/lib/audience';
+import { listAudience, wishAudienceOf } from '@/lib/audience';
 import { queryKeys } from '@/lib/queryKeys';
 
 type Read = Pick<QueryObserverResult, 'status' | 'fetchStatus' | 'error'>;
@@ -26,6 +26,8 @@ export function useMyAudiences(wishes: readonly Wish[], source: Read) {
   const contacts = useContacts();
   const filing = useIsMutating({ mutationKey: queryKeys.listItems(userId, userId) });
   const changing = useIsMutating({ mutationKey: queryKeys.wishes(userId, userId) });
+  const listing = useIsMutating({ mutationKey: queryKeys.lists(userId, userId) });
+  const writing = filing + changing + listing > 0;
   // Only the lists and wishes with chosen people have rows to read.
   const shares = useQueries({
     queries: (lists.data ?? [])
@@ -46,8 +48,8 @@ export function useMyAudiences(wishes: readonly Wish[], source: Read) {
 
   const all = [lists, items, contacts, ...shares, ...audiences];
   const reads = [source, ...all];
-  const notKnown: Audience | null =
-    filing + changing > 0 || reads.some((read) => read.fetchStatus === 'fetching')
+  const notKnown: { kind: 'checking' | 'unknown' } | null =
+    writing || reads.some((read) => read.fetchStatus === 'fetching')
       ? { kind: 'checking' }
       : reads.some((read) => read.status !== 'success' || read.fetchStatus !== 'idle')
         ? { kind: 'unknown' }
@@ -66,9 +68,17 @@ export function useMyAudiences(wishes: readonly Wish[], source: Read) {
   return {
     lists,
     items,
+    writing,
     error: all.find((query) => query.isError)?.error ?? null,
     refetch: () => Promise.all(all.map((query) => query.refetch())),
     wishOf: (wish: Wish) => notKnown ?? wishAudienceOf(wish, sharing),
-    listOf: (list: List) => notKnown ?? listsAudience([list], sharing.shares, sharing.contacts),
+    /** Who would see the wish if it were in these categories and no others. */
+    wishIn: (wish: Wish, listIds: readonly string[]) =>
+      notKnown ??
+      wishAudienceOf(wish, {
+        ...sharing,
+        items: listIds.map((list_id) => ({ list_id, wish_id: wish.id, created_at: '' })),
+      }),
+    listOf: (list: List) => notKnown ?? listAudience(list, sharing.shares, sharing.contacts),
   };
 }

@@ -42,7 +42,10 @@ export function EditWishScreen({ wishId }: { wishId?: string }) {
 
   return (
     <Screen title={t('wish.editTitle')} onBack={goBack}>
-      <OwnWish wishId={wishId}>{(wish) => <Fields wish={wish} onSaved={goBack} />}</OwnWish>
+      {/* What is typed belongs to one wish: another gets a form of its own. */}
+      <OwnWish wishId={wishId}>
+        {(wish) => <Fields key={wish.id} wish={wish} onSaved={goBack} />}
+      </OwnWish>
     </Screen>
   );
 }

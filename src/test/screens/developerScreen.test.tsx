@@ -46,6 +46,15 @@ describe('developer screen', () => {
     expect(screen.queryByText('Developer screen')).toBeNull();
   });
 
+  it('adds 300 wishes to the signed-in person, to try a long list', async () => {
+    await render();
+    const before = mock.db.wishes.length;
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Add 300 wishes' }));
+
+    expect(mock.db.wishes).toHaveLength(before + 300);
+  });
+
   it('shows every block in a development build', async () => {
     await render();
 

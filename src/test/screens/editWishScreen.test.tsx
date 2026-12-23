@@ -1,5 +1,8 @@
+import { act } from '@testing-library/react-native';
+import { router } from 'expo-router';
 import { fireEvent, screen, waitFor } from 'expo-router/testing-library';
 
+import { PEOPLE, SEED_CODES } from '@/lib/api/mock/seed';
 import { mock } from '@/lib/api/mock/server';
 import { i18n } from '@/lib/i18n';
 
@@ -144,6 +147,42 @@ describe('editing a wish of mine', () => {
 
     expect(await screen.findByRole('header', { name: 'Armchair' })).toBeOnTheScreen();
     expect(stored(id)?.title).toBe('Armchair');
+  });
+
+  it.each([
+    ['my own list link', { pathname: '/l/[code]', params: { code: SEED_CODES.birthdayLink } }],
+    ['my own page', { pathname: '/person/[id]', params: { id: PEOPLE.owner.id } }],
+  ] as const)('can go back to the form after "Cancel" when %s opens over it', async (_n, href) => {
+    // With the app open, the tabs lie below: only then does the link take the form away.
+    const id = seededId('Sofa');
+    await openApp('/');
+    await act(() => router.push({ pathname: '/wish/[id]', params: { id } }));
+    await screen.findByRole('header', { name: 'Sofa' });
+    await press('button', 'Edit');
+    await type('Title', 'Armchair');
+
+    await act(() => router.push(href));
+    // The form asks from under the screen that opened, which hides it from the queries.
+    const cancel = await screen.findByRole('button', { ...HIDDEN, name: 'Cancel' });
+    await fireEvent.press(cancel);
+    await press('button', 'Back');
+
+    expect(screen).toHavePathname(`/edit/${id}`);
+    expect(screen.getByLabelText('Title').props.value).toBe('Armchair');
+  });
+
+  it('never carries what was typed for one wish over to another', async () => {
+    const other = seededId('Cookbook');
+    await openApp(`/wish/${other}`);
+    await screen.findByRole('header', { name: 'Cookbook' });
+    await act(() => router.replace({ pathname: '/wish/[id]', params: { id: seededId('Sofa') } }));
+    await screen.findByRole('header', { name: 'Sofa' });
+    await press('button', 'Edit');
+    await type('Title', 'Armchair');
+
+    await act(() => router.setParams({ id: other }));
+
+    await waitFor(() => expect(screen.getByLabelText('Title').props.value).toBe('Cookbook'));
   });
 
   it('does not ask while the changes are on their way', async () => {

@@ -1,11 +1,17 @@
 import { useRouter } from 'expo-router';
 import Camera from 'lucide-react-native/icons/camera';
+import Ellipsis from 'lucide-react-native/icons/ellipsis-vertical';
+import ListChecks from 'lucide-react-native/icons/list-checks';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { CategorySheets, type OpenCategorySheet } from '@/components/categories/CategorySheets';
 import { Empty, ErrorState, Loading } from '@/components/States';
 import { Avatar } from '@/components/ui/Avatar';
+import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
+import { IconButton } from '@/components/ui/IconButton';
 import { ListHeader } from '@/components/ui/ListHeader';
 import { ReadNotice } from '@/components/ui/ReadNotice';
 import { Screen } from '@/components/ui/Screen';
@@ -32,6 +38,7 @@ export function WishesScreen({ categoryId }: { categoryId?: string }) {
   const wishes = useWishes(userId);
   const audiences = useMyAudiences(wishes.data ?? [], wishes);
   const { lists, items } = audiences;
+  const [open, setOpen] = useState<OpenCategorySheet>();
 
   // A category that is gone leaves "All" in its place.
   const selected =
@@ -46,12 +53,13 @@ export function WishesScreen({ categoryId }: { categoryId?: string }) {
       : undefined;
   const error = wishes.error ?? audiences.error;
   const sharing = selected && audiences.listOf(selected);
+  const category = selected && !selected.is_main ? selected : undefined;
 
   const retry = () => void Promise.all([wishes.refetch(), audiences.refetch()]);
   const addWish = () =>
     router.navigate({
       pathname: '/add',
-      params: selected && !selected.is_main ? { category: selected.id } : undefined,
+      params: category && { category: category.id },
     });
 
   const header = (
@@ -60,16 +68,25 @@ export function WishesScreen({ categoryId }: { categoryId?: string }) {
         title={selected?.title ?? t('wishes.main')}
         sharing={sharing && audienceText.sharing(sharing)}
         trailing={
-          profile.data && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('tabs.me')}
-              onPress={() => router.navigate('/me')}
-              style={styles.avatar}
-            >
-              <Avatar name={profile.data.display_name} id={userId} />
-            </Pressable>
-          )
+          <>
+            {category && (
+              <IconButton
+                icon={Ellipsis}
+                label={t('category.menu', { name: category.title })}
+                onPress={() => setOpen({ kind: 'menu', category })}
+              />
+            )}
+            {profile.data && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('tabs.me')}
+                onPress={() => router.navigate('/me')}
+                style={styles.avatar}
+              >
+                <Avatar name={profile.data.display_name} id={userId} />
+              </Pressable>
+            )}
+          </>
         }
       />
       {lists.data && selected && (
@@ -78,6 +95,17 @@ export function WishesScreen({ categoryId }: { categoryId?: string }) {
           categories={lists.data.filter((list) => !list.is_main)}
           selectedId={selected.is_main ? undefined : selected.id}
           onSelect={(category) => router.setParams({ category })}
+          onMenu={(pressed) => setOpen({ kind: 'menu', category: pressed })}
+          onNew={() => setOpen({ kind: 'new' })}
+        />
+      )}
+      {category && (
+        <Button
+          label={t('category.choose')}
+          icon={ListChecks}
+          variant="secondary"
+          size="small"
+          onPress={() => setOpen({ kind: 'choose', category })}
         />
       )}
       {loaded && error && <ReadNotice error={error} onRetry={retry} />}
@@ -106,6 +134,11 @@ export function WishesScreen({ categoryId }: { categoryId?: string }) {
         renderWish={(wish) => <MyWishCard wish={wish} audience={audiences.wishOf(wish)} />}
         header={header}
         empty={nothing()}
+      />
+      <CategorySheets
+        open={open}
+        onOpen={setOpen}
+        onCreated={(made) => router.setParams({ category: made.id })}
       />
     </Screen>
   );

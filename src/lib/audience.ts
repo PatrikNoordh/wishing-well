@@ -2,7 +2,8 @@
 // describes: what others can read is decided by RLS. Reservations play no part in it.
 import type { List, ListItem, ListShare, ListShareMode, Wish, WishAudience } from '@/lib/api/types';
 
-export type Audience =
+// Who one list is shared with.
+export type ListAudience =
   | { kind: 'onlyMe' }
   | { kind: 'contacts' }
   | { kind: 'people'; names: string[] }
@@ -11,30 +12,61 @@ export type Audience =
   | { kind: 'checking' }
   | { kind: 'unknown' };
 
+// Who sees a wish. A link reaches those who opened it, and contacts see a wish without it, so
+// the two are named together: one never stands in for the other.
+export type Audience =
+  ListAudience | { kind: 'contactsAndLink' } | { kind: 'peopleAndLink'; names: string[] };
+
 export type Person = { id: string; name: string };
 
 // Contacts are given by name, so the names come out in that order.
-function chosen(ids: readonly string[], contacts: readonly Person[]): Audience {
+function chosen(ids: readonly string[], contacts: readonly Person[]) {
   const names = contacts.filter(({ id }) => ids.includes(id)).map(({ name }) => name);
-  return names.length > 0 ? { kind: 'people', names } : { kind: 'onlyMe' };
+  return names.length > 0 ? ({ kind: 'people', names } as const) : ({ kind: 'onlyMe' } as const);
 }
 
 // "public" has no screen in v1. It reaches at least as far as a link.
 const reachesAnyone = (share: ListShareMode) => share === 'link' || share === 'public';
 
-/** Who several of the owner's lists reach together: the widest of them wins. */
-export function listsAudience(
+// The contacts several lists reach: all of them, or those chosen for any of the lists.
+function invited(
   lists: readonly List[],
   shares: readonly ListShare[],
   contacts: readonly Person[],
-): Audience {
-  if (lists.some((list) => reachesAnyone(list.share))) return { kind: 'link' };
-  if (lists.some((list) => list.share === 'contacts')) return { kind: 'contacts' };
+) {
+  if (lists.some((list) => list.share === 'contacts')) return { kind: 'contacts' } as const;
   const listIds = lists.filter((list) => list.share === 'people').map((list) => list.id);
   return chosen(
     shares.filter((share) => listIds.includes(share.list_id)).map((share) => share.person_id),
     contacts,
   );
+}
+
+/** Who one of the owner's lists is shared with. */
+export function listAudience(
+  list: List,
+  shares: readonly ListShare[],
+  contacts: readonly Person[],
+): ListAudience {
+  return reachesAnyone(list.share) ? { kind: 'link' } : invited([list], shares, contacts);
+}
+
+/** Who several of the owner's lists reach together. */
+export function listsAudience(
+  lists: readonly List[],
+  shares: readonly ListShare[],
+  contacts: readonly Person[],
+): Audience {
+  const audience = invited(lists, shares, contacts);
+  if (!lists.some((list) => reachesAnyone(list.share))) return audience;
+  switch (audience.kind) {
+    case 'contacts':
+      return { kind: 'contactsAndLink' };
+    case 'people':
+      return { kind: 'peopleAndLink', names: audience.names };
+    case 'onlyMe':
+      return { kind: 'link' };
+  }
 }
 
 type Sharing = {
