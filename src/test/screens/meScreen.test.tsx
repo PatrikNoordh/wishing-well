@@ -11,7 +11,7 @@ import { i18n } from '@/lib/i18n';
 import sv from '@/locales/sv.json';
 import { resetSettings } from '@/lib/settings';
 
-import { freshApp, openApp, press } from './setupScreens';
+import { freshApp, openApp, press } from '../helpers/setupScreens';
 
 // Jest has no app.json of its own.
 jest.mock('expo-constants', () => {

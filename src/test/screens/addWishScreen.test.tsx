@@ -9,7 +9,7 @@ import * as photos from '@/lib/api/photos';
 import { i18n } from '@/lib/i18n';
 import { preparePhoto } from '@/lib/preparePhoto';
 
-import { freshApp, listId, openApp, press, pressSave } from './setupScreens';
+import { freshApp, listId, openApp, press, pressSave } from '../helpers/setupScreens';
 
 jest.mock('expo-font', () => ({ useFonts: () => [true, null] }));
 jest.mock('expo-image-picker', () => ({

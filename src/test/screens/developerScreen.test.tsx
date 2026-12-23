@@ -3,8 +3,17 @@ import { Appearance, Text } from 'react-native';
 
 import DeveloperRoute from '@/app/developer';
 import { AppProviders } from '@/components/AppProviders';
+import { PEOPLE } from '@/lib/api/mock/seed';
 import { mock, resetMock } from '@/lib/api/mock/server';
 import { i18n } from '@/lib/i18n';
+
+import { openAs } from '../helpers/screenQueries';
+import { freshApp } from '../helpers/setupScreens';
+
+jest.mock('expo-font', () => ({ useFonts: () => [true, null] }));
+jest.mock('expo-image-picker', () => ({ getPendingResultAsync: jest.fn(async () => null) }));
+
+const { stranger } = PEOPLE;
 
 const routes = {
   index: function Start() {
@@ -19,8 +28,9 @@ function setDevelopmentBuild(value: boolean) {
   Object.assign(globalThis, { __DEV__: value });
 }
 
+beforeAll(() => i18n.changeLanguage('en'));
+
 describe('developer screen', () => {
-  beforeAll(() => i18n.changeLanguage('en'));
   beforeEach(() => {
     resetMock();
     mock.delayMs = 0;
@@ -107,5 +117,21 @@ describe('developer screen', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: 'Works' }));
     await waitFor(() => expect(screen.getByText('Sofa')).toBeOnTheScreen());
+  });
+});
+
+describe('the developer screen', () => {
+  beforeEach(freshApp);
+  afterEach(() => jest.restoreAllMocks());
+
+  it.each([
+    ["Open Anna's invite", 'Anna wants to add you as a contact.'],
+    ["Open the link to Anna's Birthday", 'Coffee grinder'],
+  ])('has "%s", as no real link exists yet', async (name, shown) => {
+    await openAs(stranger, '/developer');
+
+    await fireEvent.press(await screen.findByRole('button', { name }));
+
+    expect(await screen.findByText(shown)).toBeOnTheScreen();
   });
 });

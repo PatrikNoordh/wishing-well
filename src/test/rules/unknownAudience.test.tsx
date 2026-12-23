@@ -10,7 +10,7 @@ import { mock } from '@/lib/api/mock/server';
 import * as wishes from '@/lib/api/wishes';
 import { i18n } from '@/lib/i18n';
 
-import { freshApp, listId, openApp, press, seededId } from './setupScreens';
+import { freshApp, listId, openApp, press, seededId } from '../helpers/setupScreens';
 
 jest.mock('expo-font', () => ({ useFonts: () => [true, null] }));
 jest.mock('expo-image-picker', () => ({

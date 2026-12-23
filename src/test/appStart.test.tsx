@@ -5,7 +5,7 @@ import { renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { resetMock } from '@/lib/api/mock/server';
 import { i18n } from '@/lib/i18n';
 
-import { appRoutes } from './appRoutes';
+import { appRoutes } from './helpers/appRoutes';
 
 jest.mock('expo-localization', () => ({ getLocales: jest.fn(() => []), useLocales: jest.fn() }));
 jest.mock('expo-font', () => ({ useFonts: jest.fn() }));

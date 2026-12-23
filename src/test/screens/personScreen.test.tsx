@@ -1,0 +1,265 @@
+// Someone's wishes as the person looking may see them, and reserving from there.
+import { act, waitFor } from '@testing-library/react-native';
+import { router } from 'expo-router';
+import { renderRouter, screen } from 'expo-router/testing-library';
+
+import RootLayout from '@/app/_layout';
+import { PersonScreen } from '@/components/people/PersonScreen';
+import { ApiError } from '@/lib/api/errors';
+import { canViewList, canViewWish } from '@/lib/api/mock/rules';
+import { PEOPLE } from '@/lib/api/mock/seed';
+import { mock } from '@/lib/api/mock/server';
+import * as reservations from '@/lib/api/reservations';
+import * as wishesApi from '@/lib/api/wishes';
+import { i18n } from '@/lib/i18n';
+
+import { button, openAs, reserveButton, words } from '../helpers/screenQueries';
+import { freshApp, press, seededId } from '../helpers/setupScreens';
+import { holdNextRead } from '../helpers/slowReads';
+
+jest.mock('expo-font', () => ({ useFonts: () => [true, null] }));
+jest.mock('expo-image-picker', () => ({ getPendingResultAsync: jest.fn(async () => null) }));
+
+const { owner, contact, otherContact, stranger } = PEOPLE;
+
+const reservedBy = (title: string) =>
+  mock.db.reservations.find((row) => row.wish_id === seededId(title))?.reserved_by;
+
+beforeAll(() => i18n.changeLanguage('en'));
+beforeEach(freshApp);
+afterEach(() => jest.restoreAllMocks());
+
+describe("a person's wishes", () => {
+  it('shows what is shared with me, the categories and who has reserved', async () => {
+    await openAs(contact, `/person/${owner.id}`);
+
+    expect(await screen.findByText("You're buying it")).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Anna' })).toBeOnTheScreen();
+    expect(screen.getByText(/^Birthday/)).toBeOnTheScreen();
+    expect(button('All I can see')).toBeSelected();
+    expect(reserveButton('Reading lamp')).toBeEnabled();
+    expect(reserveButton('Headphones')).toBeEnabled();
+    expect(words()).not.toMatch(/Home decor|Present for Bo|Sofa|Journal|Ceramic|Who can see/);
+
+    await press('button', 'Christmas');
+    expect(screen.queryByText('Headphones')).toBeNull();
+    expect(screen.getByText('Cookbook')).toBeOnTheScreen();
+  });
+
+  it('has one chip for everything, also for someone who shares "All"', async () => {
+    await openAs(owner, `/person/${contact.id}`);
+    await screen.findByText('Running shoes');
+
+    expect(screen.getAllByRole('button', { name: 'All I can see' })).toHaveLength(1);
+  });
+
+  it('shows another contact "Reserved" without a way to take it', async () => {
+    await openAs(otherContact, `/person/${owner.id}`);
+
+    expect(await screen.findByText('Reserved')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /Cookbook/ })).toBeNull();
+    expect(reserveButton('Ceramic vase')).toBeEnabled();
+  });
+
+  const EVERYONE = [owner, contact, otherContact, stranger];
+  const PAIRS = EVERYONE.flatMap((me) =>
+    EVERYONE.filter((them) => them !== me).map((them) => [me.name, them.name, me, them] as const),
+  );
+
+  it.each(PAIRS)('shows %s only what %s shares with them', async (_me, _them, me, them) => {
+    await openAs(me, `/person/${them.id}`);
+    const theirs = mock.db.wishes.filter((wish) => wish.owner_id === them.id);
+    const seen = theirs.filter((wish) => canViewWish(mock.db, me.id, wish.id));
+    for (const wish of seen) expect(await screen.findByText(wish.title)).toBeOnTheScreen();
+    await waitFor(() => expect(screen.queryByRole('progressbar')).toBeNull());
+
+    const text = words();
+    for (const wish of mock.db.wishes.filter((wish) => !seen.includes(wish))) {
+      expect(text).not.toContain(wish.title);
+    }
+    // Whole lines: "Birthday" is a list, and "Birthday in 12 days" is not.
+    const lines = text.split('\n');
+    for (const list of mock.db.lists) {
+      if (list.title && !canViewList(mock.db, me.id, list.id)) {
+        expect(lines).not.toContain(list.title);
+      }
+    }
+  });
+
+  it('is not my own page: that has no sign of a reservation', async () => {
+    const read = jest.spyOn(reservations, 'fetchReservations');
+    await openAs(owner, `/person/${owner.id}`);
+
+    expect(await screen.findByRole('button', { name: /^Cookbook/ })).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'All' })).toBeOnTheScreen();
+    expect(words()).not.toMatch(/buying|I'll buy|Undo/);
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it('says the same for someone I cannot see and someone who is not there', async () => {
+    mock.db.blocks.push({ blocker_id: owner.id, blocked_id: contact.id, created_at: '' });
+    await openAs(contact, `/person/${owner.id}`);
+    expect(await screen.findByText('This person cannot be shown.')).toBeOnTheScreen();
+    expect(words()).not.toContain('Anna');
+
+    await act(() => router.replace({ pathname: '/person/[id]', params: { id: 'nonsense' } }));
+    expect(await screen.findByText('This person cannot be shown.')).toBeOnTheScreen();
+  });
+
+  it('shows loading, then an error with "Try again"', async () => {
+    const read = holdNextRead(wishesApi, 'fetchWishes');
+    await openAs(contact, `/person/${owner.id}`);
+    expect(screen.getByRole('progressbar')).toBeOnTheScreen();
+
+    mock.network = 'failing';
+    await act(() => read.arrive());
+    expect(await screen.findByText('Something went wrong. Try again.')).toBeOnTheScreen();
+
+    mock.network = 'online';
+    await press('button', 'Try again');
+    expect(await screen.findByText('Cookbook')).toBeOnTheScreen();
+  });
+
+  it('reserves and undoes', async () => {
+    await openAs(contact, `/person/${owner.id}`);
+    await screen.findByText("You're buying it");
+
+    await press('button', "I'll buy it: Reading lamp");
+    await waitFor(() => expect(screen.getAllByText("You're buying it")).toHaveLength(2));
+    expect(reservedBy('Reading lamp')).toBe(contact.id);
+
+    await press('button', 'Undo: Reading lamp');
+    expect(
+      await screen.findByRole('button', { name: "I'll buy it: Reading lamp" }),
+    ).toBeOnTheScreen();
+    expect(reservedBy('Reading lamp')).toBeUndefined();
+  });
+
+  it('keeps the buttons off until a slow new read has arrived', async () => {
+    const read = holdNextRead(reservations, 'fetchReservations');
+    const write = jest.spyOn(reservations, 'reserveWish');
+    await openAs(contact, `/person/${owner.id}`);
+    await waitFor(() => expect(read.started()).toBe(true));
+    // The cards are there, and nothing is offered before it is known what is taken.
+    expect(await screen.findByText('Cookbook')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /I'll buy it/ })).toBeNull();
+    expect(words()).not.toMatch(/buying/);
+    await act(() => read.arrive());
+    await screen.findByRole('button', { name: "I'll buy it: Reading lamp" });
+
+    read.holdAgain();
+    await press('button', "I'll buy it: Reading lamp");
+    await waitFor(() => expect(read.started()).toBe(true));
+    await waitFor(() => expect(reserveButton('Reading lamp')).toBeDisabled());
+    expect(reserveButton('Headphones')).toBeDisabled();
+    expect(button('Undo: Cookbook')).toBeDisabled();
+    await press('button', "I'll buy it: Reading lamp");
+    expect(write).toHaveBeenCalledTimes(1);
+
+    await act(() => read.arrive());
+    expect(await screen.findByRole('button', { name: 'Undo: Reading lamp' })).toBeEnabled();
+    expect(screen.queryByText('Someone got there first')).toBeNull();
+  });
+
+  it('keeps the buttons off while the reservation itself is slow to be written', async () => {
+    const write = holdNextRead(reservations, 'reserveWish');
+    await openAs(contact, `/person/${owner.id}`);
+    await screen.findByRole('button', { name: "I'll buy it: Reading lamp" });
+
+    await press('button', "I'll buy it: Reading lamp");
+
+    await waitFor(() => expect(reserveButton('Reading lamp')).toBeDisabled());
+    expect(reserveButton('Headphones')).toBeDisabled();
+    expect(button('Undo: Cookbook')).toBeDisabled();
+    await press('button', "I'll buy it: Reading lamp");
+    expect(write.calls()).toBe(1);
+
+    await act(() => write.arrive());
+    expect(await screen.findByRole('button', { name: 'Undo: Reading lamp' })).toBeEnabled();
+  });
+
+  it('keeps the buttons off while what is taken is being read again for any reason', async () => {
+    const read = holdNextRead(reservations, 'fetchReservations');
+    await openAs(contact, `/person/${owner.id}`);
+    await waitFor(() => expect(read.started()).toBe(true));
+    await act(() => read.arrive());
+    await screen.findByRole('button', { name: "I'll buy it: Reading lamp" });
+
+    // Leaving and coming back reads again, with the last answer still on screen.
+    await act(() => router.replace('/people'));
+    read.holdAgain();
+    await act(() => router.push({ pathname: '/person/[id]', params: { id: owner.id } }));
+    await waitFor(() => expect(read.started()).toBe(true));
+
+    expect(reserveButton('Reading lamp')).toBeDisabled();
+    await act(() => read.arrive());
+    await waitFor(() => expect(reserveButton('Reading lamp')).toBeEnabled());
+  });
+
+  it('offers nothing on a wish of my own, even if this screen is shown for me', async () => {
+    // The routes never do this. It is the last guard if one of them forgets.
+    mock.userId = owner.id;
+    await renderRouter(
+      { _layout: RootLayout, index: () => <PersonScreen personId={owner.id} /> },
+      { initialUrl: '/' },
+    );
+
+    expect(await screen.findByText('Cookbook')).toBeOnTheScreen();
+    await waitFor(() => expect(screen.queryByRole('progressbar')).toBeNull());
+    expect(words()).not.toMatch(/buying|I'll buy|Undo|Reserved/);
+  });
+
+  it('keeps the buttons off when the new read fails, until "Try again" works', async () => {
+    const read = holdNextRead(reservations, 'fetchReservations');
+    await openAs(contact, `/person/${owner.id}`);
+    await waitFor(() => expect(read.started()).toBe(true));
+    await act(() => read.arrive());
+    await screen.findByRole('button', { name: "I'll buy it: Reading lamp" });
+
+    read.fail(new ApiError('network'));
+    await press('button', "I'll buy it: Reading lamp");
+    expect(
+      await screen.findByText('No network. Showing what was loaded before.'),
+    ).toBeOnTheScreen();
+    expect(reserveButton('Reading lamp')).toBeDisabled();
+
+    read.fail();
+    await press('button', 'Try again');
+    expect(await screen.findByRole('button', { name: 'Undo: Reading lamp' })).toBeEnabled();
+  });
+
+  it('says "Someone got there first", and shows it as reserved', async () => {
+    await openAs(contact, `/person/${owner.id}`);
+    await screen.findByText("You're buying it");
+    mock.db.reservations.push({
+      wish_id: seededId('Reading lamp'),
+      reserved_by: otherContact.id,
+      created_at: '',
+    });
+
+    await press('button', "I'll buy it: Reading lamp");
+
+    expect(await screen.findByText('Someone got there first')).toBeOnTheScreen();
+    expect(screen.getByText('Reserved')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /Reading lamp/ })).toBeNull();
+  });
+
+  it('takes away a wish that was taken back while the screen was open', async () => {
+    await openAs(contact, `/person/${owner.id}`);
+    await screen.findByText("You're buying it");
+    mock.db.wishes.find((w) => w.title === 'Headphones')!.audience = 'only_me';
+
+    await press('button', "I'll buy it: Headphones");
+
+    expect(await screen.findByText('You can no longer do that.')).toBeOnTheScreen();
+    await waitFor(() => expect(screen.queryByText('Headphones')).toBeNull());
+  });
+
+  it('says there is nothing, the same whether something is hidden or not', async () => {
+    mock.db.wishes.find((w) => w.title === 'Watering can')!.audience = 'only_me';
+    await openAs(owner, `/person/${otherContact.id}`);
+
+    expect(await screen.findByText('Nothing here yet.')).toBeOnTheScreen();
+    expect(words()).not.toContain('Watering');
+  });
+});

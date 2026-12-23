@@ -30,7 +30,7 @@ import * as profilesApi from '@/lib/api/profiles';
 import * as reservationsApi from '@/lib/api/reservations';
 import * as wishesApi from '@/lib/api/wishes';
 
-import { holdNextRead } from './slowReads';
+import { holdNextRead } from '../helpers/slowReads';
 
 const { owner, contact, stranger } = PEOPLE;
 

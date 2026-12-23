@@ -7,7 +7,7 @@ import { mock } from '@/lib/api/mock/server';
 import { takeAfterSignIn } from '@/lib/afterSignIn';
 import { i18n } from '@/lib/i18n';
 
-import { freshApp, openApp, seededId } from './setupScreens';
+import { freshApp, openApp, seededId } from '../helpers/setupScreens';
 
 jest.mock('expo-font', () => ({ useFonts: () => [true, null] }));
 jest.mock('expo-image-picker', () => ({ getPendingResultAsync: jest.fn(async () => null) }));
