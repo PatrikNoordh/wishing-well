@@ -1,29 +1,29 @@
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { Empty, ErrorState, Loading } from '@/components/States';
 import { Card } from '@/components/ui/Card';
 import { Notice } from '@/components/ui/Notice';
 import { Screen } from '@/components/ui/Screen';
 import { WishPhoto } from '@/components/ui/WishPhoto';
-import { useAuth } from '@/contexts/AuthContext';
 import { useFormatPrice } from '@/hooks/useFormatPrice';
 import { useGoBack } from '@/hooks/useGoBack';
 import { useMyAudiences } from '@/hooks/useMyAudiences';
 import { usePhotoUrl } from '@/hooks/usePhotos';
-import { useWish } from '@/hooks/useWishes';
+import type { useWish } from '@/hooks/useWishes';
 import { errorKey } from '@/lib/api/errors';
 import type { Wish } from '@/lib/api/types';
 import { spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
 import { useAppTheme } from '@/theme/useAppTheme';
 
+import { OwnWish } from './OwnWish';
 import { ShopLink } from './ShopLink';
 import { useAudienceText } from './useAudienceText';
+import { WishActions } from './WishActions';
 
-type DetailsProps = { wish: Wish; read: ReturnType<typeof useWish> };
+type DetailsProps = { wish: Wish; read: ReturnType<typeof useWish>; onDeleted: () => void };
 
-function Details({ wish, read }: DetailsProps) {
+function Details({ wish, read, onDeleted }: DetailsProps) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
   const price = useFormatPrice();
@@ -75,31 +75,21 @@ function Details({ wish, read }: DetailsProps) {
         />
       )}
       {url && <ShopLink url={url} />}
+      <WishActions wish={wish} onDeleted={onDeleted} />
     </>
   );
 }
 
-// One of the signed-in person's own wishes. Someone else's is as gone as a removed one.
 export function WishScreen({ wishId }: { wishId?: string }) {
-  const { t } = useTranslation();
   const goBack = useGoBack();
-  const { userId } = useAuth();
-  // No wish has an empty id, so a broken address finds nothing.
-  const wish = useWish(wishId ?? '');
-  const mine = wish.data?.owner_id === userId ? wish.data : undefined;
 
-  const body = () => {
-    if (mine) return <Details wish={mine} read={wish} />;
-    if (wish.data !== undefined) {
-      return <Empty title={t('wish.goneTitle')} text={t('wish.goneText')} />;
-    }
-    if (wish.error) {
-      return <ErrorState text={t(errorKey(wish.error))} onRetry={() => void wish.refetch()} />;
-    }
-    return <Loading shape="rows" />;
-  };
-
-  return <Screen onBack={goBack}>{body()}</Screen>;
+  return (
+    <Screen onBack={goBack}>
+      <OwnWish wishId={wishId}>
+        {(wish, read) => <Details wish={wish} read={read} onDeleted={goBack} />}
+      </OwnWish>
+    </Screen>
+  );
 }
 
 const styles = StyleSheet.create({

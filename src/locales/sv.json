@@ -99,7 +99,14 @@
     "goneText": "Den har tagits bort.",
     "openInShop": "Öppna i butiken",
     "openFailed": "Länken gick inte att öppna.",
-    "categories": "Kategorier: {{names}}"
+    "categories": "Kategorier: {{names}}",
+    "edit": "Ändra",
+    "editTitle": "Ändra önskan",
+    "delete": "Ta bort önskan",
+    "deleting": "Tar bort…",
+    "deleteTitle": "Ta bort ”{{title}}”?",
+    "deleteText": "Önskan och bilden tas bort från Allt och från dina kategorier. Det går inte att ångra.",
+    "deleteConfirm": "Ta bort"
   },
   "audience": {
     "onlyMe": "Bara jag",
@@ -127,10 +134,6 @@
     "openSettings": "Öppna inställningar",
     "saving": "Sparar din önskan…",
     "saved": "Sparad. Vad är det?",
-    "titleLabel": "Titel",
-    "titleRequired": "Skriv en titel.",
-    "noteLabel": "Anteckning",
-    "save": "Spara",
     "onlyYouNow": "Bara du ser den nu.",
     "whenSaved": {
       "onlyMe": "Den förblir privat när du sparar, eftersom listorna inte delas.",
@@ -140,6 +143,22 @@
       "checking": "Kollar vem som ser den när du sparar…",
       "unknown": "Vem som ser den när du sparar är okänt just nu."
     }
+  },
+  "wishForm": {
+    "titleLabel": "Titel",
+    "titleRequired": "Skriv en titel.",
+    "linkLabel": "Länk",
+    "linkInvalid": "Skriv en webbadress, till exempel example.com/lampa.",
+    "priceLabel": "Pris",
+    "priceInvalid": "Skriv priset med siffror, till exempel 1 299,50.",
+    "currencyLabel": "Valuta",
+    "currencyInvalid": "Skriv tre bokstäver, till exempel SEK.",
+    "shopLabel": "Butik",
+    "noteLabel": "Anteckning",
+    "save": "Spara",
+    "discardTitle": "Kasta dina ändringar?",
+    "discardText": "Det du har skrivit sparas inte. Önskan förblir som den var.",
+    "discard": "Kasta"
   },
   "errors": {
     "not_signed_in": "Du behöver logga in först.",

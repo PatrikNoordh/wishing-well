@@ -58,6 +58,9 @@ async function seenBy(person: { id: string }) {
   }
 }
 
+// What the form's other fields write when nothing is typed in them.
+const EMPTY = { note: null, url: null, price: null, currency: null, store_name: null };
+
 const NOTHING = { title: null, items: 0, photo: null };
 
 async function save(title = 'Kite') {
@@ -102,7 +105,7 @@ describe('a new wish', () => {
 
     await waitFor(() => expect(newWish().audience).toBe('lists'));
     expect(written.mock.calls).toEqual([
-      [newWish().id, { title: 'Kite', note: null, audience: 'lists' }],
+      [newWish().id, { title: 'Kite', ...EMPTY, audience: 'lists' }],
     ]);
     expect(await seenBy(person)).toEqual({ title: 'Kite', items, photo: 'file:///small.jpg' });
   });
@@ -254,7 +257,9 @@ describe('a new wish', () => {
 
     expect(written).not.toHaveBeenCalled();
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+    // The name is typed and not saved, so leaving asks first.
     await press('button', 'Back');
+    await press('button', 'Discard');
     expect(await screen.findByRole('button', { name: 'Add a wish' })).toBeOnTheScreen();
     expect(newWish().audience).toBe('only_me');
   });
@@ -310,7 +315,7 @@ describe('a new wish', () => {
     await save();
 
     await waitFor(() => expect(newWish().title).toBe('Kite'));
-    expect(written.mock.calls).toEqual([[newWish().id, { title: 'Kite', note: null }]]);
+    expect(written.mock.calls).toEqual([[newWish().id, { title: 'Kite', ...EMPTY }]]);
     expect(newWish().audience).toBe('people');
   });
 

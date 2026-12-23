@@ -1,36 +1,26 @@
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
-import { z } from 'zod';
 
 import { Empty, ErrorState, Loading } from '@/components/States';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Notice } from '@/components/ui/Notice';
-import { TextField } from '@/components/ui/TextField';
 import { WishPhoto } from '@/components/ui/WishPhoto';
 import { useMyAudiences } from '@/hooks/useMyAudiences';
-import { useUpdateWish, useWish } from '@/hooks/useWishes';
+import { useWish } from '@/hooks/useWishes';
 import { errorKey } from '@/lib/api/errors';
 import type { Wish } from '@/lib/api/types';
-import {
-  NAMED_WISH_AUDIENCE,
-  NEW_WISH_AUDIENCE,
-  WISH_NOTE_MAX_LENGTH,
-  WISH_TITLE_MAX_LENGTH,
-} from '@/lib/constants';
+import { NAMED_WISH_AUDIENCE, NEW_WISH_AUDIENCE } from '@/lib/constants';
+import { emptyWishForm } from '@/lib/wishForm';
 import { spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
 import { useAppTheme } from '@/theme/useAppTheme';
 
+import { DiscardGuard } from './DiscardGuard';
 import { useAudienceText } from './useAudienceText';
-
-// The lengths are checked where the wish is written (src/lib/api/wishes.ts), and the fields
-// stop the typing there.
-const form = z.object({
-  title: z.string().trim().min(1),
-  note: z.string().trim(),
-});
+import { useSaveWish } from './useSaveWish';
+import { useWishForm } from './useWishForm';
+import { WishFields } from './WishFields';
 
 type FormProps = {
   wishId: string;
@@ -46,11 +36,9 @@ function Fields({ wish, read, photoUri, onSaved }: FieldsProps) {
   const { colors } = useAppTheme();
   const audienceText = useAudienceText();
   const audiences = useMyAudiences([wish], read);
-  const update = useUpdateWish();
+  const { save, saving, settled, error } = useSaveWish(onSaved);
   // Empty, not the placeholder title, so the name can be typed right away.
-  const [title, setTitle] = useState('');
-  const [note, setNote] = useState('');
-  const [titleMissing, setTitleMissing] = useState(false);
+  const form = useWishForm(emptyWishForm);
   const audience = audiences.wishOf(wish);
   // Until the first save the wish is only the owner's, and saving decides who else gets it.
   const unsaved = wish.audience === NEW_WISH_AUDIENCE;
@@ -61,24 +49,17 @@ function Fields({ wish, read, photoUri, onSaved }: FieldsProps) {
   const retry = () => void Promise.all([read.refetch(), audiences.refetch()]);
 
   const submit = () => {
-    if (update.isPending || held) return;
-    const fields = form.safeParse({ title, note });
-    if (!fields.success) {
-      setTitleMissing(true);
-      return;
-    }
-    update.mutate(
-      {
-        wishId: wish.id,
-        changes: {
-          title: fields.data.title,
-          note: fields.data.note || null,
-          // Who the owner has chosen since is their choice, and stays.
-          ...(unsaved && { audience: NAMED_WISH_AUDIENCE }),
-        },
+    if (saving || held) return;
+    const fields = form.read();
+    if (!fields) return;
+    save({
+      wishId: wish.id,
+      changes: {
+        ...fields,
+        // Who the owner has chosen since is their choice, and stays.
+        ...(unsaved && { audience: NAMED_WISH_AUDIENCE }),
       },
-      { onSuccess: onSaved },
-    );
+    });
   };
 
   return (
@@ -106,27 +87,10 @@ function Fields({ wish, read, photoUri, onSaved }: FieldsProps) {
           )}
         </View>
       )}
-      <TextField
-        label={t('add.titleLabel')}
-        value={title}
-        onChangeText={(value) => {
-          setTitle(value);
-          setTitleMissing(false);
-        }}
-        error={titleMissing ? t('add.titleRequired') : undefined}
-        maxLength={WISH_TITLE_MAX_LENGTH}
-        returnKeyType="done"
-        onSubmitEditing={submit}
-      />
-      <TextField
-        label={t('add.noteLabel')}
-        value={note}
-        onChangeText={setNote}
-        maxLength={WISH_NOTE_MAX_LENGTH}
-        multiline
-      />
-      {update.error && <Notice kind="error" text={t(errorKey(update.error))} />}
-      <Button label={t('add.save')} loading={update.isPending} disabled={held} onPress={submit} />
+      <WishFields form={form} onSubmit={submit} />
+      {error && <Notice kind="error" text={t(errorKey(error))} />}
+      <Button label={t('wishForm.save')} loading={saving} disabled={held} onPress={submit} />
+      <DiscardGuard active={form.changed && !settled} />
     </>
   );
 }
