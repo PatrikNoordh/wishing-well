@@ -11,12 +11,12 @@ export const queryKeys = {
     [...user(userId), 'invitePreview', code] as const,
   lists: (userId: string, ownerId: string) => [...user(userId), 'lists', ownerId] as const,
   list: (userId: string, listId: string) => [...user(userId), 'list', listId] as const,
-  listShares: (userId: string, listId: string) => [...user(userId), 'listShares', listId] as const,
+  // The chosen people of all my lists, and below of all my wishes: each read in one go.
+  listShares: (userId: string) => [...user(userId), 'listShares'] as const,
   listItems: (userId: string, ownerId: string) => [...user(userId), 'listItems', ownerId] as const,
   wishes: (userId: string, ownerId: string) => [...user(userId), 'wishes', ownerId] as const,
   wish: (userId: string, wishId: string) => [...user(userId), 'wish', wishId] as const,
-  wishAudience: (userId: string, wishId: string) =>
-    [...user(userId), 'wishAudience', wishId] as const,
+  wishAudiences: (userId: string) => [...user(userId), 'wishAudiences'] as const,
   // Without an owner: the reservations on everyone's wishes, to invalidate them all.
   allReservations: (userId: string) => [...user(userId), 'reservations'] as const,
   reservations: (userId: string, ownerId: string) =>

@@ -43,7 +43,7 @@ const said = () =>
     .join('\n');
 
 const CLAIM =
-  /Who can see this: (?!Checking|Not known)|Only you can see|Shared with|you save,|will see it\.|stays private/;
+  /Who can see this: (?!Checking|Not known)|Only you can see|Shared with|Not shared|you save,|will see it\.|stays private/;
 
 let client: QueryClient;
 const reread = () => act(() => void client.invalidateQueries());
@@ -51,7 +51,7 @@ const reread = () => act(() => void client.invalidateQueries());
 const PLACES = {
   'the cards and the list header': {
     url: () => '/',
-    known: /Only you can see this/,
+    known: /Not shared, but others can see some wishes/,
     wishRead: 'fetchWishes' as const,
   },
   'a wish': {

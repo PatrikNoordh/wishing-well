@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tansta
 import { useAuth } from '@/contexts/AuthContext';
 import { createList, deleteList, fetchList, fetchLists, renameList } from '@/lib/api/lists';
 import { ApiError } from '@/lib/api/errors';
-import { fetchListShares } from '@/lib/api/listShares';
+import { fetchMyListShares } from '@/lib/api/listShares';
 import { watchSession } from '@/lib/api/session';
 import type { List } from '@/lib/api/types';
 import { isSameCategoryName } from '@/lib/categoryName';
@@ -23,13 +23,10 @@ export function useList(listId: string) {
   return useQuery({ queryKey: queryKeys.list(userId, listId), queryFn: () => fetchList(listId) });
 }
 
-/** Who a list is shared with by name. Empty for a list that is not the caller's. */
-export function useListShares(listId: string) {
+/** The chosen people of all my lists. */
+export function useMyListShares() {
   const { userId } = useAuth();
-  return useQuery({
-    queryKey: queryKeys.listShares(userId, listId),
-    queryFn: () => fetchListShares(listId),
-  });
+  return useQuery({ queryKey: queryKeys.listShares(userId), queryFn: fetchMyListShares });
 }
 
 /**

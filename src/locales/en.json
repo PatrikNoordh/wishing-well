@@ -138,6 +138,7 @@
     "choose": "Choose wishes",
     "chooseTitle": "Wishes in “{{name}}”",
     "noWishes": "No wishes yet.",
+    "gone": "This category has been deleted.",
     "pick": "Categories",
     "pickTitle": "Categories for “{{title}}”",
     "none": "You have no categories yet. Make one on Wishes with “New category”.",
@@ -162,7 +163,8 @@
       "link": "After “Done”, this category lets anyone with the link see the wishes you check.",
       "checking": "Checking who will see the wishes you check…",
       "unknown": "Who will see the wishes you check is not known right now."
-    }
+    },
+    "deleteUnsureText": "The category is removed. Its wishes stay in All. If it is shared by link, the link stops working."
   },
   "audience": {
     "onlyMe": "Only me",
@@ -185,7 +187,44 @@
     "people": "Shared with {{names}}",
     "link": "Shared with anyone who has the link",
     "checking": "Checking who can see this…",
-    "unknown": "Who can see this is not known right now"
+    "unknown": "Who can see this is not known right now",
+    "share": "Share",
+    "open": "Share “{{name}}”. {{who}}",
+    "notShared": "Not shared, but others can see some wishes"
+  },
+  "share": {
+    "title": "Share “{{name}}”",
+    "options": {
+      "onlyMe": "Only me",
+      "contacts": "All my contacts",
+      "people": "Chosen people",
+      "link": "Anyone with the link"
+    },
+    "nobodyAll": "“All” is shared with nobody.",
+    "nobodyCategory": "This category is shared with nobody.",
+    "everyone": "All your contacts can see it, also those you add later.",
+    "choose": "Only the contacts you check.",
+    "checked": "Checked: {{names}}.",
+    "byLink": "Whoever has opened its link can see it. Your contacts need to open the link too.",
+    "allHolds": "“All” holds every wish, so they see them all. A wish with its own choice follows that instead.",
+    "othersMaySee": "Others can also see some wishes, through a shared category or a wish’s own choice.",
+    "otherCategories": "Others can also see some of these wishes, through another shared category or a wish’s own choice.",
+    "alsoInAll": {
+      "contacts": "“All” is shared with all your contacts, so they see these wishes whatever you choose here.",
+      "people": "“All” is shared with {{names}}, so they see these wishes whatever you choose here.",
+      "link": "“All” is shared by link, so whoever has opened its link sees these wishes whatever you choose here.",
+      "checking": "Checking who can see “All”, and with it these wishes…",
+      "unknown": "Who can see “All”, and with it these wishes, is not known right now."
+    },
+    "chooseSomeone": "Check at least one person, or choose “Only me”.",
+    "endLinkTitle": "Stop sharing by link?",
+    "endLinkText": "The link stops working for everyone who has it, also for those who have already opened it.",
+    "endLinkConfirm": "Stop the link",
+    "linkSinceOpened": "This list is now shared by link. Check who sees it, then press “Done” again.",
+    "notSaved": "Who sees “{{name}}” could not be saved.",
+    "hint": "A new wish is private: nobody else sees it until you share “All” or a category it is in. Tap “Share” under a list’s name to choose who.",
+    "shareMain": "Share “{{name}}”",
+    "gotIt": "Got it"
   },
   "add": {
     "takePhoto": "Take a photo",
@@ -233,7 +272,7 @@
     "already_connected": "You are already contacts.",
     "main_list_protected": "All cannot be deleted.",
     "main_list_has_no_items": "Every wish is in All already.",
-    "owner_mismatch": "A category can only hold your own wishes.",
+    "owner_mismatch": "A wish or category has been deleted.",
     "image_path_not_owned": "This picture could not be used.",
     "link_not_found": "This link no longer works. Ask for a new one.",
     "list_not_shared_by_link": "This list is not shared by link.",

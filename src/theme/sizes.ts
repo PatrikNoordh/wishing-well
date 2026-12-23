@@ -4,6 +4,8 @@ export const sizes = {
   avatar: 40,
   thumbnail: 72, // a wish's photo in a row
   checkbox: 26,
+  radioDot: 12,
+  optionRow: 60, // a choice in a sheet
   emptyDisc: 96,
   emptyTextWidth: 280,
   grabberWidth: 40,

@@ -1,9 +1,9 @@
 import { useIsFocused } from 'expo-router';
 import Pencil from 'lucide-react-native/icons/pencil';
+import Share from 'lucide-react-native/icons/share-2';
 import Trash from 'lucide-react-native/icons/trash-2';
 import { useTranslation } from 'react-i18next';
 
-import { Dialog } from '@/components/ui/Dialog';
 import { Icon } from '@/components/ui/Icon';
 import { ListRow } from '@/components/ui/ListRow';
 import { Sheet } from '@/components/ui/Sheet';
@@ -13,6 +13,7 @@ import type { List } from '@/lib/api/types';
 
 import { CategoryNameSheet } from './CategoryNameSheet';
 import { ChooseWishesSheet } from './ChooseWishesSheet';
+import { DeleteCategoryDialog } from './DeleteCategoryDialog';
 
 // What is open over my wishes. A category is held as it was when its menu was opened.
 export type OpenCategorySheet =
@@ -22,9 +23,10 @@ type CategorySheetsProps = {
   open?: OpenCategorySheet;
   onOpen: (open?: OpenCategorySheet) => void;
   onCreated: (category: List) => void;
+  onShare: (category: List) => void;
 };
 
-export function CategorySheets({ open, onOpen, onCreated }: CategorySheetsProps) {
+export function CategorySheets({ open, onOpen, onCreated, onShare }: CategorySheetsProps) {
   const { t } = useTranslation();
   const tell = useNotice();
   const focused = useIsFocused();
@@ -46,6 +48,14 @@ export function CategorySheets({ open, onOpen, onCreated }: CategorySheetsProps)
       return (
         <Sheet visible={focused} title={name} onClose={close}>
           <ListRow
+            title={t('sharing.share')}
+            leading={<Icon icon={Share} />}
+            onPress={() => {
+              close();
+              onShare(category);
+            }}
+          />
+          <ListRow
             title={t('category.rename')}
             leading={<Icon icon={Pencil} />}
             onPress={() => onOpen({ kind: 'rename', category })}
@@ -59,11 +69,8 @@ export function CategorySheets({ open, onOpen, onCreated }: CategorySheetsProps)
       );
     case 'delete':
       return (
-        <Dialog
-          visible={focused}
-          title={t('category.deleteTitle', { name })}
-          text={t(category.share === 'link' ? 'category.deleteLinkText' : 'category.deleteText')}
-          confirmLabel={t('category.deleteConfirm')}
+        <DeleteCategoryDialog
+          category={category}
           onCancel={close}
           onConfirm={() => {
             close();

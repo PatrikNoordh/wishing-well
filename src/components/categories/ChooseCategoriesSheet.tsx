@@ -49,7 +49,7 @@ export function ChooseCategoriesSheet({ wish, read, onClose }: ChooseCategoriesS
   );
   // Adding can share the wish, so it waits until the sheet can say with whom.
   const unknown = add.length > 0 && (after.kind === 'checking' || after.kind === 'unknown');
-  const held = audiences.writing || items.isFetching || unknown;
+  const held = audiences.writing || items.isFetching || lists.isFetching || unknown;
   const retry = () => void Promise.all([read.refetch(), audiences.refetch()]);
   const error = read.error ?? audiences.error;
 

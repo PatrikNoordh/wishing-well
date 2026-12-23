@@ -2,11 +2,14 @@ import { useRouter } from 'expo-router';
 import Camera from 'lucide-react-native/icons/camera';
 import Ellipsis from 'lucide-react-native/icons/ellipsis-vertical';
 import ListChecks from 'lucide-react-native/icons/list-checks';
+import Share from 'lucide-react-native/icons/share-2';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { CategorySheets, type OpenCategorySheet } from '@/components/categories/CategorySheets';
+import { ShareSheet } from '@/components/sharing/ShareSheet';
+import { SharingHint } from '@/components/sharing/SharingHint';
 import { Empty, ErrorState, Loading } from '@/components/States';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
@@ -39,6 +42,8 @@ export function WishesScreen({ categoryId }: { categoryId?: string }) {
   const audiences = useMyAudiences(wishes.data ?? [], wishes);
   const { lists, items } = audiences;
   const [open, setOpen] = useState<OpenCategorySheet>();
+  // The list whose sharing is open.
+  const [shared, setShared] = useState<string>();
 
   // A category that is gone leaves "All" in its place.
   const selected =
@@ -52,8 +57,14 @@ export function WishesScreen({ categoryId }: { categoryId?: string }) {
           )
       : undefined;
   const error = wishes.error ?? audiences.error;
-  const sharing = selected && audiences.listOf(selected);
+  const sharing = selected && audiences.lineOf(selected);
   const category = selected && !selected.is_main ? selected : undefined;
+
+  const main = lists.data?.find((list) => list.is_main);
+  // Said of new wishes only while no list shares anything. While that is being read again or
+  // written the card keeps its place and says nothing, so the wishes under it do not move.
+  const sharesNothing = lists.data?.every((list) => list.share === 'private') && !lists.isError;
+  const fresh = !audiences.writing && lists.fetchStatus === 'idle';
 
   const retry = () => void Promise.all([wishes.refetch(), audiences.refetch()]);
   const addWish = () =>
@@ -67,6 +78,7 @@ export function WishesScreen({ categoryId }: { categoryId?: string }) {
       <ListHeader
         title={selected?.title ?? t('wishes.main')}
         sharing={sharing && audienceText.sharing(sharing)}
+        onPressSharing={selected && (() => setShared(selected.id))}
         trailing={
           <>
             {category && (
@@ -99,14 +111,28 @@ export function WishesScreen({ categoryId }: { categoryId?: string }) {
           onNew={() => setOpen({ kind: 'new' })}
         />
       )}
-      {category && (
-        <Button
-          label={t('category.choose')}
-          icon={ListChecks}
-          variant="secondary"
-          size="small"
-          onPress={() => setOpen({ kind: 'choose', category })}
-        />
+      {selected && (
+        <View style={styles.actions}>
+          <Button
+            label={t('sharing.share')}
+            icon={Share}
+            variant="secondary"
+            size="small"
+            onPress={() => setShared(selected.id)}
+          />
+          {category && (
+            <Button
+              label={t('category.choose')}
+              icon={ListChecks}
+              variant="secondary"
+              size="small"
+              onPress={() => setOpen({ kind: 'choose', category })}
+            />
+          )}
+        </View>
+      )}
+      {main && sharesNothing && !category && !!loaded?.length && (
+        <SharingHint unsaid={!fresh} onShare={() => setShared(main.id)} />
       )}
       {loaded && error && <ReadNotice error={error} onRetry={retry} />}
     </View>
@@ -139,13 +165,16 @@ export function WishesScreen({ categoryId }: { categoryId?: string }) {
         open={open}
         onOpen={setOpen}
         onCreated={(made) => router.setParams({ category: made.id })}
+        onShare={(list) => setShared(list.id)}
       />
+      {shared && <ShareSheet key={shared} listId={shared} onClose={() => setShared(undefined)} />}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   header: { gap: spacing.space3 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.space2 },
   avatar: {
     minWidth: spacing.space12,
     minHeight: spacing.space12,

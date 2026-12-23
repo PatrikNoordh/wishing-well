@@ -1,5 +1,5 @@
-// What the phone remembers between starts: the chosen language and theme, nothing about a
-// person. Kept with expo-sqlite, and fine to be part of Android's backup.
+// What the phone remembers between starts: the chosen language and theme, and whether the hint
+// about sharing has been answered. Nothing about a person. Kept with expo-sqlite, and fine to be part of Android's backup.
 import Storage from 'expo-sqlite/kv-store';
 import { useSyncExternalStore } from 'react';
 import { Appearance } from 'react-native';
@@ -11,11 +11,13 @@ import { LOCALES } from '@/lib/i18n/locale';
 const schemas = {
   language: z.enum(['phone', ...LOCALES]).catch('phone'),
   theme: z.enum(['phone', 'light', 'dark']).catch('phone'),
+  sharingHint: z.enum(['new', 'seen']).catch('new'),
 };
 
 export type Settings = {
   language: z.infer<typeof schemas.language>;
   theme: z.infer<typeof schemas.theme>;
+  sharingHint: z.infer<typeof schemas.sharingHint>;
 };
 
 function read(key: keyof Settings): string | null {
@@ -31,6 +33,7 @@ export function readSettings(): Settings {
   return {
     language: schemas.language.parse(read('language')),
     theme: schemas.theme.parse(read('theme')),
+    sharingHint: schemas.sharingHint.parse(read('sharingHint')),
   };
 }
 

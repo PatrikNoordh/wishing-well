@@ -138,6 +138,7 @@
     "choose": "Välj önskningar",
     "chooseTitle": "Önskningar i ”{{name}}”",
     "noWishes": "Inga önskningar än.",
+    "gone": "Kategorin har tagits bort.",
     "pick": "Kategorier",
     "pickTitle": "Kategorier för ”{{title}}”",
     "none": "Du har inga kategorier än. Gör en under Önskningar med ”Ny kategori”.",
@@ -162,7 +163,8 @@
       "link": "Efter ”Klar” låter kategorin alla med länken se de önskningar du markerar.",
       "checking": "Kollar vem som ser de önskningar du markerar…",
       "unknown": "Vem som ser de önskningar du markerar är okänt just nu."
-    }
+    },
+    "deleteUnsureText": "Kategorin tas bort. Önskningarna finns kvar i Allt. Om den delas med länk slutar länken fungera."
   },
   "audience": {
     "onlyMe": "Bara jag",
@@ -185,7 +187,44 @@
     "people": "Delas med {{names}}",
     "link": "Delas med alla som har länken",
     "checking": "Kollar vem som ser…",
-    "unknown": "Vem som ser är okänt just nu"
+    "unknown": "Vem som ser är okänt just nu",
+    "share": "Dela",
+    "open": "Dela ”{{name}}”. {{who}}",
+    "notShared": "Delas inte, men andra kan se vissa önskningar"
+  },
+  "share": {
+    "title": "Dela ”{{name}}”",
+    "options": {
+      "onlyMe": "Bara jag",
+      "contacts": "Alla mina kontakter",
+      "people": "Utvalda personer",
+      "link": "Alla med länken"
+    },
+    "nobodyAll": "”Allt” delas inte med någon.",
+    "nobodyCategory": "Kategorin delas inte med någon.",
+    "everyone": "Alla dina kontakter ser den, även de du lägger till senare.",
+    "choose": "Bara kontakterna du kryssar i.",
+    "checked": "Ikryssade: {{names}}.",
+    "byLink": "Den som har öppnat länken ser den. Dina kontakter behöver också öppna länken.",
+    "allHolds": "”Allt” har alla önskningar, så de ser alla. En önskan med ett eget val följer det i stället.",
+    "othersMaySee": "Andra kan också se vissa önskningar, genom en delad kategori eller en önsknings eget val.",
+    "otherCategories": "Andra kan också se vissa av önskningarna, genom en annan delad kategori eller en önsknings eget val.",
+    "alsoInAll": {
+      "contacts": "”Allt” delas med alla dina kontakter, så de ser önskningarna vad du än väljer här.",
+      "people": "”Allt” delas med {{names}}, så de ser önskningarna vad du än väljer här.",
+      "link": "”Allt” delas med länk, så den som har öppnat länken ser önskningarna vad du än väljer här.",
+      "checking": "Kollar vem som ser ”Allt”, och därmed önskningarna…",
+      "unknown": "Just nu går det inte att veta vem som ser ”Allt”, och därmed önskningarna."
+    },
+    "chooseSomeone": "Kryssa i minst en person, eller välj ”Bara jag”.",
+    "endLinkTitle": "Sluta dela med länk?",
+    "endLinkText": "Länken slutar fungera för alla som har den, också för dem som redan har öppnat den.",
+    "endLinkConfirm": "Stäng av länken",
+    "linkSinceOpened": "Listan delas nu med länk. Kontrollera vem som ser den och tryck ”Klar” igen.",
+    "notSaved": "Det gick inte att spara vem som ser ”{{name}}”.",
+    "hint": "En ny önskan är privat: ingen annan ser den förrän du delar ”Allt” eller en kategori den finns i. Tryck på ”Dela” under listans namn för att välja vem.",
+    "shareMain": "Dela ”{{name}}”",
+    "gotIt": "Jag förstår"
   },
   "add": {
     "takePhoto": "Ta en bild",
@@ -233,7 +272,7 @@
     "already_connected": "Ni är redan kontakter.",
     "main_list_protected": "Allt går inte att ta bort.",
     "main_list_has_no_items": "Alla önskningar finns redan i Allt.",
-    "owner_mismatch": "En kategori kan bara ha dina egna önskningar.",
+    "owner_mismatch": "En önskan eller kategori har tagits bort.",
     "image_path_not_owned": "Bilden kunde inte användas.",
     "link_not_found": "Länken fungerar inte längre. Be om en ny.",
     "list_not_shared_by_link": "Listan delas inte med länk.",

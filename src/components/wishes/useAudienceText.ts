@@ -7,17 +7,19 @@ import RefreshCw from 'lucide-react-native/icons/refresh-cw';
 import Users from 'lucide-react-native/icons/users';
 import { useTranslation } from 'react-i18next';
 
-import type { Audience, ListAudience } from '@/lib/audience';
+import type { Audience, ListLine } from '@/lib/audience';
 import { AUDIENCE_NAMES_SHOWN } from '@/lib/constants';
 
 // Sharing icons are fixed by the design system.
-const ICONS: Record<Audience['kind'], LucideIcon> = {
+export const SHARING_ICONS: Record<Audience['kind'] | ListLine['kind'], LucideIcon> = {
   onlyMe: Lock,
   contacts: Eye,
   people: Users,
   link: Link,
   contactsAndLink: Link,
   peopleAndLink: Link,
+  // Others see some of its wishes, though the list itself is not shared.
+  notShared: Eye,
   checking: RefreshCw,
   unknown: CircleAlert,
 };
@@ -69,16 +71,20 @@ export function useAudienceText() {
   const onSave = (audience: Audience) => t(`add.whenSaved.${audience.kind}`, values(audience));
 
   return {
+    names,
     values,
     onSave,
     label: (audience: Audience) => ({
-      icon: ICONS[audience.kind],
+      icon: SHARING_ICONS[audience.kind],
       text: short(audience),
       accessibilityLabel: t('audience.label', { who: spoken(audience) }),
     }),
-    sharing: (audience: ListAudience) => ({
-      icon: ICONS[audience.kind],
-      text: t(`sharing.${audience.kind}`, values(audience)),
+    sharing: (line: ListLine) => ({
+      icon: SHARING_ICONS[line.kind],
+      text:
+        line.kind === 'notShared'
+          ? t('sharing.notShared')
+          : t(`sharing.${line.kind}`, values(line)),
     }),
   };
 }

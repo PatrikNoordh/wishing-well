@@ -11,6 +11,11 @@ export function fetchWishAudience(wishId: string): Promise<WishAudience[]> {
   );
 }
 
+/** The chosen people of all the caller's wishes, in one request. */
+export function fetchMyWishAudiences(): Promise<WishAudience[]> {
+  return request((db, me) => db.wish_audience.filter((row) => ownsWish(db, me, row.wish_id)));
+}
+
 export function addWishAudience({ wish_id, person_id }: WishAudience): Promise<void> {
   return request((db, me) => {
     if (!ownsWish(db, me, wish_id) || !isConnected(db, me, person_id)) {

@@ -16,7 +16,7 @@ The database and the Edge Functions never return user-facing text. They return a
 | `main_list_exists` | `lists_guard` | A second main list (only the database makes main lists) |
 | `main_list_protected` | `lists_guard` | Deleting "All" while the account exists |
 | `main_list_has_no_items` | `list_items_guard` | Putting a wish "in" the main list (every wish is in it already) |
-| `owner_mismatch` | `list_items_guard` | Putting a wish in a category that belongs to someone else |
+| `owner_mismatch` | `list_items_guard` | Putting a wish in a category that belongs to someone else, or a deleted wish or category. The app can only meet the second, and its text says so |
 | `image_path_not_owned` | `wishes_guard` | A wish's photo path is not in the owner's folder |
 | `link_not_found` | `open_list_link()` | The code does not exist, the list is no longer shared by link, a new link replaced it, or a block is in the way. One answer for all, so a link reveals nothing |
 | `list_not_shared_by_link` | `regenerate_list_link()` | Asking for a new link for a list that is not shared by link |

@@ -98,6 +98,8 @@ Not there yet: `src/lib/supabase/` (client and generated types, when Supabase is
 | Links opened from outside the app | `src/app/+native-intent.ts`, `src/lib/afterSignIn.ts`, `src/hooks/useAfterSignIn.ts` |
 | Changing or deleting a wish | `src/components/wishes/EditWishScreen.tsx`, `WishFields.tsx`, `WishActions.tsx`, `src/hooks/useWishes.ts` |
 | Categories and what is in them | `src/components/categories/`, `src/hooks/useLists.ts`, `useListItems.ts` |
+| Sharing "All" or a category, and the first-time hint | `src/components/sharing/`, `src/hooks/useShareList.ts`, `src/lib/sharing.ts` (the order of the writes) |
+| Who sees my wishes and lists, in words | `src/hooks/useMyAudiences.ts`, `src/lib/audience.ts`, `components/wishes/useAudienceText.ts` |
 | Adding a wish and its photo | `src/components/wishes/AddWishScreen.tsx`, `src/hooks/useSaveNewWish.ts`, `src/lib/preparePhoto.ts` |
 | A UI text | `src/locales/en.json`, then `sv.json` |
 | A colour, size or font | `src/theme/` |

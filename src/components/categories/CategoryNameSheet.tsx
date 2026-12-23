@@ -58,7 +58,9 @@ export function CategoryNameSheet({ category, onClose, onCreated }: CategoryName
   const submit = () => {
     if (sending.current || held) return;
     const title = name.trim();
-    if (category && title === start.trim()) return onClose();
+    // Not after a failed try: its answer may only have been lost, so the old name typed back
+    // has to be written.
+    if (category && !rename.isError && title === start.trim()) return onClose();
     const found = categoryNameProblem(title, lists.data ?? [], t('wishes.main'), category?.id);
     setProblem(found);
     if (found) return;

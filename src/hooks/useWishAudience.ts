@@ -1,14 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { useAuth } from '@/contexts/AuthContext';
-import { fetchWishAudience } from '@/lib/api/wishAudience';
+import { fetchMyWishAudiences } from '@/lib/api/wishAudience';
 import { queryKeys } from '@/lib/queryKeys';
 
-/** The chosen people of one of the caller's own wishes. */
-export function useWishAudience(wishId: string) {
+/** The chosen people of all my wishes. */
+export function useMyWishAudiences() {
   const { userId } = useAuth();
-  return useQuery({
-    queryKey: queryKeys.wishAudience(userId, wishId),
-    queryFn: () => fetchWishAudience(wishId),
-  });
+  return useQuery({ queryKey: queryKeys.wishAudiences(userId), queryFn: fetchMyWishAudiences });
 }
