@@ -82,14 +82,20 @@ describe('the wish form', () => {
   });
 
   it('shows a wish as it can be typed back', () => {
-    const wish = {
+    const wish: Wish = {
+      id: '1',
+      owner_id: '2',
+      image_path: null,
+      audience: 'lists',
+      created_at: '',
+      updated_at: '',
       title: 'Vase',
       note: null,
       url: 'https://example.com',
       price: 329.5,
       currency: null,
       store_name: 'Shop',
-    } as Wish;
+    };
 
     expect(wishFormOf(wish)).toEqual({
       title: 'Vase',
