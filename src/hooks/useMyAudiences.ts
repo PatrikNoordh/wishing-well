@@ -18,7 +18,13 @@ type Read = Pick<QueryObserverResult, 'status' | 'fetchStatus' | 'error'>;
  * An answer is given only when every read behind it succeeded and is not being made again, and
  * nothing that decides it is being written. Old data could say "Only me" about a shared wish.
  */
-export function useMyAudiences(wishes: readonly Wish[], source: Read) {
+export function useMyAudiences(
+  wishes: readonly Wish[],
+  source: Read,
+  // A photo's write cannot change who sees a wish. Without this it counts all the same, so that
+  // no sheet saves while one is on its way.
+  { besidesPhoto = false } = {},
+) {
   const { userId } = useAuth();
   const lists = useLists(userId);
   const items = useListItems(userId);
@@ -26,7 +32,8 @@ export function useMyAudiences(wishes: readonly Wish[], source: Read) {
   const filing = useIsMutating({ mutationKey: queryKeys.listItems(userId, userId) });
   const changing = useIsMutating({ mutationKey: queryKeys.wishes(userId, userId) });
   const listing = useIsMutating({ mutationKey: queryKeys.lists(userId, userId) });
-  const writing = filing + changing + listing > 0;
+  const photo = useIsMutating({ mutationKey: queryKeys.photoWrite(userId) });
+  const writing = filing + changing + listing + (besidesPhoto ? 0 : photo) > 0;
   const shares = useMyListShares();
   const audiences = useMyWishAudiences();
 
@@ -53,6 +60,8 @@ export function useMyAudiences(wishes: readonly Wish[], source: Read) {
     lists,
     items,
     writing,
+    /** What the answers are made from, while all of it is known. */
+    facts: notKnown ? undefined : sharing,
     error: all.find((query) => query.isError)?.error ?? null,
     refetch: () => Promise.all(all.map((query) => query.refetch())),
     wishOf: (wish: Wish) => notKnown ?? wishAudienceOf(wish, sharing),

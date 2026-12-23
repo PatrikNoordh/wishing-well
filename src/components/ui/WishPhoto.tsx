@@ -1,7 +1,7 @@
 import { BlurTargetView } from 'expo-blur';
 import CircleAlert from 'lucide-react-native/icons/circle-alert';
 import ImageIcon from 'lucide-react-native/icons/image';
-import { useRef, type ComponentRef } from 'react';
+import { useRef, type ComponentRef, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Image, StyleSheet, Text, View } from 'react-native';
 
@@ -19,14 +19,21 @@ export type WishPhotoProps = {
   // A new photo that is not saved yet. Owner only.
   status?: 'uploading' | 'failed';
   // Owner only.
-  label?: Omit<GlassLabelProps, 'blurTarget'>;
+  label?: Omit<GlassLabelProps, 'blurTarget' | 'onPress' | 'disabled'>;
+  // Makes the label a button. Not for a photo inside another button: see WishCard.
+  onPressLabel?: () => void;
+  labelDisabled?: boolean;
+  // Set for a label drawn outside this photo, which blurs it from there.
+  targetRef?: RefObject<ComponentRef<typeof View> | null>;
 };
 
 // The square photo of a wish, cropped to the centre.
-export function WishPhoto({ uri, label, status }: WishPhotoProps) {
+export function WishPhoto(props: WishPhotoProps) {
+  const { uri, label, status, onPressLabel, labelDisabled, targetRef } = props;
   const { t } = useTranslation();
   const { colors } = useAppTheme();
-  const target = useRef<ComponentRef<typeof View>>(null);
+  const own = useRef<ComponentRef<typeof View>>(null);
+  const target = targetRef ?? own;
 
   return (
     <View>
@@ -40,7 +47,14 @@ export function WishPhoto({ uri, label, status }: WishPhotoProps) {
           <Icon icon={ImageIcon} color="inkMuted" size="xlarge" />
         )}
       </BlurTargetView>
-      {label && <GlassLabel {...label} blurTarget={target} />}
+      {label && (
+        <GlassLabel
+          {...label}
+          onPress={onPressLabel}
+          disabled={labelDisabled}
+          blurTarget={target}
+        />
+      )}
       {status && (
         <View
           accessible

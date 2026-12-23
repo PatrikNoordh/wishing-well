@@ -13,6 +13,8 @@ export const queryKeys = {
   list: (userId: string, listId: string) => [...user(userId), 'list', listId] as const,
   // The chosen people of all my lists, and below of all my wishes: each read in one go.
   listShares: (userId: string) => [...user(userId), 'listShares'] as const,
+  // Who has opened the links of all my lists.
+  linkAccess: (userId: string) => [...user(userId), 'linkAccess'] as const,
   listItems: (userId: string, ownerId: string) => [...user(userId), 'listItems', ownerId] as const,
   wishes: (userId: string, ownerId: string) => [...user(userId), 'wishes', ownerId] as const,
   wish: (userId: string, wishId: string) => [...user(userId), 'wish', wishId] as const,
@@ -23,4 +25,6 @@ export const queryKeys = {
     [...user(userId), 'reservations', ownerId] as const,
   myReservations: (userId: string) => [...user(userId), 'myReservations'] as const,
   photoUrl: (userId: string, path: string) => [...user(userId), 'photoUrl', path] as const,
+  // Not a read: the key of a photo's write to its wish.
+  photoWrite: (userId: string) => [...user(userId), 'photoWrite'] as const,
 };

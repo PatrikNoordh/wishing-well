@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { WishShareSheet } from '@/components/sharing/WishShareSheet';
 import { Card } from '@/components/ui/Card';
 import { Notice } from '@/components/ui/Notice';
 import { Screen } from '@/components/ui/Screen';
@@ -33,6 +34,7 @@ function Details({ wish, read, onDeleted }: DetailsProps) {
   const audienceText = useAudienceText();
   const photo = useWishPhoto(wish);
   const audiences = useMyAudiences([wish], read);
+  const [sharing, setSharing] = useState(false);
 
   const audience = audiences.wishOf(wish);
   const categories = (audiences.lists.data ?? [])
@@ -47,7 +49,12 @@ function Details({ wish, read, onDeleted }: DetailsProps) {
   return (
     <>
       <Card>
-        <WishPhoto uri={photo.uri} status={photo.status} label={audienceText.label(audience)} />
+        <WishPhoto
+          uri={photo.uri}
+          status={photo.status}
+          label={audienceText.label(audience)}
+          onPressLabel={() => setSharing(true)}
+        />
       </Card>
       <PhotoControls wish={wish} />
       <View style={styles.text}>
@@ -79,7 +86,8 @@ function Details({ wish, read, onDeleted }: DetailsProps) {
         />
       )}
       {url && <ShopLink url={url} />}
-      <WishActions wish={wish} read={read} onDeleted={onDeleted} />
+      <WishActions wish={wish} read={read} onDeleted={onDeleted} onShare={() => setSharing(true)} />
+      {sharing && <WishShareSheet wishId={wish.id} onClose={() => setSharing(false)} />}
     </>
   );
 }

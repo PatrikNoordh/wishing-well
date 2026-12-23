@@ -5,6 +5,7 @@ import { addUser, emptyDb, type Db } from '@/lib/api/mock/db';
 import { canViewList, canViewWish } from '@/lib/api/mock/rules';
 
 import { listAudience, listLine, othersSee, wishAudienceOf, type Audience } from './audience';
+import { contactsSeeing, outcomeOf, viaLists, wishWrites } from './wishChoice';
 
 const WORLDS = 2000;
 const OWNER = 'anna';
@@ -234,6 +235,102 @@ describe('the notes in the Share sheet', () => {
             w.beyond(list, without)
             ? []
             : [name];
+        }),
+      ),
+    ).toEqual([]);
+  });
+});
+
+// The "Who can see this?" sheet of a wish: what it says, and what each choice in it comes to.
+describe.each([
+  ['no contact has opened a link', false],
+  ['contacts have opened links', true],
+])('a wish’s own choice, when %s', (_name, opened) => {
+  const facts = ({ db, sharing }: ReturnType<typeof world>) => ({
+    ...sharing,
+    openers: db.list_link_access,
+  });
+
+  it('starts "Only chosen people" with exactly the contacts who see it now', () => {
+    expect(
+      failures(opened, (w) =>
+        w.wishes.flatMap((wish) => {
+          const seeing = CONTACTS.filter((id) => canViewWish(w.db, id, wish.id));
+          return contactsSeeing(wish, facts(w)).join() === seeing.join() ? [] : [wish.id];
+        }),
+      ),
+    ).toEqual([]);
+  });
+
+  it('says under "Same as the lists" everyone who would see it through them', () => {
+    expect(
+      failures(opened, (w) =>
+        w.wishes.flatMap((wish) => {
+          const via = viaLists(wish, w.sharing);
+          wish.audience = 'lists';
+          return w.others.flatMap((person) => {
+            const said = via.some(({ id, audience }) =>
+              audience.kind === 'link'
+                ? canViewList(w.db, person, id)
+                : audience.kind === 'contacts'
+                  ? CONTACTS.includes(person)
+                  : 'names' in audience && audience.names.includes(person),
+            );
+            return said === canViewWish(w.db, person, wish.id) ? [] : [`${wish.id} ${person}`];
+          });
+        }),
+      ),
+    ).toEqual([]);
+  });
+
+  it('lets in only those it named, also when a save stops at any write', () => {
+    const next = random(1);
+    expect(
+      failures(opened, (w) =>
+        w.wishes.flatMap((wish) => {
+          const choice = (['lists', 'people', 'only_me'] as const)[Math.floor(next() * 3)];
+          const ticks = new Map(
+            CONTACTS.filter(() => next() < 0.3).map((id) => [id, next() < 0.5]),
+          );
+          const seeing = () => w.others.filter((id) => canViewWish(w.db, id, wish.id));
+          const before = seeing();
+          const said = outcomeOf(wish, choice, ticks, facts(w));
+          const named = said.startsWith('people:') ? said.slice(7).split(',').filter(Boolean) : [];
+          const rows = w.db.wish_audience.filter((row) => row.wish_id === wish.id);
+          const writes = wishWrites(
+            { audience: wish.audience, chosen: rows.map((row) => row.person_id) },
+            choice,
+            named,
+          );
+          // Who would see it once all is written, through the lists or as named.
+          const through = w.others.filter((id) =>
+            canViewWish({ ...w.db, wishes: [{ ...wish, audience: 'lists' }] }, id, wish.id),
+          );
+          const comesTo: Record<WishAudienceMode, string[]> = {
+            only_me: [],
+            people: named,
+            lists: through,
+          };
+          const after = comesTo[choice];
+          const wrong: string[] = [];
+          for (const write of writes) {
+            if (write.kind === 'audience') wish.audience = write.audience;
+            else if (write.kind === 'add') {
+              w.db.wish_audience.push({ wish_id: wish.id, person_id: write.personId });
+            } else {
+              const at = w.db.wish_audience.findIndex(
+                (row) => row.wish_id === wish.id && row.person_id === write.personId,
+              );
+              w.db.wish_audience.splice(at, 1);
+            }
+            if (seeing().some((id) => !before.includes(id) && !after.includes(id))) {
+              wrong.push(`${wish.id} too many half way to ${choice}`);
+            }
+          }
+          if (seeing().sort().join() !== [...after].sort().join()) {
+            wrong.push(`${wish.id} as ${choice}: ${seeing().join()} is not ${after.join()}`);
+          }
+          return wrong;
         }),
       ),
     ).toEqual([]);

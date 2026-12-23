@@ -9,6 +9,7 @@ import { PEOPLE } from '@/lib/api/mock/seed';
 import { mock } from '@/lib/api/mock/server';
 import { mockUserId } from '@/lib/api/mock/signIn';
 import { i18n } from '@/lib/i18n';
+import { keepCameraTarget, readCameraTarget } from '@/lib/cameraTarget';
 import { peekRecoveredPhoto } from '@/lib/recoveredPhoto';
 
 import { openApp, press } from '../helpers/setupScreens';
@@ -32,7 +33,10 @@ const picker = jest.mocked(ImagePicker);
 const { owner } = PEOPLE;
 
 beforeAll(() => i18n.changeLanguage('en'));
-beforeEach(freshSignedOutApp);
+beforeEach(() => {
+  freshSignedOutApp();
+  keepCameraTarget(null);
+});
 
 describe('a photo Android kept while it had closed the app', () => {
   const photo = { canceled: false as const, assets: [{ uri: 'file:///photo.jpg' }] };
@@ -67,6 +71,32 @@ describe('a photo Android kept while it had closed the app', () => {
     expect(peekRecoveredPhoto()).toBeNull();
     expect(mock.db.wishes).toHaveLength(wishesBefore);
   };
+
+  const leftOver = { userId: owner.id, wishId: '11111111-1111-4111-8111-111111111111' };
+
+  it('leaves nothing on the phone of what it was picked for when there is none', async () => {
+    keepCameraTarget(leftOver);
+    mock.userId = owner.id;
+
+    await openApp();
+    await act(async () => {});
+
+    expect(readCameraTarget()).toBeNull();
+  });
+
+  it('keeps what a picker opened meanwhile is for', async () => {
+    let none = () => {};
+    picker.getPendingResultAsync.mockReturnValueOnce(
+      new Promise((resolve) => (none = () => resolve(null))),
+    );
+    mock.userId = owner.id;
+    await openApp();
+    keepCameraTarget(leftOver);
+
+    await act(async () => none());
+
+    expect(readCameraTarget()).toEqual(leftOver);
+  });
 
   it('goes to Add for its owner, however long the phone takes', async () => {
     const before = mock.db.wishes.length;
@@ -136,5 +166,27 @@ describe('a photo Android kept while it had closed the app', () => {
 
     expect(picker.getPendingResultAsync).toHaveBeenCalled();
     expect(screen).toHavePathname('/');
+  });
+});
+
+describe('what a photo was being picked for', () => {
+  beforeEach(() => (mock.userId = owner.id));
+
+  it('is forgotten at the next start on a phone that hands no photo back', async () => {
+    keepCameraTarget({ userId: owner.id });
+
+    await openApp();
+
+    expect(readCameraTarget()).toBeNull();
+  });
+
+  it('is forgotten on log out', async () => {
+    await openApp();
+    keepCameraTarget({ userId: owner.id });
+
+    await press('tab', 'Me');
+    await press('button', 'Log out');
+
+    expect(readCameraTarget()).toBeNull();
   });
 });

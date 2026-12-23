@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useRef, type ComponentRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -7,6 +7,7 @@ import { typography } from '@/theme/typography';
 import { useAppTheme } from '@/theme/useAppTheme';
 
 import { Card } from './Card';
+import { GlassLabel } from './GlassLabel';
 import { WishPhoto, type WishPhotoProps } from './WishPhoto';
 
 export type WishCardProps = WishPhotoProps & {
@@ -14,17 +15,24 @@ export type WishCardProps = WishPhotoProps & {
   // Already formatted. A missing price or shop leaves no gap.
   price?: string;
   shop?: string;
-} & (
-    | { onPress: () => void; footer?: undefined }
+} &
+  // `labelButton` makes the glass label a button of its own, beside the card's.
+  (
+    | {
+        onPress: () => void;
+        footer?: undefined;
+        labelButton?: { accessibilityLabel: string; onPress: () => void };
+      }
     // Not a button: what can be done with it stands below, as its own controls.
-    | { onPress?: undefined; footer?: ReactNode }
+    | { onPress?: undefined; footer?: ReactNode; labelButton?: undefined }
   );
 
 // A wish in the grid. What is on the card is read as one, so its name says all of it.
 export function WishCard(props: WishCardProps) {
-  const { title, price, shop, uri, label, status, onPress, footer } = props;
+  const { title, price, shop, uri, label, status, onPress, footer, labelButton } = props;
   const { t } = useTranslation();
   const { colors } = useAppTheme();
+  const photo = useRef<ComponentRef<typeof View>>(null);
   const name = [title, price, shop, label?.accessibilityLabel, status && t(`photo.${status}`)]
     .filter(Boolean)
     .join(', ');
@@ -33,7 +41,12 @@ export function WishCard(props: WishCardProps) {
     <>
       {/* The name says it all, so nothing in the photo is read on its own. */}
       <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <WishPhoto uri={uri} label={label} status={status} />
+        <WishPhoto
+          uri={uri}
+          label={labelButton ? undefined : label}
+          status={status}
+          targetRef={photo}
+        />
       </View>
       <View style={styles.body}>
         <Text numberOfLines={2} style={[styles.title, { color: colors.ink }]}>
@@ -50,10 +63,18 @@ export function WishCard(props: WishCardProps) {
   );
 
   if (onPress) {
-    return (
+    const card = (
       <Card onPress={onPress} accessibilityLabel={name}>
         {content}
       </Card>
+    );
+    if (!label || !labelButton) return card;
+    // Over the card and not in it: a screen reader reads a button as one thing.
+    return (
+      <View>
+        {card}
+        <GlassLabel {...label} {...labelButton} blurTarget={photo} />
+      </View>
     );
   }
 

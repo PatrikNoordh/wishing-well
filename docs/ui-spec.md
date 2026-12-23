@@ -55,10 +55,11 @@ The profile avatar in the header of **Wishes** also opens **Me**. Icons come fro
 ### Share (for "All" or a category)
 - Opens from the sharing line, from "Share" under it, and from a category's menu.
 - "Only me" (default) · "All my contacts" (one tap chooses them all) · "Chosen people" (checkboxes for my contacts, under it) · "Anyone with the link".
-- Nothing is written before "Done", and closing changes nothing. "Done" waits until the sharing, the contacts and any earlier choice of people have been read; before that no choice is claimed. An earlier choice of people is shown ticked when "Chosen people" is chosen again.
+- Nothing is written before "Done", and closing changes nothing. Until the sheet has read the sharing, the contacts and any earlier choice of people no choice is claimed and none can be made: the options and people are disabled, and announced so. The same while it reads again, such as after a reconnect. A choice already tapped stays, and "Done" waits for the read. After a failed read there is "Try again", and the sheet can always be closed. An earlier choice of people is shown ticked when "Chosen people" is chosen again.
 - "Chosen people" with nobody checked cannot be saved ("Check at least one person, or choose “Only me”.").
 - The sheet never claims fewer people than can see the wishes. Under "All" it says that "All" holds every wish. Under a category it says who sees "All", and so these wishes too. Under either, whichever choice is made, it says when others also see some wishes, through a shared category or a wish's own choice, and only then. "Done" waits until all of that is read.
 - "Anyone with the link" is offered only for a list already shared by it until WISH-34. Leaving it asks first ("Stop sharing by link?", "Stop the link").
+- "Done" writes over no sharing the sheet did not show. If "Done" reads a sharing saved on another phone that the sheet had not shown, and that is not what "Done" asks for (or, between two sets of chosen people, part of the way there), nothing is written; if it is saved while the writes are on their way, the sharing is not switched. Either way: "This has changed since you looked. Check who sees it, then press “Done” again." What was tapped stays, so the next "Done" saves that, unless another change has been saved elsewhere since the sheet read after the message. What two phones saving at the same moment can still do is in `docs/data-safety.md` (Two phones).
 - A save that fails says so ("Who sees “All” could not be saved."), and "Done" again finishes it.
 - WISH-34: the link with "Copy link" (then "Copied") and "Share" (share sheet), "New link" (confirmation: "The old link stops working, also for people who have already opened it."), and "Opened by" with names. Under the copy button: "Anyone who has the link and signs in can see the list. Only send it to people you want to see it."
 
@@ -66,10 +67,15 @@ The profile avatar in the header of **Wishes** also opens **Me**. Icons come fro
 - On "All", once there is a wish and while no list is shared: "A new wish is private: nobody else sees it until you share “All” or a category it is in. …", with "Share “All”" and "Got it". Either answers it for good on this phone. While the lists are being read again or written, the card keeps its place and says nothing.
 
 ### Who can see this? (one wish)
-- "Same as the lists" (default) — with who that is right now and how: "Via All: all contacts", "Via Christmas: Mum, Bo".
-- "Only chosen people" — checkboxes for my contacts, pre-filled with who sees it now.
+- Opens from the glass label, on the card and on the wish itself, and from "Who can see this?" on the wish. The label on a card is a button of its own, at least 48 dp to touch, named "Who can see “Sofa”: Only me".
+- "Same as the lists" (default) — with who that is right now and how, a line for each shared list: "Via All: all your contacts", "Via Christmas: Mum, Bo", "Via Birthday: anyone with the link", or that its lists are not shared.
+- "Only chosen people" — checkboxes for my contacts, pre-filled with the contacts who see it now, also those who came by link. Someone who came by link and is not a contact cannot be checked, and the sheet says so. With nobody checked it cannot be saved.
 - "Only me".
 - Says: "Your choice here wins over the lists."
+- As under Share, no choice can be made while the sheet reads, also again: the options are disabled, and announced so, and the checkboxes are not drawn.
+- A choice applies on "Done"; closing changes nothing. When what the sheet said is no longer so, or "Done" meets a choice for the wish saved on another phone that the sheet had not shown (other than as for Share, above), it stays open: "This has changed since you looked. Check who sees it, then press “Done” again." What was tapped stays, so the next "Done" saves that, unless another change has been saved elsewhere since the sheet read after the message. What two phones saving at the same moment can still do is in `docs/data-safety.md` (Two phones).
+- A wish someone has reserved looks and behaves like any other here.
+- On a new wish that is not saved yet, "Done" answers the question, "Only me" included: "Save" then says "Saving does not change who can see it." and leaves it. If the wish was saved from another phone before this one wrote its photo to it, the form says the same words once the photo is saved, and "Save" leaves who sees it. If that happens later, before "Save", "Save" writes nothing and says "This wish has changed since you opened it, so saving now leaves who can see it as it is. Press “Save” again."; the next "Save" writes the rest.
 
 ### A wish (mine)
 - Photo, title, price and shop, link ("Open in shop"), note, categories (chips, editable), the glass label.
@@ -94,7 +100,7 @@ The profile avatar in the header of **Wishes** also opens **Me**. Icons come fro
 
 ### Add
 1. Camera opens at once; switch to gallery, or "Paste link" (epic 4).
-2. After the photo: the wish is saved at once as "Only me", in "All" (and in the category chip that was selected, if any), and the edit form opens with the photo, which says "Uploading…" until it is saved. Nothing waits for it: the form can be filled in, saved and left. A failed upload can be retried or replaced on the form, or later on the wish. Title is required.
+2. After the photo: the wish is saved at once as "Only me", in "All" (and in the category chip that was selected, if any), and the edit form opens with the photo, which says "Uploading…" until it is saved. Nothing waits for it: the form can be filled in, saved and left. Only once the photo is saved on the wish, the wish is read again, and "Save" waits that moment until the form can say who will see it. A failed upload can be retried or replaced on the form, or later on the wish. Title is required.
    - "Choose a photo" opens the system's picker, which shows the latest images first; a screenshot works like any photo.
    - Android may close the app while the camera is open. The photo it kept then goes to the category that was selected, or to the wish that was getting a new photo.
    - A wish that cannot be saved after "Add" is left is told in a toast ("Your new wish could not be saved. Add it again.").
@@ -169,6 +175,8 @@ The same words for the same things, in both languages. Docs, tickets, PRs and co
 | Chosen people | Utvalda personer |
 | Only chosen people | Bara utvalda |
 | Same as the lists | Som listorna |
+| Your choice here wins over the lists. | Ditt val här gäller före listorna. |
+| Saving does not change who can see it. | Att spara ändrar inte vem som ser den. |
 | Anyone with the link | Alla med länken |
 | Link + everyone (glass label) | Länk + alla |
 | Copy link / Copied | Kopiera länk / Kopierad |

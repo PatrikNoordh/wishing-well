@@ -183,7 +183,8 @@
     },
     "label": "Who can see this: {{who}}",
     "checking": "Checking…",
-    "unknown": "Not known"
+    "unknown": "Not known",
+    "open": "Who can see “{{title}}”: {{who}}"
   },
   "sharing": {
     "onlyMe": "Only you can see this",
@@ -224,6 +225,7 @@
     "endLinkTitle": "Stop sharing by link?",
     "endLinkText": "The link stops working for everyone who has it, also for those who have already opened it.",
     "endLinkConfirm": "Stop the link",
+    "changed": "This has changed since you looked. Check who sees it, then press “Done” again.",
     "linkSinceOpened": "This list is now shared by link. Check who sees it, then press “Done” again.",
     "notSaved": "Who sees “{{name}}” could not be saved.",
     "hint": "A new wish is private: nobody else sees it until you share “All” or a category it is in. Tap “Share” under a list’s name to choose who.",
@@ -249,7 +251,9 @@
       "peopleAndLink": "When you save, {{names}} and anyone with the link will see it.",
       "checking": "Checking who will see it when you save…",
       "unknown": "Who will see it when you save is not known right now."
-    }
+    },
+    "choiceStays": "Saving does not change who can see it.",
+    "changed": "This wish has changed since you opened it, so saving now leaves who can see it as it is. Press “Save” again."
   },
   "wishForm": {
     "titleLabel": "Title",
@@ -370,5 +374,23 @@
     "notSavedOf": "The photo of “{{title}}” could not be saved.",
     "newer": "“{{title}}” has a newer photo already, so yours was not used.",
     "wishNotSaved": "Your new wish could not be saved. Add it again."
+  },
+  "wishShare": {
+    "title": "Who can see this?",
+    "options": {
+      "lists": "Same as the lists",
+      "people": "Only chosen people",
+      "only_me": "Only me"
+    },
+    "nobody": "Nobody else sees it.",
+    "via": {
+      "contacts": "Via {{list}}: all your contacts",
+      "people": "Via {{list}}: {{names}}",
+      "link": "Via {{list}}: anyone with the link",
+      "none": "Its lists are not shared, so this lets nobody else see it."
+    },
+    "wins": "Your choice here wins over the lists.",
+    "byLink": "Someone who came by link and is not your contact cannot be checked, so they do not see it.",
+    "notSaved": "Who can see “{{title}}” could not be saved."
   }
 }

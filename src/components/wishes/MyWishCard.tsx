@@ -8,8 +8,10 @@ import type { Audience } from '@/lib/audience';
 
 import { useAudienceText } from './useAudienceText';
 
+type MyWishCardProps = { wish: Wish; audience: Audience; onShare: () => void };
+
 // One of the signed-in person's own wishes in the grid.
-export function MyWishCard({ wish, audience }: { wish: Wish; audience: Audience }) {
+export function MyWishCard({ wish, audience, onShare }: MyWishCardProps) {
   const router = useRouter();
   const price = useFormatPrice();
   const audienceText = useAudienceText();
@@ -23,6 +25,10 @@ export function MyWishCard({ wish, audience }: { wish: Wish; audience: Audience 
       uri={photo.uri}
       status={photo.status}
       label={audienceText.label(audience)}
+      labelButton={{
+        accessibilityLabel: audienceText.openLabel(audience, wish.title),
+        onPress: onShare,
+      }}
       onPress={() => router.navigate({ pathname: '/wish/[id]', params: { id: wish.id } })}
     />
   );

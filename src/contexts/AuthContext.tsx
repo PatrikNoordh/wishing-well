@@ -3,6 +3,7 @@ import { createContext, Fragment, useContext, useState, type PropsWithChildren }
 
 import { getSession, setSessionUserId, watchSession, type Session } from '@/lib/api/session';
 import { takeAfterSignIn } from '@/lib/afterSignIn';
+import { keepCameraTarget } from '@/lib/cameraTarget';
 import { keepRecoveredPhoto } from '@/lib/recoveredPhoto';
 
 type SessionState = {
@@ -29,6 +30,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     if (session) {
       takeAfterSignIn();
       keepRecoveredPhoto(null);
+      keepCameraTarget(null);
     }
     setSessionUserId(userId);
     queryClient.clear();

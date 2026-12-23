@@ -1,6 +1,7 @@
 // Sharing "All" and the categories: the choice applies on "Done", and Anna, Bo, Cleo and Dan
 // see exactly what the sharing line says, also when a save fails half way.
 import { act } from '@testing-library/react-native';
+import { onlineManager } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
 
@@ -26,7 +27,10 @@ const { owner, contact: bo, otherContact: cleo, stranger: dan } = PEOPLE;
 
 beforeAll(() => i18n.changeLanguage('en'));
 beforeEach(freshApp);
-afterEach(() => jest.restoreAllMocks());
+afterEach(() => {
+  jest.restoreAllMocks();
+  onlineManager.setOnline(true);
+});
 
 const list = (title: string) => mock.db.lists.find((l) => l.id === listId(title))!;
 const chosen = (title: string) =>
@@ -51,6 +55,13 @@ const closed = (title: string) =>
   waitFor(() => expect(screen.queryByRole('header', { name: `Share “${title}”` })).toBeNull());
 const failed = () => screen.findByText(/could not be saved\./);
 const settle = () => act(() => jest.advanceTimersByTimeAsync(1000));
+const reconnect = async () => {
+  await act(async () => {
+    onlineManager.setOnline(false);
+    onlineManager.setOnline(true);
+  });
+  await settle();
+};
 
 const pressShare = async () =>
   fireEvent.press(await screen.findByRole('button', { name: 'Share' }));
@@ -187,12 +198,47 @@ describe('the sharing sheet', () => {
     const read = holdNextRead(listShares, 'fetchMyListShares');
 
     await pressShare();
-    await choose(CHOSEN);
 
-    expect(button('Done')).toBeDisabled();
+    // No choice is taken before the earlier one is read.
+    expect(radio(CHOSEN)).toBeDisabled();
+    await choose(CHOSEN);
+    expect(radio(CHOSEN)).not.toBeChecked();
     await act(() => read.arrive());
-    await waitFor(() => expect(box('Cleo')).toBeChecked());
+    await waitFor(() => expect(radio(CHOSEN)).toBeEnabled());
+    await choose(CHOSEN);
+    expect(box('Cleo')).toBeChecked();
     await doneEnabled();
+
+    // And "Done" waits while it is read again.
+    read.holdAgain();
+    await reconnect();
+    expect(button('Done')).toBeDisabled();
+    expect(box('Cleo')).toBeDisabled();
+    await tick('Cleo');
+    await act(() => read.arrive());
+    await doneEnabled();
+    expect(box('Cleo')).toBeChecked();
+  });
+
+  it('takes no choice after a new read fails, until "Try again", and can be closed', async () => {
+    await openShare();
+    await choose(ONLY_ME);
+    const read = jest.spyOn(wishesApi, 'fetchWishes').mockRejectedValue(new ApiError('network'));
+    await reconnect();
+
+    screen.getAllByRole('radio').forEach((r) => expect(r).toBeDisabled());
+    expect(button('Done')).toBeDisabled();
+    expect(
+      within(screen.getByTestId('share-sheet')).getByRole('button', { name: 'Try again' }),
+    ).toBeOnTheScreen();
+    read.mockRestore();
+    await fireEvent.press(
+      within(screen.getByTestId('share-sheet')).getByRole('button', { name: 'Try again' }),
+    );
+    await waitFor(() => expect(radio(ONLY_ME)).toBeEnabled());
+    await press('button', 'Close');
+    await closed('Christmas');
+    expect(list('Christmas').share).toBe('contacts');
   });
 
   it('claims no choice when the sharing cannot be read, and offers "Try again"', async () => {
@@ -293,6 +339,22 @@ describe('the sharing sheet', () => {
     expect(write).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps what was chosen on screen while it is saved', async () => {
+    await openShare('Christmas');
+    await choose(CHOSEN);
+    await tick('Bo');
+    await doneEnabled();
+    const write = holdNextRead(listShares, 'addListShare');
+
+    await press('button', 'Done');
+    await settle();
+
+    expect(box('Bo')).toBeChecked();
+    expect(screen.queryByText('Check at least one person, or choose “Only me”.')).toBeNull();
+    await act(() => write.arrive());
+    await closed('Christmas');
+  });
+
   it('tells of a failure after it is closed', async () => {
     await openShare();
     await choose(EVERYONE);
@@ -380,10 +442,15 @@ describe('the sharing sheet', () => {
     await press('button', 'Close');
 
     await pressShare();
-    await choose(ONLY_ME);
     await settle();
 
-    expect(button('Done')).toBeDisabled();
+    // No choice is taken, so "Done" has nothing to save over the change on its way.
+    expect(radio(ONLY_ME)).toBeDisabled();
+    await choose(ONLY_ME);
+    expect(radio(ONLY_ME)).not.toBeChecked();
+    await press('button', 'Done');
+    await settle();
+    expect(write.calls()).toBe(1);
     await act(() => write.arrive());
   });
 
@@ -694,8 +761,18 @@ describe('the note about others who see the wishes', () => {
     const read = holdNextRead(wishesApi, 'fetchWishes');
 
     await pressShare();
-    await choose(ONLY_ME);
 
+    expect(radio(ONLY_ME)).toBeDisabled();
+    await choose(ONLY_ME);
+    expect(radio(ONLY_ME)).not.toBeChecked();
+    await act(() => read.arrive());
+    await waitFor(() => expect(radio(ONLY_ME)).toBeEnabled());
+    await choose(ONLY_ME);
+    await doneEnabled();
+
+    // And "Done" waits while they are read again.
+    read.holdAgain();
+    await reconnect();
     expect(button('Done')).toBeDisabled();
     await act(() => read.arrive());
     await doneEnabled();
@@ -781,5 +858,230 @@ describe('the delete question for a category', () => {
     await settle();
 
     expect(screen.getByText(/If it is shared by link, the link stops working/)).toBeOnTheScreen();
+  });
+
+  it('does not rule out a link while the sharing is being read', async () => {
+    await ask();
+    const read = holdNextRead(lists, 'fetchLists');
+
+    await press('button', 'Delete category');
+    await settle();
+
+    expect(screen.getByText(/If it is shared by link, the link stops working/)).toBeOnTheScreen();
+    await act(() => read.arrive());
+  });
+
+  it('does not rule out a link while the sharing is being written', async () => {
+    await openShare('Christmas');
+    await choose(ONLY_ME);
+    await doneEnabled();
+    const write = holdNextRead(lists, 'updateListShare');
+    await press('button', 'Done');
+    await press('button', 'Close');
+    await settle();
+    await press('button', 'Options for Christmas');
+
+    await press('button', 'Delete category');
+    await settle();
+
+    expect(screen.getByText(/If it is shared by link, the link stops working/)).toBeOnTheScreen();
+    await act(() => write.arrive());
+  });
+});
+
+describe('a sheet that something has changed under', () => {
+  const changed = () => screen.findByText(/has changed since you looked/);
+  const rows = (title: string) => mock.db.list_shares.filter((r) => r.list_id === listId(title));
+  const takeOut = (title: string, personId: string) => {
+    const row = rows(title).find((r) => r.person_id === personId)!;
+    mock.db.list_shares.splice(mock.db.list_shares.indexOf(row), 1);
+  };
+  const putIn = (title: string, personId: string) =>
+    mock.db.list_shares.push({ list_id: listId(title), person_id: personId });
+
+  /** "Christmas", shared with Bo alone, with its sheet open. */
+  async function openWithBo() {
+    list('Christmas').share = 'people';
+    putIn('Christmas', bo.id);
+    await openShare('Christmas');
+  }
+
+  it('saves what was tapped on the next "Done", once it has said so', async () => {
+    await openShare('Christmas');
+    await choose(ONLY_ME);
+    await doneEnabled();
+    list('Christmas').share = 'people';
+    await press('button', 'Done');
+    await changed();
+    await doneEnabled();
+
+    await press('button', 'Done');
+
+    await closed('Christmas');
+    expect(list('Christmas').share).toBe('private');
+  });
+
+  it('asks about a link made meanwhile, and then ends it', async () => {
+    await openShare('Christmas');
+    await choose(ONLY_ME);
+    await doneEnabled();
+    await act(async () => void (await lists.updateListShare(listId('Christmas'), 'link')));
+    await press('button', 'Done');
+    await screen.findByText(/now shared by link/);
+    await doneEnabled();
+    await press('button', 'Done');
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Stop the link' }));
+
+    await closed('Christmas');
+    expect(list('Christmas').share).toBe('private');
+  });
+
+  it('reads the list before the people, so a save between the two is not missed', async () => {
+    await openWithBo();
+    await choose(ONLY_ME);
+    await doneEnabled();
+    const slow = holdNextRead(lists, 'fetchList');
+    await press('button', 'Done');
+    await settle();
+    await act(async () => {
+      await listShares.addListShare({ list_id: listId('Christmas'), person_id: cleo.id });
+      await lists.updateListShare(listId('Christmas'), 'people');
+    });
+
+    await act(async () => slow.arrive());
+
+    expect(await changed()).toBeOnTheScreen();
+    expect(list('Christmas').share).toBe('people');
+  });
+
+  it('does not put back a person taken out on another phone', async () => {
+    await openWithBo();
+    await tick('Cleo');
+    await doneEnabled();
+    takeOut('Christmas', bo.id);
+
+    await press('button', 'Done');
+
+    expect(await changed()).toBeOnTheScreen();
+    expect(chosen('Christmas')).toEqual([]);
+    // The sheet follows what is read, and says who it will be.
+    await waitFor(() => expect(box('Bo')).not.toBeChecked());
+    expect(radio(/^Chosen people, Checked: Cleo\./)).toBeChecked();
+    await doneEnabled();
+    await press('button', 'Done');
+    await closed('Christmas');
+    expect(chosen('Christmas')).toEqual(['Cleo']);
+  });
+
+  it('does not close on a person added on another phone', async () => {
+    await openWithBo();
+    await tick('Bo');
+    await tick('Bo');
+    putIn('Christmas', cleo.id);
+
+    await press('button', 'Done');
+
+    expect(await changed()).toBeOnTheScreen();
+    await waitFor(() => expect(box('Cleo')).toBeChecked());
+    expect(chosen('Christmas')).toEqual(['Bo', 'Cleo']);
+  });
+
+  it('follows the reads for a person tapped off and on again', async () => {
+    await openWithBo();
+    await tick('Bo');
+    await tick('Bo');
+    await tick('Cleo');
+    await doneEnabled();
+    takeOut('Christmas', bo.id);
+
+    await press('button', 'Done');
+
+    expect(await changed()).toBeOnTheScreen();
+    expect(chosen('Christmas')).toEqual([]);
+  });
+
+  it('does not close as saved on a link that is gone', async () => {
+    await openShare('Birthday');
+    await choose(EVERYONE);
+    await choose(LINK);
+    list('Birthday').share = 'private';
+
+    await press('button', 'Done');
+
+    expect(await changed()).toBeOnTheScreen();
+    await waitFor(() => expect(radio(ONLY_ME)).toBeChecked());
+    expect(screen.queryByRole('radio', { name: LINK })).toBeNull();
+  });
+
+  it('ignores a tap on a link that is gone', async () => {
+    await openShare('Birthday');
+    await choose(EVERYONE);
+    await choose(LINK);
+    list('Birthday').share = 'private';
+    await press('button', 'Done');
+    await changed();
+    await waitFor(() => expect(radio(ONLY_ME)).toBeChecked());
+    await doneEnabled();
+
+    await press('button', 'Done');
+
+    await closed('Birthday');
+    expect(list('Birthday').share).toBe('private');
+  });
+
+  it('does not close when someone is added while it is being saved', async () => {
+    await openShare('Present for Bo');
+    await choose(CHOSEN);
+    await tick('Bo');
+    await doneEnabled();
+    const write = holdNextRead(listShares, 'addListShare');
+    await press('button', 'Done');
+    await settle();
+    putIn('Present for Bo', cleo.id);
+
+    await act(() => write.arrive());
+
+    expect(await changed()).toBeOnTheScreen();
+    await waitFor(() => expect(box('Cleo')).toBeChecked());
+  });
+
+  it('does not close on a choice made on another phone right after the switch', async () => {
+    await openShare('Christmas');
+    await choose(ONLY_ME);
+    await doneEnabled();
+    const write = holdNextRead(lists, 'updateListShare');
+    await press('button', 'Done');
+    await settle();
+    await act(async () => write.answer());
+    await settle();
+    list('Christmas').share = 'contacts';
+
+    await act(() => write.arrive());
+
+    expect(await changed()).toBeOnTheScreen();
+    await waitFor(() => expect(radio(EVERYONE)).not.toBeChecked());
+  });
+
+  it('keeps a link made just before the last write', async () => {
+    await openShare('Christmas');
+    await choose(CHOSEN);
+    await tick('Bo');
+    await doneEnabled();
+    const write = holdNextRead(listShares, 'addListShare');
+    await press('button', 'Done');
+    await settle();
+    list('Christmas').share = 'link';
+    mock.db.list_link_access.push({
+      list_id: listId('Christmas'),
+      user_id: dan.id,
+      created_at: '',
+    });
+
+    await act(() => write.arrive());
+
+    expect(await changed()).toBeOnTheScreen();
+    expect(list('Christmas').share).toBe('link');
+    expect(seenBy(listId('Christmas'))).toEqual(['Dan']);
   });
 });

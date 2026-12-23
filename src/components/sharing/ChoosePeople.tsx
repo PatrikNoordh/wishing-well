@@ -11,10 +11,11 @@ type ChoosePeopleProps = {
   contacts: readonly Person[];
   isChosen: (personId: string) => boolean;
   onToggle: (personId: string) => void;
+  disabled?: boolean;
 };
 
 // A checkbox for each of my contacts.
-export function ChoosePeople({ contacts, isChosen, onToggle }: ChoosePeopleProps) {
+export function ChoosePeople({ contacts, isChosen, onToggle, disabled }: ChoosePeopleProps) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
 
@@ -28,6 +29,7 @@ export function ChoosePeople({ contacts, isChosen, onToggle }: ChoosePeopleProps
       leading={<Avatar name={name} id={id} />}
       checked={isChosen(id)}
       onPress={() => onToggle(id)}
+      disabled={disabled}
     />
   ));
 }

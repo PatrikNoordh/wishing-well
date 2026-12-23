@@ -37,11 +37,18 @@ export function useRecoveredPhoto() {
   });
 
   useEffect(() => {
-    if (Platform.OS !== 'android') return;
+    // Only Android hands a photo back. Without one, what a picker that never answered was opened
+    // for is forgotten.
+    if (Platform.OS !== 'android') {
+      keepCameraTarget(null);
+      return;
+    }
+    const left = JSON.stringify(readCameraTarget());
     ImagePicker.getPendingResultAsync()
       .then((result) => {
-        if (!result || !('canceled' in result) || result.canceled) return;
-        open(result.assets[0]);
+        if (result && 'canceled' in result && !result.canceled) open(result.assets[0]);
+        // Unless a picker has been opened for something else meanwhile.
+        else if (JSON.stringify(readCameraTarget()) === left) keepCameraTarget(null);
       })
       // There is no photo to save, and nothing the person asked for just now.
       .catch(() => {});

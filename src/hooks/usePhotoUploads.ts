@@ -7,11 +7,13 @@ import { useNotice } from '@/contexts/NoticeContext';
 import { useUploadStore, type Upload } from '@/contexts/PhotoUploadsContext';
 import { useDeletePhoto, useUploadPhoto } from '@/hooks/usePhotos';
 import { useUpdateWish } from '@/hooks/useWishes';
-import { ApiError } from '@/lib/api/errors';
+import { ApiError, SharingChangedError } from '@/lib/api/errors';
 import { newPhotoPath } from '@/lib/api/photos';
 import { watchSession } from '@/lib/api/session';
 import type { Wish } from '@/lib/api/types';
-import { fetchWish } from '@/lib/api/wishes';
+import { fetchWish, type WishAsRead } from '@/lib/api/wishes';
+import { keepWrittenAt, markChosen, writtenAt } from '@/lib/chosenWishes';
+import { NEW_WISH_AUDIENCE } from '@/lib/constants';
 import { preparePhoto, type Photo } from '@/lib/preparePhoto';
 import { queryKeys } from '@/lib/queryKeys';
 import { readAgain } from '@/lib/readAgain';
@@ -29,7 +31,7 @@ export function usePhotoUploads() {
   const tell = useNotice();
   const { mutateAsync: upload } = useUploadPhoto();
   const { mutateAsync: removeFile } = useDeletePhoto();
-  const { mutateAsync: update } = useUpdateWish();
+  const { mutateAsync: update } = useUpdateWish({ ofPhoto: true });
   // The session this screen was opened in, and so whose wish and photo this is.
   const [stillSignedIn] = useState(watchSession);
 
@@ -75,6 +77,25 @@ export function usePhotoUploads() {
   const allBut = (wishId: string, kept: string | null | undefined) =>
     [...store.files(wishId)].filter((path) => path !== kept);
 
+  /**
+   * Points the row at a sent file. On a new wish that nobody has chosen for yet, the write tells
+   * this phone's own from one made elsewhere (lib/chosenWishes): after one of those "Save" leaves
+   * who sees the wish alone, and the photo is still written.
+   */
+  const attach = async (wish: Wish, path: string) => {
+    const write = (was?: WishAsRead) =>
+      step(() => update({ wishId: wish.id, changes: { image_path: path }, was }));
+    const at = writtenAt(wish.id);
+    if (!at || wish.audience !== NEW_WISH_AUDIENCE) return write();
+    try {
+      keepWrittenAt(wish.id, (await write({ updated_at: at })).updated_at);
+    } catch (error) {
+      if (!(error instanceof SharingChangedError)) throw error;
+      markChosen(wish.id);
+      await write();
+    }
+  };
+
   const run = async (wishId: string, job: Upload) => {
     // False once a newer photo has been picked for the wish, or this one has been dropped.
     const isCurrent = () => store.get(wishId)?.path === job.path;
@@ -91,7 +112,8 @@ export function usePhotoUploads() {
       const prepared = (job.prepared ??= await step(() => preparePhoto(job.photo)));
       if (!isCurrent()) return;
       await step(() => upload({ uri: prepared, path: job.path }));
-      const saved = (await read()).image_path;
+      const wish = await read();
+      const saved = wish.image_path;
       if (!isCurrent()) return discard(wishId, [job.path]);
       // Already there when the answer to the write was lost.
       if (saved !== job.path) {
@@ -103,10 +125,7 @@ export function usePhotoUploads() {
           return discard(wishId, allBut(wishId, saved));
         }
         if (saved) store.files(wishId).add(saved);
-        await store.write(
-          wishId,
-          step(() => update({ wishId, changes: { image_path: job.path } })),
-        );
+        await store.write(wishId, attach(wish, job.path));
       }
       // The newer photo takes it from here, and removes this one with the rest.
       if (!isCurrent()) return;
@@ -131,6 +150,16 @@ export function usePhotoUploads() {
     void run(wishId, job);
   };
 
+  const drop = async (wishId: string) => {
+    const sent = [...store.files(wishId)];
+    store.remove(wishId);
+    // Nothing was ever sent for it.
+    if (sent.length === 0) return;
+    // A write whose answer was lost shows now.
+    readWishAgain(wishId);
+    await discard(wishId, sent);
+  };
+
   return {
     start: (wishId: string, photo: Photo, inSight?: () => boolean) => {
       const path = newPhotoPath(userId);
@@ -143,14 +172,17 @@ export function usePhotoUploads() {
       if (job?.status === 'failed') go(wishId, { ...job, status: 'uploading', error: undefined });
     },
     /** Gives up on the new photo, or clears up after a wish that has been deleted. */
-    drop: async (wishId: string) => {
-      const sent = [...store.files(wishId)];
-      store.remove(wishId);
-      // Nothing was ever sent for it.
-      if (sent.length === 0) return;
-      // A write whose answer was lost shows now.
-      readWishAgain(wishId);
-      await discard(wishId, sent);
+    drop,
+    /** For a delete that was not answered: clears up if the wish turns out to be gone. */
+    dropIfGone: async (wishId: string) => {
+      if (store.files(wishId).size === 0) return;
+      try {
+        if (await step(() => fetchWish(wishId))) return;
+      } catch {
+        // It cannot be told, so the files stay.
+        return;
+      }
+      await drop(wishId);
     },
   };
 }

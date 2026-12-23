@@ -183,7 +183,8 @@
     },
     "label": "Vem ser den: {{who}}",
     "checking": "Kollar…",
-    "unknown": "Okänt"
+    "unknown": "Okänt",
+    "open": "Vem ser ”{{title}}”: {{who}}"
   },
   "sharing": {
     "onlyMe": "Bara du ser",
@@ -224,6 +225,7 @@
     "endLinkTitle": "Sluta dela med länk?",
     "endLinkText": "Länken slutar fungera för alla som har den, också för dem som redan har öppnat den.",
     "endLinkConfirm": "Stäng av länken",
+    "changed": "Det har ändrats sedan du tittade. Kolla vem som ser och tryck på ”Klar” igen.",
     "linkSinceOpened": "Listan delas nu med länk. Kontrollera vem som ser den och tryck ”Klar” igen.",
     "notSaved": "Det gick inte att spara vem som ser ”{{name}}”.",
     "hint": "En ny önskan är privat: ingen annan ser den förrän du delar ”Allt” eller en kategori den finns i. Tryck på ”Dela” under listans namn för att välja vem.",
@@ -249,7 +251,9 @@
       "peopleAndLink": "När du sparar ser {{names}} och alla med länken den.",
       "checking": "Kollar vem som ser den när du sparar…",
       "unknown": "Vem som ser den när du sparar är okänt just nu."
-    }
+    },
+    "choiceStays": "Att spara ändrar inte vem som ser den.",
+    "changed": "Önskan har ändrats sedan du öppnade den, så att spara nu ändrar inte vem som ser den. Tryck på ”Spara” igen."
   },
   "wishForm": {
     "titleLabel": "Titel",
@@ -370,5 +374,23 @@
     "notSavedOf": "Bilden till ”{{title}}” kunde inte sparas.",
     "newer": "”{{title}}” har redan en nyare bild, så din användes inte.",
     "wishNotSaved": "Din nya önskan kunde inte sparas. Lägg till den igen."
+  },
+  "wishShare": {
+    "title": "Vem ser den?",
+    "options": {
+      "lists": "Som listorna",
+      "people": "Bara utvalda",
+      "only_me": "Bara jag"
+    },
+    "nobody": "Ingen annan ser den.",
+    "via": {
+      "contacts": "Via {{list}}: alla dina kontakter",
+      "people": "Via {{list}}: {{names}}",
+      "link": "Via {{list}}: alla med länken",
+      "none": "Listorna delas inte, så ingen annan ser den den vägen."
+    },
+    "wins": "Ditt val här gäller före listorna.",
+    "byLink": "Den som kom via länk och inte är din kontakt kan inte kryssas i och ser den inte.",
+    "notSaved": "Vem som ser ”{{title}}” kunde inte sparas."
   }
 }

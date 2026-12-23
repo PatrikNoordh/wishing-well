@@ -74,6 +74,9 @@ export function useAudienceText() {
     names,
     values,
     onSave,
+    // The button on a card: among many cards it has to say which wish it is for.
+    openLabel: (audience: Audience, title: string) =>
+      t('audience.open', { title, who: spoken(audience) }),
     label: (audience: Audience) => ({
       icon: SHARING_ICONS[audience.kind],
       text: short(audience),
