@@ -451,6 +451,7 @@ Format: `- [ ] <What is wrong or could be better> — <file or screen> (found in
 - [ ] "You're buying it" takes two lines on a card at 360 dp — `ReserveControl`, WISH-31 (found in the emulator test)
 - [ ] Changing the system font size while the app is open restarts the screen and loses typed text, because Android recreates the activity — `configChanges`, needs a config plugin and a new build (found in the emulator test)
 - [ ] No test fails when a save answered after a log out is written back into the cleared cache: the guard is the `?.` in `showWritten` — `src/hooks/useWishes.ts` (found in the pre-push review of the emulator fixes)
+- [ ] A screen already open re-reads on reconnect or when it is opened again, but not when the app comes back to the front, so a list whose link was replaced stays on screen until then: TanStack Query's `focusManager` is not wired to `AppState` — `src/components/AppProviders.tsx` (found in WISH-34)
 
 ## Found while reviewing PRs
 

@@ -57,6 +57,7 @@ How Wishing Well keeps data from being lost, left half done, or seen or changed 
 | A connection | client delete by either side | the connection, then the cleanup trigger in the same transaction (check 24) |
 | A block (created) | client insert by the blocker | the block, then `blocks_cleanup` in the same transaction: the connection (and through it `connections_cleanup`), link access both ways, reservations both ways (check 33) |
 | A link | the owner sets `share` away from `link`, or asks for a new link | the code and every access row in the same statement (checks 29, 30) |
+| A new link ("New link", `useRegenerateListLink`) | the link is read, and `regenerate_list_link()` is called only if it is still the one on screen at the press and the session that asked is still on | one statement in the database. A lost answer is told as not confirmed, and the link is read again. What two phones can still do is in Two phones (`src/test/screens/linkSharing.test.tsx`, `src/test/rules/twoPhonesLink.test.tsx`, on mock data) |
 | An invite | client delete by the inviter | one row |
 | An account | the `delete-account` Edge Function (WISH-10) | the photo folder first, then the Auth user with the service role; the rest cascades in one statement, the main list included (check 34). If the folder delete fails, nothing else is deleted and the call can be repeated |
 
@@ -66,7 +67,9 @@ How Wishing Well keeps data from being lost, left half done, or seen or changed 
 - A save elsewhere that has not made its last write (still on its way, or failed half way) has left no mark on the list or wish. Under chosen people its additions and removals are seen at the read; under another choice, or made after the read, this save goes on over them. A save still on its way is then refused at its last write, if this one wrote the choice.
 - A save completed elsewhere after this one stands, as the later choice.
 
-This phone's own edit of a wish waits for a "Done" on it that is still saving, and the other way round (`wishWriteScope`, `src/test/rules/ownEditWhileSharing.test.tsx`), so neither refuses the other. A category's "Rename" has its "Save" held until no write of the lists is on its way. One phone can meet the message still: if a wish's photo is written to it while "Done" on the same wish is saving, the last write is refused and the sheet says that it has changed. The next "Done" saves (`src/test/rules/privateUntilSaved.test.tsx`).
+This phone's own edit of a wish waits for a "Done" on it that is still saving, and the other way round (`wishWriteScope`, `src/test/rules/ownEditWhileSharing.test.tsx`), so neither refuses the other. A category's "Rename" has its "Save" held until no write of the lists is on its way. A link has the same limit, as it is read and then acted on. "New link": a link made on another phone between this phone's read and its own call is replaced too, and one that another phone ended there is refused by the database (`list_not_shared_by_link`). "Copy link" and "Share": a link replaced or ended on another phone between the read at the press and the handing out is handed out dead; it shows nobody anything. A screen already open re-reads on the next opening or reconnect, not when the app comes back to the front (`TICKETS.md`).
+
+One phone can meet the message still: if a wish's photo is written to it while "Done" on the same wish is saving, the last write is refused and the sheet says that it has changed. The next "Done" saves (`src/test/rules/privateUntilSaved.test.tsx`).
 
 
 ---
@@ -132,6 +135,7 @@ Each runs past RLS to answer one question about the caller, or to do one control
 | A reservation reveals a hidden wish exists | reservations follow `can_view_wish`; trying to reserve a hidden wish is refused before the unique key is checked | checks 18, 21 |
 | A former contact keeps access ("all contacts" still set) | every path needs a current connection; cleanup removes their choices | checks 24, 25 |
 | Sharing with a stranger | `list_shares` and `wish_audience` inserts need `is_connected` | check 15 |
+| The names under "Opened by" tell more than a name | the answer holds the id and the name, never the birthday, and goes to the list's owner only. **On mock data** (`fetchListOpeners`): the database function is WISH-6's, with its own check | `src/lib/api/sharing.test.ts`, `src/test/screens/linkSharing.test.tsx` |
 | Guessing a link | the code is 32 random hex characters, readable only by the owner | check 26 |
 | A link that is passed on too far | the owner makes a new link, or stops sharing by link; everyone who came through the old one loses access | checks 29, 30 |
 | A link list shows wishes for chosen people or "only me" | the same `can_view_wish`; overrides win over a link too | check 27 |
