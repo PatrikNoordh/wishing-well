@@ -1,13 +1,13 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useEffectEvent } from 'react';
 
-import { takeArrival } from '@/lib/arrival';
+import { takeAfterSignIn } from '@/lib/afterSignIn';
 
 /** Goes on to where the person was headed before signing in. For the signed-in tabs. */
-export function useArrival() {
+export function useAfterSignIn() {
   const router = useRouter();
   const open = useEffectEvent(() => {
-    const next = takeArrival();
+    const next = takeAfterSignIn();
     if (next) router.navigate(next);
   });
   // After the effect, when the navigator that just appeared can take it.

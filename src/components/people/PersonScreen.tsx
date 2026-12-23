@@ -27,7 +27,7 @@ import { spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
 import { useAppTheme } from '@/theme/useAppTheme';
 
-import { PersonWish } from './PersonWish';
+import { PersonWishCard } from './PersonWishCard';
 import { useBirthdayText } from './useBirthdayText';
 
 type PersonScreenProps = {
@@ -136,7 +136,7 @@ export function PersonScreen({ personId, listId }: PersonScreenProps) {
     <Screen scroll={false} padded={false} overlay={overlay}>
       <WishGrid
         wishes={shown}
-        renderWish={(wish) => <PersonWish wish={wish} reserve={reservation(wish)} />}
+        renderWish={(wish) => <PersonWishCard wish={wish} reserve={reservation(wish)} />}
         header={header}
         empty={<Empty text={t('person.empty')} />}
       />

@@ -1,10 +1,10 @@
 import { useLocalSearchParams } from 'expo-router';
 
-import { AddWish } from '@/components/wishes/AddWish';
+import { AddWishScreen } from '@/components/wishes/AddWishScreen';
 import { categoryParams } from '@/lib/routeParams';
 
 export default function AddRoute() {
   const { category } = categoryParams.parse(useLocalSearchParams());
 
-  return <AddWish categoryId={category} />;
+  return <AddWishScreen categoryId={category} />;
 }

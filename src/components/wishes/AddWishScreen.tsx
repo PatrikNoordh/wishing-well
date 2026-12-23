@@ -26,7 +26,7 @@ const PICKER_OPTIONS: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'],
 type Problem = 'denied' | 'unavailable' | 'pickFailed';
 
 // Opens the camera at once. The photo is saved as a wish, and then gets its name.
-export function AddWish({ categoryId }: { categoryId?: string }) {
+export function AddWishScreen({ categoryId }: { categoryId?: string }) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
   const router = useRouter();

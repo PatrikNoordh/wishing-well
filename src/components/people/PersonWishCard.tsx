@@ -4,14 +4,14 @@ import { useFormatPrice } from '@/hooks/useFormatPrice';
 import { usePhotoUrl } from '@/hooks/usePhotos';
 import type { Wish } from '@/lib/api/types';
 
-type PersonWishProps = {
+type PersonWishCardProps = {
   wish: Wish;
   // Without it, what is taken is not known, and nothing is offered.
   reserve?: Omit<ReserveControlProps, 'wishTitle'>;
 };
 
 // One of someone else's wishes in the grid.
-export function PersonWish({ wish, reserve }: PersonWishProps) {
+export function PersonWishCard({ wish, reserve }: PersonWishCardProps) {
   const price = useFormatPrice();
   const photo = usePhotoUrl(wish.image_path);
 

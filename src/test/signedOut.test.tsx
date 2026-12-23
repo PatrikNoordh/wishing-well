@@ -4,7 +4,7 @@ import { screen } from 'expo-router/testing-library';
 
 import { PEOPLE, SEED_CODES } from '@/lib/api/mock/seed';
 import { mock } from '@/lib/api/mock/server';
-import { takeArrival } from '@/lib/arrival';
+import { takeAfterSignIn } from '@/lib/afterSignIn';
 import { i18n } from '@/lib/i18n';
 
 import { freshApp, openApp, seededId } from './setupScreens';
@@ -31,7 +31,7 @@ describe('a signed-out person', () => {
   beforeEach(() => {
     freshApp();
     mock.userId = null;
-    takeArrival();
+    takeAfterSignIn();
     // The router says it will not go there.
     jest.spyOn(console, 'warn').mockImplementation(() => {});
   });

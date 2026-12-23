@@ -6,7 +6,7 @@ import type { Href } from 'expo-router';
 // wishingwell://invite/<code> and wishingwell://l/<code>, with or without the scheme.
 const LINK = /^(?:[a-z][a-z0-9+.-]*:)?\/*(invite|l)\/([0-9a-f]{32})\/?(?:[?#].*)?$/i;
 
-let arrival: Href | null = null;
+let afterSignIn: Href | null = null;
 
 /** The link in an address from outside the app, if it is one of the two kinds. */
 export function parseLink(path: string): Href | null {
@@ -15,15 +15,15 @@ export function parseLink(path: string): Href | null {
   return { pathname: kind === 'l' ? '/l/[code]' : '/invite/[code]', params: { code } };
 }
 
-export function keepArrival(href: Href) {
-  arrival = href;
+export function keepAfterSignIn(href: Href) {
+  afterSignIn = href;
 }
 
-export const hasArrival = () => arrival !== null;
+export const hasAfterSignIn = () => afterSignIn !== null;
 
 /** Hands it over once. */
-export function takeArrival(): Href | null {
-  const next = arrival;
-  arrival = null;
+export function takeAfterSignIn(): Href | null {
+  const next = afterSignIn;
+  afterSignIn = null;
   return next;
 }

@@ -12,7 +12,7 @@ import { ApiError, errorKey } from '@/lib/api/errors';
 import { PersonScreen } from './PersonScreen';
 
 // A list opened from a link: the link is recorded first, and then the list can be read.
-export function LinkScreen({ code }: { code: string }) {
+export function ListLinkScreen({ code }: { code: string }) {
   const { t } = useTranslation();
   const { userId } = useAuth();
   const goBack = useGoBack();

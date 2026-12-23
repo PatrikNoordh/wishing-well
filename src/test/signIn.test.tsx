@@ -12,7 +12,7 @@ import { addUser } from '@/lib/api/mock/db';
 import { SEED_CODES, PEOPLE } from '@/lib/api/mock/seed';
 import { mock, setMockNetwork, setMockSignInCode } from '@/lib/api/mock/server';
 import { mockUserId } from '@/lib/api/mock/signIn';
-import { takeArrival } from '@/lib/arrival';
+import { takeAfterSignIn } from '@/lib/afterSignIn';
 import { i18n } from '@/lib/i18n';
 import { peekRecoveredPhoto } from '@/lib/recoveredPhoto';
 
@@ -66,7 +66,7 @@ beforeAll(() => i18n.changeLanguage('en'));
 beforeEach(() => {
   freshApp();
   mock.userId = null;
-  takeArrival();
+  takeAfterSignIn();
   jest.clearAllMocks();
 });
 
@@ -476,7 +476,7 @@ describe('the first sign-in', () => {
 
 describe('a link opened while signed out', () => {
   // The test renderer keeps only the path of an address. The phone hands the whole of it to
-  // +native-intent, which arrival.test.ts covers.
+  // +native-intent, which afterSignIn.test.ts covers.
   const invite = `/invite/${SEED_CODES.inviteFromOwner}`;
   const listLink = `/l/${SEED_CODES.birthdayLink}`;
   const access = () => mock.db.list_link_access.map((row) => row.user_id);

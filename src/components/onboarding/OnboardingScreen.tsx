@@ -11,7 +11,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useColumns } from '@/hooks/useColumns';
 import { useUpdateProfile } from '@/hooks/useProfile';
 import { errorKey } from '@/lib/api/errors';
-import { hasArrival, keepArrival } from '@/lib/arrival';
+import { hasAfterSignIn, keepAfterSignIn } from '@/lib/afterSignIn';
 import { parseBirthday } from '@/lib/birthday';
 import { BIRTH_YEAR_MIN, DISPLAY_NAME_MAX_LENGTH } from '@/lib/constants';
 import { spacing } from '@/theme/spacing';
@@ -48,7 +48,7 @@ export function OnboardingScreen() {
       {
         onSuccess: () => {
           // Straight to the camera, unless a link is what brought the person here.
-          if (!hasArrival()) keepArrival('/add');
+          if (!hasAfterSignIn()) keepAfterSignIn('/add');
           finishOnboarding();
         },
       },

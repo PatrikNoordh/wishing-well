@@ -2,7 +2,7 @@ import { useGlobalSearchParams, useRouter } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 
 import { TabBar } from '@/components/ui/TabBar';
-import { useArrival } from '@/hooks/useArrival';
+import { useAfterSignIn } from '@/hooks/useAfterSignIn';
 import { useRecoveredPhoto } from '@/hooks/useRecoveredPhoto';
 import { categoryParams } from '@/lib/routeParams';
 
@@ -11,7 +11,7 @@ export default function TabsLayout() {
   // The category chip that is selected, when the Wishes tab is in front.
   const { category } = categoryParams.parse(useGlobalSearchParams());
   useRecoveredPhoto();
-  useArrival();
+  useAfterSignIn();
 
   // `navigate`, so a double tap opens one Add and one camera.
   const addWish = () =>
