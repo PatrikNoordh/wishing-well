@@ -31,6 +31,8 @@ How Wishing Well keeps data from being lost, left half done, or seen or changed 
 | `reservations` | `reserved_by`; one per wish (`wish_id` is the key) | `wishes(id)` cascade · `profiles(id)` cascade | nothing |
 | `storage.objects`, bucket `wish-images` | the first folder of the path, `<owner_id>/<file>` | none to the tables | nothing. Private bucket, JPEG/PNG/WebP, at most 5 MB |
 
+**On the phone.** `expo-sqlite` holds the chosen language and theme (`src/lib/settings.ts`), nothing about a person. No email address is stored or logged.
+
 **Kept in step by the database, not by the client** (security rule 5):
 
 - `lists.owner_id`, `wishes.owner_id` and `reservations.reserved_by` default to `auth.uid()` and are not in any grant (checks 16, 22). Owners and `is_main` never change (`owner_change_not_allowed`; `is_main` not granted, check 17).
@@ -123,6 +125,10 @@ Each runs past RLS to answer one question about the caller, or to do one control
 | A link viewer sees the owner's other lists | access is per list; other lists keep their own `share` | check 27 |
 | Being findable exposes the profile (birthday) or lists | `search_profiles` returns name and handle only; `can_see_profile` ignores `discoverable` | check 32 |
 | Search used to list everyone | at least 3 characters, prefix only, `%` and `_` escaped, at most 20 hits, opt-in | check 32 |
+| A signed-out person, or the next one to sign in, sees the last one's screens | the signed-in screens exist only for a signed-in person with a name (`src/components/RootStack.tsx`); sign-out clears the cache and drops a waiting link and a held photo | `src/test/signedOut.test.tsx`, `src/test/signIn.test.tsx` (on mock data) |
+| A link opened while signed out is acted on as the wrong person | it waits in memory only, is taken once by whoever signs in next, and is dropped on sign-out. An invite still needs "Accept" | `src/test/signIn.test.tsx`, `src/lib/arrival.test.ts` (on mock data) |
+| A photo Android held goes to whoever signs in next | it is taken only if someone was signed in when the app started (`useRecoveredPhoto`) | `src/test/signIn.test.tsx` (on mock data) |
+| The mock sign-in, which takes any code, reaches a family's phone | every mock request and session write refuses outside a development build | `src/test/mockSignInGuard.test.tsx` |
 | A blocked person still sees or reaches you | `is_blocked` in every visibility function, in search, invites and links; the block row is hidden from them | check 33 |
 
 ### The owner never learns a wish is reserved
@@ -133,7 +139,7 @@ Each runs past RLS to answer one question about the caller, or to do one control
 | Try to reserve (refused only if taken?) | insert is refused for the owner before the unique key is checked, also with `on conflict do nothing` | check 20 |
 | Delete a reservation and count rows | delete only by the reserver | check 20 |
 | A column or count on `wishes` | there is none | schema review (`/wish-data-safety full`) |
-| A cached query in the app after switching accounts | query keys include the user id; a switch of person clears the cache and remounts the screens. Sign-out does the same with WISH-32 | `src/test/switchPerson.test.tsx`, `src/lib/queryKeys.test.ts` (on mock data); WISH-7 AC4, WISH-16 AC4 |
+| A cached query in the app after switching accounts | query keys include the user id; a switch of person and a sign-out clear the cache and remount the screens | `src/test/switchPerson.test.tsx`, `src/test/signIn.test.tsx`, `src/lib/queryKeys.test.ts` (on mock data); WISH-7 AC4, WISH-16 AC4 |
 | The app reads reservations, or offers one, on the owner's own wish, reached by their own list link or own person address | Both addresses lead to the owner's own wishes (`src/app/person/[id].tsx`, `LinkScreen`), which read no reservations; `PersonScreen` renders no reserve control on a wish of the signed-in person | `src/test/peopleScreens.test.tsx` (on mock data) |
 | A push message or an email | none exist in v1 | — (rule 1 covers future ones) |
 
@@ -148,7 +154,7 @@ There is no shared transaction between Postgres and Storage, and none across two
 | Add a photo to a wish (WISH-14) | wish row first, then upload, then `image_path` | a wish without a photo (retry offered); or a file in the owner's folder that no wish points at, readable only by the owner |
 | Replace or delete a photo | delete the old file, then update or delete the row | a wish without a photo |
 | Delete an account (WISH-10) | folder first, then the Auth user | a half-deleted folder, and the account still there; running it again finishes |
-| Reserve a wish, or undo (no Storage; `useReservations.ts`, `PersonScreen`) | the write, then the reservations read again; the buttons are off until that read has succeeded, so the holder is never told that someone got there first (`src/test/reservationPending.test.tsx`, `src/test/peopleScreens.test.tsx`, on mock data) | the read fails: the buttons stay off, with "Try again" |
+| Reserve a wish, or undo (no Storage; `useReservations.ts`, `PersonScreen`) | the write, then the reservations read again; the buttons are off until that read has succeeded, so what was just reserved on a screen is not offered there again (`src/test/reservationPending.test.tsx`, `src/test/peopleScreens.test.tsx`, on mock data). The holder can still be told "Someone got there first" after reserving on another phone, or pressing twice before the screen is drawn again (`TICKETS.md`, WISH-16) | the read fails: the buttons stay off, with "Try again" |
 
 ---
 
@@ -164,6 +170,7 @@ There is no shared transaction between Postgres and Storage, and none across two
 - **A link needs an account.** Opening a link signs you in first and records that you opened it, so the owner can see who came and a new link can shut them out. A web page without an account is a later idea.
 - **Whoever sees a list sees its owner's profile, birthday included.** Fine for contacts and for a link the owner sent. For public lists (prepared, no screen in v1) the birthday may need its own setting; decide before public lists get a screen.
 - **Being findable opens nothing.** It only makes name and handle show up in search. Whether a found person can then send an invite is decided with the search screen.
+- **Language and theme may be in Android's backup.** `allowBackup` is on, and these two settings are harmless and welcome on a new phone. The session WISH-6 stores is a separate decision (`TICKETS.md`).
 - **A block is silent and one-way to lift.** The blocked person is not told; lifting a block does not bring back the contact, link access or reservations.
 
 ## 6. Human steps
