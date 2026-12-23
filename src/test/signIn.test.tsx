@@ -131,10 +131,11 @@ describe('sign-in', () => {
     await type('Code', '123456');
     await screen.findByText(/That code has expired/);
     mock.delayMs = 500;
+    const focus = jest.mocked(nativeMethods.focus);
+    // Locking the field asks for no focus: only unlocking it does.
+    focus.mockClear();
     await press('button', 'Send a new code');
     await screen.findByRole('button', { name: 'Sending…' });
-    const focus = jest.mocked(nativeMethods.focus);
-    focus.mockClear();
 
     expect(screen.getByLabelText('Code').props.editable).toBe(false);
     await type('Code', '222222');
