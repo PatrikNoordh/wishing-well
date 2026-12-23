@@ -74,12 +74,15 @@ The profile avatar in the header of **Wishes** also opens **Me**. Icons come fro
 ### Invite (opened from a link)
 - "Anna wants to add you as a contact." → "Accept" / "Not now".
 - After accepting: "You're now contacts. Anna chooses what you get to see."
-- Errors: used, expired, own invite, already contacts — each with its own message.
+- Errors: used, expired, own invite, already contacts — each with its own message, shown after "Accept". Before it, an unknown, used or expired invite answers alike: "This invite no longer works. Ask for a new one."
 
 ### A person
 - Name, birthday ("Birthday in 12 days").
 - **"All I can see"** and chips for the categories shared with me. Nothing hints at what I cannot see.
 - Cards with photo, title, price, shop and **"Reserved"** or **"I'll buy it"**. My own reservation shows "You're buying it" and "Undo". If someone else reserved it a moment earlier: "Someone got there first".
+- The reserve buttons are off while a reservation is on its way and until what is taken has been read again, also when that read fails.
+- Someone who cannot be seen, for whatever reason: "This person cannot be shown." Nothing shared: "Nothing here yet."
+- My own page is "All": a link or an address that leads to myself goes there.
 
 ### Reserved
 - Everything I have reserved, grouped by person: photo, title, price, link.
@@ -192,3 +195,10 @@ The same words for the same things, in both languages. Docs, tickets, PRs and co
 | When you save, anyone with the link will see it. | När du sparar ser alla med länken den. |
 | Checking who will see it when you save… | Kollar vem som ser den när du sparar… |
 | Who will see it when you save is not known right now. | Vem som ser den när du sparar är okänt just nu. |
+| Nothing here yet. | Inget här än. |
+| This person cannot be shown. | Den här personen går inte att visa. |
+| No contacts yet. | Inga kontakter än. |
+| Open invites / Invite link / Valid until … | Väntande inbjudningar / Inbjudningslänk / Gäller till … |
+| Birthday today | Fyller år i dag |
+| You're now contacts. | Nu är ni kontakter. |
+| This invite no longer works. Ask for a new one. | Inbjudan fungerar inte längre. Be om en ny. |
