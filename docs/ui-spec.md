@@ -34,7 +34,7 @@ The profile avatar in the header of **Wishes** also opens **Me**. Icons come fro
 
 ### My wishes ("All")
 - Header: "All", a sharing line under it ("Only you can see this" / "Shared with all your contacts" / "Shared with Bo, Cleo +2"), tap to change.
-- **Category chips** in a horizontal row: "All", "Christmas", "Birthday", "Home decor" …, and "+ New category". A chip filters the grid; a long-press opens the category's menu (rename, share, delete).
+- **Category chips** in a horizontal row: "All", "Christmas", "Birthday", "Home decor" …, and "New category" with a plus, last. A chip filters the grid; a long-press opens the category's menu (rename, delete; share comes with WISH-13).
 - A grid of wish cards: photo, title, price and shop.
 - **Glass label** in the top-left corner of each photo, on my own cards only: who sees the wish, whichever way. "Everyone", "Bo, Cleo +2", "Only me". Tap opens **Who can see this?**.
 - While who sees a wish or list is being read, the label and the sharing line say "Checking…"; after a failed read, "Not known", with "Try again". Old data is never used to say "Only me". A saved name and photo show at once, before that read.
@@ -42,7 +42,14 @@ The profile avatar in the header of **Wishes** also opens **Me**. Icons come fro
 - Empty: "Your first wish", the slogan under it, and a button to the camera.
 
 ### A category (mine)
-- The same grid filtered to the category, with the category's own sharing line and "Share".
+- The same grid filtered to the category, with the category's own sharing line and, from WISH-13, "Share".
+- Beside the name, a menu button ("Options for Christmas") with "Rename" and "Delete category", the same menu as a long-press on the chip. "Delete category" asks first ("Delete “Christmas”?", "The category is removed. Its wishes stay in All.", with "and its link stops working" for a list shared by link).
+- "Choose wishes": every wish of mine with a checkbox, applied on "Done"; closing changes nothing. For a shared category the sheet says above "Done" who will see the wishes checked. A wish with its own choice says so.
+
+### New category and Rename
+- A sheet with "Name" (required, at most 60) and "Save". Two categories cannot have the same name, whatever the case of the letters, and none can be called "All".
+- Someone with no category yet gets suggestions: "Christmas", "Birthday", "Home decor", "Kitchen", "Garden". A suggestion fills the name; "Save" makes the category, which is then shown.
+- While saving, nothing can be typed or chosen. A failure after the sheet is closed is told in a toast ("“Kitchen” could not be saved.").
 
 ### Share (for "All" or a category)
 - "Only me" (default) · "All my contacts" (one tap) · "Chosen people" (checkboxes for my contacts) · "Anyone with the link".
@@ -59,6 +66,7 @@ The profile avatar in the header of **Wishes** also opens **Me**. Icons come fro
 - Photo, title, price and shop, link ("Open in shop"), note, categories (chips, editable), the glass label.
 - From epic 5: offers, cheapest first ("Cheapest" on the first), each with shop, price and "price checked <time>".
 - Actions: edit, categories, "Who can see this?", delete.
+- "Categories" opens a sheet with a checkbox per category, applied on "Done"; closing changes nothing. Above "Done" it says who will see the wish ("After “Done”, all your contacts can see it."), or that its own choice stays. "Done" waits while who would see it is not known.
 - "Edit" opens the form below. "Delete wish" asks first ("Delete “Sofa”?", "The wish and its photo are removed from All and from your categories. This cannot be undone."), with the same question and the same steps whether or not anyone has reserved it, and then goes back.
 
 ### The wish form (in "Add" and "Edit wish")
@@ -156,6 +164,10 @@ The same words for the same things, in both languages. Docs, tickets, PRs and co
 | Someone got there first | Någon hann före |
 | Nothing reserved yet. | Inget reserverat än. |
 | New category | Ny kategori |
+| Categories / Choose wishes | Kategorier / Välj önskningar |
+| Name / Rename | Namn / Byt namn |
+| Delete category | Ta bort kategori |
+| Options for … | Val för … |
 | Christmas · Birthday · Home decor · Kitchen · Garden (suggested categories) | Jul · Födelsedag · Inredning · Kök · Trädgård |
 | Change picture | Byt bild |
 | AI image | AI-bild |
