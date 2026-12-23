@@ -418,6 +418,15 @@ Format: `- [ ] <What is wrong or could be better> — <file or screen> (found in
 - [ ] The Blocked list has no names: a block hides the blocked person's profile from the blocker too — `can_see_profile()`, WISH-9 (found in WISH-5)
 - [ ] `preview_invite()` answers nothing for a used and for an expired invite alike, so the Invite screen cannot say which before "Accept" — `docs/ui-spec.md` § Invite, WISH-31 and WISH-9 (found in WISH-5)
 - [ ] Changing a list's sharing, the chosen people of a list or wish, a new list link, and reading a link and who opened it have data functions in `src/lib/api/` but no hooks; add them with their screens (WISH-13) — `src/hooks/` (found in WISH-5)
+- [ ] The form after a new photo has only title and note; price, shop and link come with the full create and edit — `src/components/wishes/NewWishForm.tsx`, WISH-11 (found in WISH-30)
+- [ ] When Android closes the app while the camera is open, the photo is saved in "All" and the selected category is forgotten — `src/hooks/useRecoveredPhoto.ts`, WISH-14 (found in WISH-30)
+- [ ] A photo whose save failed is kept only while Add is open; leaving it keeps the wish without its photo, with no way to add it later — `src/hooks/useSaveNewWish.ts`, WISH-14 (found in WISH-30)
+- [ ] A new wish left unsaved stays "Only me" until it can be changed in edit or "Who can see this?" — `src/components/wishes/NewWishForm.tsx`, WISH-11 or WISH-13 (found in WISH-30)
+- [ ] If the answer to the first write of a new wish is lost, "Try again" makes a second wish: the client cannot name the row itself — `src/hooks/useSaveNewWish.ts`, WISH-14 (found in WISH-30)
+- [ ] The real `addListItem` must ignore a wish that is already in the category, as the mock does, so a retried write succeeds — `src/lib/api/listItems.ts`, WISH-6 (found in WISH-30)
+- [ ] A wish both on a list shared with contacts and on one shared by link is described as "Anyone with the link" only, which does not say that all contacts see it too — `src/lib/audience.ts`, WISH-13 (found in WISH-30)
+- [ ] "Save" on a new wish keeps an audience the owner has chosen only if the app has read it: a choice made on another phone since the last read, or "Only me" chosen on purpose, is still replaced by the lists — `src/components/wishes/NewWishForm.tsx`, WISH-13 (found in WISH-30)
+- [ ] A read that is never answered leaves who sees a wish at "Checking…", so a new wish cannot be saved and there is no "Try again": Android gives requests no time limit by itself, so set one when Supabase is connected — `src/lib/supabase/`, WISH-6 (found in WISH-30)
 
 
 ## Found while reviewing PRs
@@ -431,4 +440,4 @@ Format: `- [ ] <What could be better> — <file> (PR #<n>, WISH-<N>)`
 - [x] The PR template opens with a `## [WISH-<N>] <Title>` heading that repeats the PR title in the squash commit body, and its Validation list lacks `check-english.sh` — `.github/pull_request_template.md` (PR #30, WISH-2)
 - [ ] The limits test reads only `20261116000000_init.sql`, so a later migration that changes a limit would not fail it — `src/lib/constants.test.ts` (PR #31, WISH-3)
 - [ ] Dates, times and prices are tested in Node's `Intl` only; check `sv-SE` and `en-SE` on a device (Hermes) with the first screen that shows one, midnight included — `src/lib/format.ts` (PR #31, WISH-3)
-- [ ] The contrast test leaves out `ink` on `glass` (it needs blending over a photo); add it with the glass label — `src/theme/colors.test.ts` (PR #31, WISH-3)
+- [x] The contrast test leaves out `ink` on `glass` (it needs blending over a photo); add it with the glass label — `src/theme/colors.test.ts` (PR #31, WISH-3)

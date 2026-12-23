@@ -10,6 +10,7 @@ import {
   type WishChanges,
 } from '@/lib/api/wishes';
 import { queryKeys } from '@/lib/queryKeys';
+import { readAgain } from '@/lib/readAgain';
 
 export function useWishes(ownerId: string) {
   const { userId } = useAuth();
@@ -30,7 +31,8 @@ export function useCreateWish() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (wish: NewWish) => createWish(wish),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.wishes(userId, userId) }),
+    // Also after a failure: the write may have gone through though its answer was lost.
+    onSettled: () => readAgain(queryClient, queryKeys.wishes(userId, userId)),
   });
 }
 
@@ -38,12 +40,13 @@ export function useUpdateWish() {
   const { userId } = useAuth();
   const queryClient = useQueryClient();
   return useMutation({
+    // Lets useMyAudiences see that a write is on its way.
+    mutationKey: queryKeys.wishes(userId, userId),
     mutationFn: ({ wishId, changes }: { wishId: string; changes: WishChanges }) =>
       updateWish(wishId, changes),
-    onSuccess: (_wish, { wishId }) =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: queryKeys.wishes(userId, userId) }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.wish(userId, wishId) }),
-      ]),
+    // Also after a failure, as above. The reads start before the write counts as done, so
+    // nothing shows old data as known.
+    onSettled: (_wish, _error, { wishId }) =>
+      readAgain(queryClient, queryKeys.wishes(userId, userId), queryKeys.wish(userId, wishId)),
   });
 }

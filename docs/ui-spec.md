@@ -31,6 +31,7 @@ The profile avatar in the header of **Wishes** also opens **Me**. Icons come fro
 - **Category chips** in a horizontal row: "All", "Christmas", "Birthday", "Home decor" …, and "+ New category". A chip filters the grid; a long-press opens the category's menu (rename, share, delete).
 - A grid of wish cards: photo, title, price and shop.
 - **Glass label** in the top-left corner of each photo, on my own cards only: who sees the wish, whichever way. "Everyone", "Bo, Cleo +2", "Only me". Tap opens **Who can see this?**.
+- While who sees a wish or list is being read, the label and the sharing line say "Checking…"; after a failed read, "Not known", with "Try again". Old data is never used to say "Only me".
 - **Never** any sign of reservations.
 - Empty: "Your first wish", the slogan under it, and a button to the camera.
 
@@ -55,7 +56,9 @@ The profile avatar in the header of **Wishes** also opens **Me**. Icons come fro
 
 ### Add
 1. Camera opens at once; switch to gallery, or "Paste link" (epic 4).
-2. After the photo: the wish is saved at once, private, in "All" (and in the category chip that was selected, if any), and the edit form opens with the photo. Title is required.
+2. After the photo: the wish is saved at once as "Only me", in "All" (and in the category chip that was selected, if any), and the edit form opens with the photo. Title is required.
+   - The form says "Only you can see it now." and who will see it once saved, or that it stays private because the lists are not shared, or that this is not known right now.
+   - "Save" writes the title, the note and "Same as the lists" in one go. It waits while who will see the wish is being checked; when that is not known, the form says so and offers "Try again". If the owner has chosen who sees the wish meanwhile, "Save" writes only the title and the note. Leaving the form is always possible and keeps the wish as it is, "Only me" unless chosen otherwise.
 3. From epic 5: "Looking for prices…" while the AI works; then a sheet **"Is this right?"** with the suggested name and offers. One tap accepts; everything can be edited; "Search yourself" opens the browser.
 
 ### People
@@ -169,3 +172,23 @@ The same words for the same things, in both languages. Docs, tickets, PRs and co
 | Loading | Laddar |
 | Add a wish | Lägg till en önskan |
 | Developer screen (development builds only) | Utvecklarsida |
+| Only you can see this | Bara du ser |
+| Shared with all your contacts | Delas med alla dina kontakter |
+| Shared with … | Delas med … |
+| Shared with anyone who has the link | Delas med alla som har länken |
+| New wish (a wish before it has a name) | Ny önskan |
+| This wish is gone | Önskan finns inte längre |
+| Take a photo / Choose a photo | Ta en bild / Välj en bild |
+| Open settings | Öppna inställningar |
+| Title / Note | Titel / Anteckning |
+| Save | Spara |
+| Checking… / Not known (glass label) | Kollar… / Okänt |
+| Checking who can see this… | Kollar vem som ser… |
+| Who can see this is not known right now | Vem som ser är okänt just nu |
+| Only you can see it now. | Bara du ser den nu. |
+| It stays private when you save, because its lists are not shared. | Den förblir privat när du sparar, eftersom listorna inte delas. |
+| When you save, all your contacts will see it. | När du sparar ser alla dina kontakter den. |
+| When you save, … will see it. | När du sparar ser … den. |
+| When you save, anyone with the link will see it. | När du sparar ser alla med länken den. |
+| Checking who will see it when you save… | Kollar vem som ser den när du sparar… |
+| Who will see it when you save is not known right now. | Vem som ser den när du sparar är okänt just nu. |

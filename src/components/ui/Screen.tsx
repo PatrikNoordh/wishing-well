@@ -22,12 +22,21 @@ export type ScreenProps = PropsWithChildren<{
   onBack?: () => void;
   // false when the screen scrolls itself, as with a FlatList.
   scroll?: boolean;
+  // false when that list pads itself, so its shadows are not clipped.
+  padded?: boolean;
   // Stays in place over the content, for a Toast.
   overlay?: ReactNode;
 }>;
 
 // The background, safe area, keyboard handling and edge padding every screen has.
-export function Screen({ title, onBack, scroll = true, overlay, children }: ScreenProps) {
+export function Screen({
+  title,
+  onBack,
+  scroll = true,
+  padded = true,
+  overlay,
+  children,
+}: ScreenProps) {
   const { colors } = useAppTheme();
   const { t } = useTranslation();
   const hasTabBar = useContext(BottomTabBarHeightContext) !== undefined;
@@ -61,7 +70,7 @@ export function Screen({ title, onBack, scroll = true, overlay, children }: Scre
                 {content}
               </ScrollView>
             ) : (
-              <View style={[styles.fill, styles.content]}>{content}</View>
+              <View style={[styles.fill, padded && styles.content]}>{content}</View>
             )}
             {overlay}
           </View>

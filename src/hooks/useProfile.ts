@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
 import { fetchProfile, updateProfile, type ProfileChanges } from '@/lib/api/profiles';
 import { queryKeys } from '@/lib/queryKeys';
+import { readAgain } from '@/lib/readAgain';
 
 export function useProfile(personId: string) {
   const { userId } = useAuth();
@@ -17,6 +18,6 @@ export function useUpdateProfile() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (changes: ProfileChanges) => updateProfile(changes),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.profile(userId, userId) }),
+    onSettled: () => readAgain(queryClient, queryKeys.profile(userId, userId)),
   });
 }

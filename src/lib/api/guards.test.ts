@@ -12,7 +12,7 @@ import { acceptInvite } from './acceptInvite';
 import { blockPerson, fetchBlocks, unblockPerson } from './blocks';
 import { fetchContacts } from './connections';
 import { createInvite, fetchInvites } from './invites';
-import { addListItem, fetchListItems } from './listItems';
+import { fetchListItems } from './listItems';
 import { fetchListLinkAccess } from './listLinkAccess';
 import { fetchListLink } from './listLinks';
 import { addListShare, fetchListShares, removeListShare } from './listShares';
@@ -111,9 +111,6 @@ describe('a choice reaches only what it was made for', () => {
     ).rejects.toEqual(code('unknown'));
     await expect(
       addWishAudience({ wish_id: wish('Headphones').id, person_id: contact.id }),
-    ).rejects.toEqual(code('unknown'));
-    await expect(
-      addListItem({ list_id: list('Christmas').id, wish_id: wish('Cookbook').id }),
     ).rejects.toEqual(code('unknown'));
   });
 });

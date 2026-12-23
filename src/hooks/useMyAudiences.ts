@@ -1,0 +1,74 @@
+import { useIsMutating, useQueries, type QueryObserverResult } from '@tanstack/react-query';
+
+import { useAuth } from '@/contexts/AuthContext';
+import { useContacts } from '@/hooks/useContacts';
+import { useListItems } from '@/hooks/useListItems';
+import { useLists } from '@/hooks/useLists';
+import { fetchListShares } from '@/lib/api/listShares';
+import type { List, Wish } from '@/lib/api/types';
+import { fetchWishAudience } from '@/lib/api/wishAudience';
+import { listsAudience, wishAudienceOf, type Audience } from '@/lib/audience';
+import { queryKeys } from '@/lib/queryKeys';
+
+type Read = Pick<QueryObserverResult, 'status' | 'fetchStatus' | 'error'>;
+
+/**
+ * Who sees each of the signed-in person's own `wishes` and lists. `source` is the read the
+ * wishes came from: their own choice of audience is as old as it is.
+ *
+ * An answer is given only when every read behind it succeeded and is not being made again, and
+ * nothing that decides it is being written. Old data could say "Only me" about a shared wish.
+ */
+export function useMyAudiences(wishes: readonly Wish[], source: Read) {
+  const { userId } = useAuth();
+  const lists = useLists(userId);
+  const items = useListItems(userId);
+  const contacts = useContacts();
+  const filing = useIsMutating({ mutationKey: queryKeys.listItems(userId, userId) });
+  const changing = useIsMutating({ mutationKey: queryKeys.wishes(userId, userId) });
+  // Only the lists and wishes with chosen people have rows to read.
+  const shares = useQueries({
+    queries: (lists.data ?? [])
+      .filter((list) => list.share === 'people')
+      .map((list) => ({
+        queryKey: queryKeys.listShares(userId, list.id),
+        queryFn: () => fetchListShares(list.id),
+      })),
+  });
+  const audiences = useQueries({
+    queries: wishes
+      .filter((wish) => wish.audience === 'people')
+      .map((wish) => ({
+        queryKey: queryKeys.wishAudience(userId, wish.id),
+        queryFn: () => fetchWishAudience(wish.id),
+      })),
+  });
+
+  const all = [lists, items, contacts, ...shares, ...audiences];
+  const reads = [source, ...all];
+  const notKnown: Audience | null =
+    filing + changing > 0 || reads.some((read) => read.fetchStatus === 'fetching')
+      ? { kind: 'checking' }
+      : reads.some((read) => read.status !== 'success' || read.fetchStatus !== 'idle')
+        ? { kind: 'unknown' }
+        : null;
+  const sharing = {
+    lists: lists.data ?? [],
+    items: items.data ?? [],
+    shares: shares.flatMap((query) => query.data ?? []),
+    audiences: audiences.flatMap((query) => query.data ?? []),
+    contacts: (contacts.data ?? []).map(({ person }) => ({
+      id: person.id,
+      name: person.display_name,
+    })),
+  };
+
+  return {
+    lists,
+    items,
+    error: all.find((query) => query.isError)?.error ?? null,
+    refetch: () => Promise.all(all.map((query) => query.refetch())),
+    wishOf: (wish: Wish) => notKnown ?? wishAudienceOf(wish, sharing),
+    listOf: (list: List) => notKnown ?? listsAudience([list], sharing.shares, sharing.contacts),
+  };
+}

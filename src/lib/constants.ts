@@ -26,3 +26,18 @@ export const INVITE_MAX_DAYS = 7;
 
 // How long the mock data takes to answer, so loading states can be seen. Gone with the mock.
 export const MOCK_DELAY_MS = 600;
+
+// A wish added from the camera is only its owner's until the form is saved, which writes the
+// name and lets it follow its lists in one go (docs/decisions/0007-sharing-model.md).
+export const NEW_WISH_AUDIENCE = 'only_me';
+export const NAMED_WISH_AUDIENCE = 'lists';
+
+// A wish added from the camera has no price until the owner or a shop gives one.
+export const DEFAULT_CURRENCY = 'SEK';
+
+// Names written out on a glass label before "+2".
+export const AUDIENCE_NAMES_SHOWN = 2;
+
+// The grid has two columns while a screen is at least this wide at the system font size, so it
+// keeps two at 360 dp and falls to one at very large text.
+export const TWO_COLUMN_MIN_WIDTH = 260;

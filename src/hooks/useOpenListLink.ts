@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
 import { openListLink } from '@/lib/api/openListLink';
 import { queryKeys } from '@/lib/queryKeys';
+import { readAgain } from '@/lib/readAgain';
 
 export function useOpenListLink() {
   const { userId } = useAuth();
@@ -10,6 +11,6 @@ export function useOpenListLink() {
   return useMutation({
     mutationFn: (code: string) => openListLink(code),
     // The list, its wishes and its owner become visible.
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.all(userId) }),
+    onSettled: () => readAgain(queryClient, queryKeys.all(userId)),
   });
 }
