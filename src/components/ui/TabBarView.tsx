@@ -88,7 +88,9 @@ export function TabBarView({ activeTab, onTabPress, onCameraPress }: TabBarViewP
         pointerEvents="box-none"
         style={[styles.row, { paddingBottom: insets.bottom + spacing.space2 }]}
       >
-        {LEFT.map(renderTab)}
+        <View testID="tab-half" pointerEvents="box-none" style={styles.half}>
+          {LEFT.map(renderTab)}
+        </View>
         <View style={styles.cameraColumn}>
           <View style={[styles.ring, { backgroundColor: colors.surface }]}>
             <Pressable
@@ -108,7 +110,9 @@ export function TabBarView({ activeTab, onTabPress, onCameraPress }: TabBarViewP
             </Pressable>
           </View>
         </View>
-        {RIGHT.map(renderTab)}
+        <View testID="tab-half" pointerEvents="box-none" style={styles.half}>
+          {RIGHT.map(renderTab)}
+        </View>
       </View>
     </View>
   );
@@ -125,8 +129,13 @@ const styles = StyleSheet.create({
     borderTopWidth: borderWidths.hairline,
   },
   row: { flexDirection: 'row', alignItems: 'flex-end', paddingHorizontal: spacing.space1 },
+  // Equal halves keep the camera in the middle. Inside one, a long label gets more than a short.
+  half: { flex: 1, flexDirection: 'row' },
   tab: {
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 'auto',
+    minWidth: spacing.space12,
     minHeight: spacing.space12,
     alignItems: 'center',
     justifyContent: 'center',

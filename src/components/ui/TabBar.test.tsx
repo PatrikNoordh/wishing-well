@@ -102,6 +102,24 @@ describe('TabBar', () => {
     }
   });
 
+  // A long label takes width from the short one beside it, and the camera stays in the middle.
+  it('shares each half of the bar by what its labels need', async () => {
+    await renderRouter(routes);
+
+    for (const tab of screen.getAllByRole('tab')) {
+      const { flexGrow, flexBasis, minWidth } = StyleSheet.flatten(tab.props.style);
+      expect({ flexGrow, flexBasis }).toEqual({ flexGrow: 1, flexBasis: 'auto' });
+      expect(minWidth).toBeGreaterThanOrEqual(spacing.space12);
+    }
+    const halves = screen.getAllByTestId('tab-half');
+    expect(halves).toHaveLength(2);
+    for (const half of halves) {
+      expect(StyleSheet.flatten(half.props.style).flex).toBe(1);
+      // Above the bar the screen behind it takes the touches.
+      expect(half.props.pointerEvents).toBe('box-none');
+    }
+  });
+
   it('stops the labels from growing into each other', async () => {
     await renderRouter(routes);
 

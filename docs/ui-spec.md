@@ -14,6 +14,8 @@ Four bottom tabs around one big action in the middle (`docs/decisions/0012-tabs-
 | **Reserved** | What I am buying | |
 | **Me** | Profile and settings | |
 
+The tab labels grow with the system font size up to 1.2 times and then stop, so four fit beside the camera at 360 dp in both languages. The icons and each screen's title say the same thing.
+
 The profile avatar in the header of **Wishes** also opens **Me**. Icons come from Lucide.
 
 ## Screens
