@@ -44,6 +44,9 @@ export type ListLink = { list_id: string; code: string; created_at: string };
 
 export type ListLinkAccess = { list_id: string; user_id: string; created_at: string };
 
+// Someone who has opened a list link, as its owner is told: a name and nothing else.
+export type ListOpener = { user_id: string; display_name: string };
+
 export type Wish = {
   id: string;
   owner_id: string;

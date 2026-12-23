@@ -1,0 +1,73 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+
+import { useAuth } from '@/contexts/AuthContext';
+import { ApiError, SharingChangedError } from '@/lib/api/errors';
+import { fetchListLink } from '@/lib/api/listLinks';
+import { fetchListOpeners } from '@/lib/api/listOpeners';
+import { regenerateListLink } from '@/lib/api/regenerateListLink';
+import { watchSession } from '@/lib/api/session';
+import { queryKeys } from '@/lib/queryKeys';
+import { readAgain } from '@/lib/readAgain';
+
+/** The link of one of my lists, null while it has none. */
+export function useListLink(listId: string) {
+  const { userId } = useAuth();
+  return useQuery({
+    queryKey: queryKeys.listLink(userId, listId),
+    queryFn: () => fetchListLink(listId),
+  });
+}
+
+/** Who has opened the link of one of my lists, by name. */
+export function useListOpeners(listId: string) {
+  const { userId } = useAuth();
+  return useQuery({
+    queryKey: queryKeys.listOpeners(userId, listId),
+    queryFn: () => fetchListOpeners(listId),
+  });
+}
+
+/** Reads the link at the moment it is to be handed out: the one on screen may have ended. */
+export function useCurrentListLink() {
+  const { userId } = useAuth();
+  const queryClient = useQueryClient();
+  return useMutation({
+    // Without network it fails at once, and never hands the link out later on its own.
+    networkMode: 'always',
+    mutationFn: (listId: string) => fetchListLink(listId),
+    // What is on screen is behind when it differs.
+    onSettled: (_link, _error, listId) =>
+      readAgain(
+        queryClient,
+        queryKeys.listLink(userId, listId),
+        queryKeys.listOpeners(userId, listId),
+        queryKeys.lists(userId, userId),
+      ),
+  });
+}
+
+/** "New link": the one the sheet showed stops working, and no other one. */
+export function useRegenerateListLink() {
+  const { userId } = useAuth();
+  const queryClient = useQueryClient();
+  return useMutation({
+    // Lets useMyAudiences see that a write is on its way.
+    mutationKey: queryKeys.lists(userId, userId),
+    mutationFn: async ({ listId, seen }: { listId: string; seen: string }) => {
+      const stillSignedIn = watchSession();
+      // A link made on another phone meanwhile may have been sent to people already.
+      if ((await fetchListLink(listId))?.code !== seen) throw new SharingChangedError();
+      if (!stillSignedIn()) throw new ApiError('not_signed_in');
+      await regenerateListLink(listId);
+    },
+    // Also after a failure: the new link may have been made though its answer was lost.
+    onSettled: (_data, _error, { listId }) =>
+      readAgain(
+        queryClient,
+        queryKeys.listLink(userId, listId),
+        queryKeys.listOpeners(userId, listId),
+        queryKeys.linkAccess(userId),
+        queryKeys.lists(userId, userId),
+      ),
+  });
+}

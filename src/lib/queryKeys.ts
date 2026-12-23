@@ -15,6 +15,10 @@ export const queryKeys = {
   listShares: (userId: string) => [...user(userId), 'listShares'] as const,
   // Who has opened the links of all my lists.
   linkAccess: (userId: string) => [...user(userId), 'linkAccess'] as const,
+  // The link of one of my lists, and the names of those who have opened it.
+  listLink: (userId: string, listId: string) => [...user(userId), 'listLink', listId] as const,
+  listOpeners: (userId: string, listId: string) =>
+    [...user(userId), 'listOpeners', listId] as const,
   listItems: (userId: string, ownerId: string) => [...user(userId), 'listItems', ownerId] as const,
   wishes: (userId: string, ownerId: string) => [...user(userId), 'wishes', ownerId] as const,
   wish: (userId: string, wishId: string) => [...user(userId), 'wish', wishId] as const,
