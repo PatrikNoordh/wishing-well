@@ -26,3 +26,7 @@ jest.mock('@/lib/queryClient', () => {
       }),
   };
 });
+
+// React Native's Jest setup makes this a mock that remembers every call until the file ends:
+// about 6 MB for each test that renders the app, too much for CI in the large tables.
+performance.now = () => Date.now();
