@@ -8,6 +8,7 @@ import { Appearance } from 'react-native';
 import { PEOPLE } from '@/lib/api/mock/seed';
 import { mock, setMockNetwork } from '@/lib/api/mock/server';
 import { i18n } from '@/lib/i18n';
+import sv from '@/locales/sv.json';
 import { resetSettings } from '@/lib/settings';
 
 import { freshApp, openApp, press } from './setupScreens';
@@ -119,7 +120,7 @@ describe('Me', () => {
     expect(screen.getByRole('button', { name: 'Logga ut' })).toBeOnTheScreen();
 
     setMockNetwork('online');
-    await press('button', 'Försök igen');
+    await press('button', sv.actions.retry);
 
     expect(await screen.findByText('Anna')).toBeOnTheScreen();
   });
