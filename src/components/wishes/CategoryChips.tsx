@@ -1,3 +1,5 @@
+import Plus from 'lucide-react-native/icons/plus';
+import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet } from 'react-native';
 
 import { Chip } from '@/components/ui/Chip';
@@ -11,9 +13,21 @@ type CategoryChipsProps = {
   // Without one, "All" is selected.
   selectedId?: string;
   onSelect: (categoryId?: string) => void;
+  // My own categories only: a long press on one opens its menu, and a last chip makes one.
+  onMenu?: (category: List) => void;
+  onNew?: () => void;
 };
 
-export function CategoryChips({ allLabel, categories, selectedId, onSelect }: CategoryChipsProps) {
+export function CategoryChips({
+  allLabel,
+  categories,
+  selectedId,
+  onSelect,
+  onMenu,
+  onNew,
+}: CategoryChipsProps) {
+  const { t } = useTranslation();
+
   return (
     <ScrollView
       horizontal
@@ -29,8 +43,10 @@ export function CategoryChips({ allLabel, categories, selectedId, onSelect }: Ca
           label={category.title ?? allLabel}
           selected={category.id === selectedId}
           onPress={() => onSelect(category.id)}
+          onLongPress={onMenu && (() => onMenu(category))}
         />
       ))}
+      {onNew && <Chip label={t('category.new')} icon={Plus} quiet onPress={onNew} />}
     </ScrollView>
   );
 }

@@ -75,6 +75,7 @@
     "networkFailing": "Fails",
     "networkOffline": "No network",
     "wishesOf": "Whose wishes",
+    "manyWishes": "Add {{number}} wishes",
     "noWishes": "No wishes to show.",
     "ownerWishes": "{{name}}'s wishes",
     "links": "Links",
@@ -109,6 +110,57 @@
     "deleteConfirm": "Delete",
     "notSaved": "Your changes to “{{title}}” could not be saved.",
     "notDeleted": "“{{title}}” could not be deleted."
+  },
+  "category": {
+    "new": "New category",
+    "nameLabel": "Name",
+    "name": {
+      "required": "Write a name.",
+      "taken": "You already have a category with this name."
+    },
+    "suggestions": {
+      "christmas": "Christmas",
+      "birthday": "Birthday",
+      "homeDecor": "Home decor",
+      "kitchen": "Kitchen",
+      "garden": "Garden"
+    },
+    "menu": "Options for {{name}}",
+    "rename": "Rename",
+    "renameTitle": "Rename “{{name}}”",
+    "delete": "Delete category",
+    "deleteTitle": "Delete “{{name}}”?",
+    "deleteText": "The category is removed. Its wishes stay in All.",
+    "deleteLinkText": "The category is removed and its link stops working. Its wishes stay in All.",
+    "deleteConfirm": "Delete",
+    "notSaved": "“{{name}}” could not be saved.",
+    "notDeleted": "“{{name}}” could not be deleted.",
+    "choose": "Choose wishes",
+    "chooseTitle": "Wishes in “{{name}}”",
+    "noWishes": "No wishes yet.",
+    "pick": "Categories",
+    "pickTitle": "Categories for “{{title}}”",
+    "none": "You have no categories yet. Make one on Wishes with “New category”.",
+    "ownChoice": "Has its own choice of who sees it",
+    "ownChoiceExcept": "Wishes with their own choice keep it.",
+    "ownChoiceStays": "This wish has its own choice, so categories do not change who sees it.",
+    "notFiled": "The categories of “{{title}}” could not all be saved.",
+    "wishesNotFiled": "Not all wishes in “{{name}}” could be saved.",
+    "whenDone": {
+      "onlyMe": "After “Done”, only you can see it.",
+      "contacts": "After “Done”, all your contacts can see it.",
+      "people": "After “Done”, {{names}} can see it.",
+      "link": "After “Done”, anyone with the link can see it.",
+      "checking": "Checking who will see it after “Done”…",
+      "unknown": "Who will see it after “Done” is not known right now."
+    },
+    "sharedWhenDone": {
+      "contacts": "After “Done”, all your contacts can see the wishes you check.",
+      "people": "After “Done”, {{names}} can see the wishes you check.",
+      "link": "After “Done”, anyone with the link can see the wishes you check.",
+      "checking": "Checking who will see the wishes you check…",
+      "unknown": "Who will see the wishes you check is not known right now."
+    }
   },
   "audience": {
     "onlyMe": "Only me",

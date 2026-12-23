@@ -1,27 +1,32 @@
 import { useRouter } from 'expo-router';
+import Folder from 'lucide-react-native/icons/folder';
 import Pencil from 'lucide-react-native/icons/pencil';
 import Trash from 'lucide-react-native/icons/trash-2';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { ChooseCategoriesSheet } from '@/components/categories/ChooseCategoriesSheet';
 import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
 import { Notice } from '@/components/ui/Notice';
-import { useDeleteWish } from '@/hooks/useWishes';
+import { useDeleteWish, type useWish } from '@/hooks/useWishes';
 import { useNotice } from '@/contexts/NoticeContext';
 import { useIsInFront } from '@/hooks/useIsInFront';
 import { errorKey } from '@/lib/api/errors';
 import type { Wish } from '@/lib/api/types';
 
-// "Edit" and "Delete wish". The question before deleting is the same for every wish: the owner
+type WishActionsProps = { wish: Wish; read: ReturnType<typeof useWish>; onDeleted: () => void };
+
+// "Edit", "Categories" and "Delete wish". The question before deleting is the same for every wish: the owner
 // must not be able to tell a reserved one from any other.
-export function WishActions({ wish, onDeleted }: { wish: Wish; onDeleted: () => void }) {
+export function WishActions({ wish, read, onDeleted }: WishActionsProps) {
   const { t } = useTranslation();
   const router = useRouter();
   const remove = useDeleteWish();
   const tell = useNotice();
   const isInFront = useIsInFront();
   const [asking, setAsking] = useState(false);
+  const [filing, setFiling] = useState(false);
 
   return (
     <>
@@ -33,6 +38,14 @@ export function WishActions({ wish, onDeleted }: { wish: Wish; onDeleted: () => 
         disabled={remove.isPending}
         onPress={() => router.navigate({ pathname: '/edit/[id]', params: { id: wish.id } })}
       />
+      <Button
+        label={t('category.pick')}
+        icon={Folder}
+        variant="secondary"
+        disabled={remove.isPending}
+        onPress={() => setFiling(true)}
+      />
+      {filing && <ChooseCategoriesSheet wish={wish} read={read} onClose={() => setFiling(false)} />}
       <Button
         label={remove.isPending ? t('wish.deleting') : t('wish.delete')}
         icon={Trash}

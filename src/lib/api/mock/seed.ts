@@ -128,3 +128,28 @@ export function createSeed(): Db {
 
   return db;
 }
+
+/** Many made-up wishes, every third in the first category, to try the app with a long list. */
+export function addManyWishes(db: Db, ownerId: string, count: number) {
+  const category = db.lists.find((list) => list.owner_id === ownerId && !list.is_main);
+  for (let n = 1; n <= count; n += 1) {
+    const id = newId();
+    db.wishes.push({
+      id,
+      owner_id: ownerId,
+      title: `Thing ${n}`,
+      note: null,
+      url: null,
+      price: null,
+      currency: null,
+      store_name: null,
+      image_path: null,
+      audience: 'lists',
+      created_at: CREATED,
+      updated_at: CREATED,
+    });
+    if (category && n % 3 === 0) {
+      db.list_items.push({ list_id: category.id, wish_id: id, created_at: CREATED });
+    }
+  }
+}

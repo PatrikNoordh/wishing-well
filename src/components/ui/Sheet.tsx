@@ -25,12 +25,14 @@ export type SheetProps = PropsWithChildren<{
   // What is being decided, and for what.
   title: string;
   onClose: () => void;
+  // false when the content scrolls itself, as with a FlatList.
+  scroll?: boolean;
 }>;
 
 // Closes with the Android back button, a tap outside it or a swipe down on its top.
 // Feedback for something done in a sheet goes inside it (the button says "Copied", or a
 // notice): the sheet covers the screen's Toast.
-export function Sheet({ visible, title, onClose, children }: SheetProps) {
+export function Sheet({ visible, title, onClose, scroll = true, children }: SheetProps) {
   const { colors, shadows } = useAppTheme();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
@@ -45,6 +47,8 @@ export function Sheet({ visible, title, onClose, children }: SheetProps) {
       }),
     [onClose],
   );
+
+  const padding = [styles.content, { paddingBottom: insets.bottom + spacing.space5 }];
 
   return (
     // A Modal is its own window on Android, which keeps TalkBack inside it.
@@ -83,15 +87,13 @@ export function Sheet({ visible, title, onClose, children }: SheetProps) {
               {title}
             </Text>
           </View>
-          <ScrollView
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={[
-              styles.content,
-              { paddingBottom: insets.bottom + spacing.space5 },
-            ]}
-          >
-            {children}
-          </ScrollView>
+          {scroll ? (
+            <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={padding}>
+              {children}
+            </ScrollView>
+          ) : (
+            <View style={[styles.fixed, padding]}>{children}</View>
+          )}
         </View>
       </KeyboardAvoidingView>
     </Modal>
@@ -114,5 +116,6 @@ const styles = StyleSheet.create({
     borderRadius: radii.radiusFull,
   },
   title: typography.heading,
+  fixed: { flexShrink: 1 },
   content: { gap: spacing.space3, padding: spacing.space5, paddingTop: spacing.space3 },
 });

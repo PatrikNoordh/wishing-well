@@ -54,6 +54,7 @@ export function useAudienceText() {
       : t(`add.whenSaved.${audience.kind}`);
 
   return {
+    names,
     onSave,
     label: (audience: Audience) => ({
       icon: ICONS[audience.kind],

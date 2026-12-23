@@ -75,6 +75,7 @@
     "networkFailing": "Misslyckas",
     "networkOffline": "Inget nät",
     "wishesOf": "Vems önskningar",
+    "manyWishes": "Lägg till {{number}} önskningar",
     "noWishes": "Inga önskningar att visa.",
     "ownerWishes": "{{name}}s önskningar",
     "links": "Länkar",
@@ -109,6 +110,57 @@
     "deleteConfirm": "Ta bort",
     "notSaved": "Dina ändringar av ”{{title}}” kunde inte sparas.",
     "notDeleted": "”{{title}}” kunde inte tas bort."
+  },
+  "category": {
+    "new": "Ny kategori",
+    "nameLabel": "Namn",
+    "name": {
+      "required": "Skriv ett namn.",
+      "taken": "Du har redan en kategori med det namnet."
+    },
+    "suggestions": {
+      "christmas": "Jul",
+      "birthday": "Födelsedag",
+      "homeDecor": "Inredning",
+      "kitchen": "Kök",
+      "garden": "Trädgård"
+    },
+    "menu": "Val för {{name}}",
+    "rename": "Byt namn",
+    "renameTitle": "Byt namn på “{{name}}”",
+    "delete": "Ta bort kategori",
+    "deleteTitle": "Ta bort “{{name}}”?",
+    "deleteText": "Kategorin tas bort. Önskningarna finns kvar i Allt.",
+    "deleteLinkText": "Kategorin tas bort och länken slutar fungera. Önskningarna finns kvar i Allt.",
+    "deleteConfirm": "Ta bort",
+    "notSaved": "“{{name}}” kunde inte sparas.",
+    "notDeleted": "“{{name}}” kunde inte tas bort.",
+    "choose": "Välj önskningar",
+    "chooseTitle": "Önskningar i “{{name}}”",
+    "noWishes": "Inga önskningar än.",
+    "pick": "Kategorier",
+    "pickTitle": "Kategorier för “{{title}}”",
+    "none": "Du har inga kategorier än. Gör en under Önskningar med “Ny kategori”.",
+    "ownChoice": "Har ett eget val för vem som ser den",
+    "ownChoiceExcept": "Önskningar med ett eget val behåller det.",
+    "ownChoiceStays": "Den här önskningen har ett eget val, så kategorierna ändrar inte vem som ser den.",
+    "notFiled": "Alla kategorier för “{{title}}” kunde inte sparas.",
+    "wishesNotFiled": "Alla önskningar i “{{name}}” kunde inte sparas.",
+    "whenDone": {
+      "onlyMe": "Efter “Klar” ser bara du den.",
+      "contacts": "Efter “Klar” kan alla dina kontakter se den.",
+      "people": "Efter “Klar” kan {{names}} se den.",
+      "link": "Efter “Klar” kan alla med länken se den.",
+      "checking": "Kollar vem som ser den efter “Klar”…",
+      "unknown": "Vem som ser den efter “Klar” är okänt just nu."
+    },
+    "sharedWhenDone": {
+      "contacts": "Efter “Klar” kan alla dina kontakter se de önskningar du markerar.",
+      "people": "Efter “Klar” kan {{names}} se de önskningar du markerar.",
+      "link": "Efter “Klar” kan alla med länken se de önskningar du markerar.",
+      "checking": "Kollar vem som ser de önskningar du markerar…",
+      "unknown": "Vem som ser de önskningar du markerar är okänt just nu."
+    }
   },
   "audience": {
     "onlyMe": "Bara jag",

@@ -77,7 +77,7 @@ function Details({ wish, read, onDeleted }: DetailsProps) {
         />
       )}
       {url && <ShopLink url={url} />}
-      <WishActions wish={wish} onDeleted={onDeleted} />
+      <WishActions wish={wish} read={read} onDeleted={onDeleted} />
     </>
   );
 }
@@ -92,7 +92,8 @@ export function WishScreen({ wishId }: { wishId?: string }) {
     <Screen onBack={goBack}>
       <OwnWish wishId={wishId}>
         {(wish, read) => (
-          <Details wish={wish} read={read} onDeleted={() => setDeletedId(wish.id)} />
+          // A question or a sheet belongs to one wish: another gets its own.
+          <Details key={wish.id} wish={wish} read={read} onDeleted={() => setDeletedId(wish.id)} />
         )}
       </OwnWish>
     </Screen>
