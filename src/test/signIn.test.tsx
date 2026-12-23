@@ -80,6 +80,20 @@ describe('sign-in', () => {
     expect(mock.userId).toBe(owner.id);
   });
 
+  it('hints at the made-up people in a development build only', async () => {
+    await openApp();
+    expect(screen.getByText(/^Made-up data/)).toBeOnTheScreen();
+
+    Object.assign(globalThis, { __DEV__: false });
+    try {
+      // Typing draws the screen again.
+      await type('Email', 'a');
+      expect(screen.queryByText(/^Made-up data/)).toBeNull();
+    } finally {
+      Object.assign(globalThis, { __DEV__: true });
+    }
+  });
+
   it.each(['', 'anna', 'anna@', '   ', `${'a'.repeat(2000)}`])(
     'asks for an email address instead of sending to %j',
     async (address) => {

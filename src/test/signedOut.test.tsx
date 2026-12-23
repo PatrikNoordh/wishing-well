@@ -1,6 +1,10 @@
+import { act } from '@testing-library/react-native';
+import { router, type Href } from 'expo-router';
 import { screen } from 'expo-router/testing-library';
 
+import { PEOPLE, SEED_CODES } from '@/lib/api/mock/seed';
 import { mock } from '@/lib/api/mock/server';
+import { takeArrival } from '@/lib/arrival';
 import { i18n } from '@/lib/i18n';
 
 import { freshApp, openApp, seededId } from './setupScreens';
@@ -8,27 +12,48 @@ import { freshApp, openApp, seededId } from './setupScreens';
 jest.mock('expo-font', () => ({ useFonts: () => [true, null] }));
 jest.mock('expo-image-picker', () => ({ getPendingResultAsync: jest.fn(async () => null) }));
 
+// Every screen there is for someone signed in.
+const ROUTES = [
+  ['/', () => '/'],
+  ['/me', () => '/me'],
+  ['/people', () => '/people'],
+  ['/reserved', () => '/reserved'],
+  ['/add', () => '/add'],
+  ['/developer', () => '/developer'],
+  ['a wish', () => `/wish/${seededId('Sofa')}`],
+  ['a person', () => `/person/${PEOPLE.owner.id}`],
+  ['an invite', () => `/invite/${SEED_CODES.inviteFromOwner}`],
+  ['a list link', () => `/l/${SEED_CODES.birthdayLink}`],
+] as const;
+
 describe('a signed-out person', () => {
   beforeAll(() => i18n.changeLanguage('en'));
   beforeEach(() => {
     freshApp();
     mock.userId = null;
+    takeArrival();
+    // The router says it will not go there.
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  const signInScreen = () => {
+    expect(screen).toHavePathname('/sign-in');
+    expect(screen.getByRole('button', { name: 'Send code' })).toBeOnTheScreen();
+  };
+
+  it.each(ROUTES)('starts on sign-in when the app is opened at %s', async (_name, url) => {
+    await openApp(url());
+
+    signInScreen();
   });
 
-  it.each(['/', '/me', '/people', '/reserved', '/add', '/developer'])(
-    'gets the sign-in screen at %s',
-    async (url) => {
-      await openApp(url);
+  it.each(ROUTES)('stays on sign-in when the app goes to %s', async (_name, url) => {
+    await openApp();
 
-      expect(screen).toHavePathname('/sign-in');
-      expect(screen.getByRole('button', { name: 'Send code' })).toBeOnTheScreen();
-    },
-  );
+    await act(async () => router.navigate(url() as Href));
 
-  it("gets the sign-in screen at a wish's address", async () => {
-    await openApp(`/wish/${seededId('Sofa')}`);
-
-    expect(screen).toHavePathname('/sign-in');
-    expect(screen.queryByText('Sofa')).toBeNull();
+    signInScreen();
+    expect(mock.db.list_link_access).toEqual([]);
   });
 });

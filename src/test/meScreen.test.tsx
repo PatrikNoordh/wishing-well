@@ -146,6 +146,21 @@ describe('Me', () => {
   });
 });
 
+describe('the delete question', () => {
+  // The Android back button.
+  it('is cancelled by the back button', async () => {
+    await openMe();
+    await screen.findByText('Anna');
+    await press('button', 'Delete my account');
+    const [modal] = screen.container.queryAll((node) => node.type === 'Modal');
+
+    await fireEvent(modal, 'requestClose');
+
+    expect(screen.queryByRole('header', { name: 'Delete your account?' })).toBeNull();
+    expect(screen.queryByText(/not built yet/)).toBeNull();
+  });
+});
+
 describe('the language', () => {
   it('changes the app at once and is still there at the next start', async () => {
     await openMe();
