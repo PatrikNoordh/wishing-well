@@ -435,6 +435,8 @@ Format: `- [ ] <What is wrong or could be better> — <file or screen> (found in
 - [ ] Supabase Auth may answer a wrong and an expired code with the same error (to verify), and the sign-in screen offers "Send a new code" only for an expired one — `src/components/signIn/SignInScreen.tsx`, WISH-7 (found in WISH-32)
 - [ ] "Sign in" pressed twice before the screen is drawn again checks the code twice; a one-time code may answer the second as wrong or expired after the first went through — `src/components/signIn/SignInScreen.tsx`, WISH-7 (found in WISH-32)
 - [ ] "Delete my account" asks, and then only says it is not built — `src/components/me/MeScreen.tsx`, WISH-10 (found in WISH-32)
+- [ ] "You're buying it" takes two lines on a card at 360 dp — `ReserveControl`, WISH-31 (found in the emulator test)
+- [ ] Changing the system font size while the app is open restarts the screen and loses typed text, because Android recreates the activity — `configChanges`, needs a config plugin and a new build (found in the emulator test)
 
 ## Found while reviewing PRs
 

@@ -13,6 +13,11 @@ Format:
 
 ---
 
+## 2026-12-23 — The app in the emulator, and what the tests could not see
+**What happened:** The development build ran in the Android emulator for the first time, clicked through as all four made-up people. Sharing, reserving and signing in held. What broke was the look: square corners behind the selected tab, tab labels running into each other and a cut-off birth year at the largest text, and a new wish that said "New wish" for a moment after it had been named.
+**What I learned / decided:** 736 tests had passed, because Jest never draws anything. Android gives a background square corners when it is added after the view was first drawn, so the tab always has one, transparent when it is not selected. A saved wish now shows what the write answered at once, but its label still says "Checking…" until it has been read again: a name may be shown early, who sees it may not. Back did nothing in the emulator after signing in. I blamed the development client first, and was wrong: with the emulator's keyboard turned off it worked.
+**Next:** Back, the keyboard and TalkBack on a real phone.
+
 ## 2026-12-23 — The first rush: the whole app on mock data
 **What happened:** WISH-29, WISH-4, WISH-5, WISH-30, WISH-31 and WISH-32 were built and reviewed in one go, on stacked branches: the building blocks, four made-up people with their own view of the data, my wishes and adding one, people and reserving, sign-in and settings. 736 tests pass. Nothing has been tried on a phone yet, and there is no backend.
 **What I learned / decided:** The last review stopped two tickets that had already passed the first one, both times over timing. In WISH-30 a slow read that finished after a save made the app call a shared wish private, partly because of the fix from the round before. In WISH-32 a photo handed over just after logging out became the next person's wish. Both times the fix was a rule instead of a patch: read again only after stopping the reads under way, and whatever was started ends with its session. I also decided that a new wish is private until its form is saved. And 736 green tests say nothing about how the app feels in the hand, so the phone comes next.
