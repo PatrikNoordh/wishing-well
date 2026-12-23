@@ -201,6 +201,23 @@ describe('the sheet of a wish', () => {
     expect(wish('Sofa').audience).toBe('lists');
   });
 
+  it('waits for who has opened the links to be read again', async () => {
+    await openSheet('Coffee grinder');
+    await press('button', 'Close');
+    await closed();
+    openedLink('Birthday', bo.id);
+    const opened = holdNextRead(listLinkAccess, 'fetchMyListLinkAccess');
+
+    await pressLabel('Coffee grinder');
+    await choose(CHOSEN);
+    await settle();
+
+    expect(screen.queryByRole('checkbox', { name: 'Bo' })).toBeNull();
+    expect(button('Done')).toBeDisabled();
+    await act(() => opened.arrive());
+    await waitFor(() => expect(box('Bo')).toBeChecked());
+  });
+
   it('claims no choice when the sharing cannot be read', async () => {
     jest.spyOn(listLinkAccess, 'fetchMyListLinkAccess').mockRejectedValue(new ApiError('network'));
     await openApp('/');

@@ -920,6 +920,23 @@ describe('a sheet that something has changed under', () => {
     await waitFor(() => expect(box('Cleo')).toBeChecked());
   });
 
+  it('does not close on a choice made on another phone right after the switch', async () => {
+    await openShare('Christmas');
+    await choose(ONLY_ME);
+    await doneEnabled();
+    const write = holdNextRead(lists, 'updateListShare');
+    await press('button', 'Done');
+    await settle();
+    await act(async () => write.answer());
+    await settle();
+    list('Christmas').share = 'contacts';
+
+    await act(() => write.arrive());
+
+    expect(await changed()).toBeOnTheScreen();
+    await waitFor(() => expect(radio(EVERYONE)).not.toBeChecked());
+  });
+
   it('keeps a link made just before the last write', async () => {
     await openShare('Christmas');
     await choose(CHOSEN);

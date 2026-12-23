@@ -24,8 +24,8 @@ type WishActionsProps = {
   onShare: () => void;
 };
 
-// "Edit", "Categories", "Who can see this?" and "Delete wish". The question before deleting is the same for every
-// wish: the owner must not be able to tell a reserved one from any other.
+// "Edit", "Categories", "Who can see this?" and "Delete wish". The question before deleting is
+// the same for every wish: the owner must not be able to tell a reserved one from any other.
 export function WishActions({ wish, read, onDeleted, onShare }: WishActionsProps) {
   const { t } = useTranslation();
   const router = useRouter();

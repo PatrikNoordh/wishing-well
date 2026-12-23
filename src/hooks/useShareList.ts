@@ -48,12 +48,9 @@ export function useShareList() {
 
       const chosen = rows.map((row) => row.person_id);
       // Only what was tapped is changed. Where that is not what the sheet said, nothing is
-      // written, and the sheet shows what is read now. A link is never made here.
+      // written, and the sheet shows what is read now.
       const wanted = ticked(chosen, ticks);
-      const behind =
-        (choice === 'people' && !sameIds(wanted, people)) ||
-        (choice === 'link' && choiceOf(list.share) !== 'link');
-      if (behind) throw new SharingChangedError();
+      if (choice === 'people' && !sameIds(wanted, people)) throw new SharingChangedError();
 
       for (const write of shareWrites({ share: list.share, chosen }, choice, wanted)) {
         if (!stillSignedIn()) throw new ApiError('not_signed_in');

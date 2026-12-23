@@ -6,6 +6,7 @@ import { act, fireEvent, screen, waitFor } from 'expo-router/testing-library';
 import { Platform } from 'react-native';
 
 import * as connections from '@/lib/api/connections';
+import { markChosen } from '@/lib/chosenWishes';
 import { ApiError } from '@/lib/api/errors';
 import * as listItems from '@/lib/api/listItems';
 import { PEOPLE } from '@/lib/api/mock/seed';
@@ -384,6 +385,22 @@ describe('a new wish', () => {
       await waitFor(() => expect(newWish().title).toBe('Kite'));
       expect(newWish().audience).toBe('people');
       expect((await seenBy(otherContact)).title).toBeNull();
+    });
+
+    // A "Done" that writes nothing draws the form anew for no one, when the sheet was elsewhere.
+    it('is asked about again at "Save"', async () => {
+      share(null, 'contacts');
+      await openApp('/add');
+      await form();
+      await screen.findByText('When you save, all your contacts will see it.');
+      // Typed first, as typing draws the form anew.
+      await fireEvent.changeText(screen.getByLabelText('Title'), 'Kite');
+      markChosen(newWish().id);
+
+      await pressSave();
+
+      await waitFor(() => expect(newWish().title).toBe('Kite'));
+      expect(newWish().audience).toBe('only_me');
     });
 
     it('shares on "Save" when the sheet was only closed', async () => {
