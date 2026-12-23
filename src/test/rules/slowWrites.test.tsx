@@ -226,6 +226,16 @@ describe('a delete whose session ends between the file and the row', () => {
 });
 
 describe('an address that turns to another wish', () => {
+  it('has a failed save of the first told in a toast, as its form is gone', async () => {
+    await startSaving('offline');
+
+    await go(() => router.setParams({ id: seededId('Cookbook') }));
+    // Just past the answer: a toast does not stay.
+    await act(() => jest.advanceTimersByTimeAsync(SLOW_MS + 100));
+
+    expect(screen.getByText('Your changes to “Sofa” could not be saved.')).toBeOnTheScreen();
+  });
+
   it('gives its form that wish', async () => {
     await openForm('Sofa');
     await type('Title', 'Armchair');

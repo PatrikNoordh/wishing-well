@@ -78,6 +78,7 @@ describe('the wish form', () => {
     'mailto:bo@example.com',
     'just words',
     'https:example.com',
+    'https://example.com@other.example',
     'http:/example.com',
     'https//example.com',
     'javascript:alert(1.5)',
