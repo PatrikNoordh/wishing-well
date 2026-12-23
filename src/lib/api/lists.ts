@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { LIST_TITLE_MAX_LENGTH } from '@/lib/constants';
 
-import { ApiError } from './errors';
+import { ApiError, SharingChangedError } from './errors';
 import { parseInput, requiredText } from './input';
 import { newId, now } from './mock/db';
 import { canViewList } from './mock/rules';
@@ -30,12 +30,18 @@ export function fetchList(listId: string): Promise<List | null> {
   );
 }
 
-export async function updateListShare(listId: string, mode: ListShareMode): Promise<List> {
+/** With `was`, only a list still shared that way is written. */
+export async function updateListShare(
+  listId: string,
+  mode: ListShareMode,
+  was?: ListShareMode,
+): Promise<List> {
   const next = parseInput(share, mode);
   return request((db, me) => {
     const list = db.lists.find((l) => l.id === listId && l.owner_id === me);
     if (!list) throw new ApiError('not_allowed');
     const before = list.share;
+    if (was !== undefined && before !== was) throw new SharingChangedError();
     list.share = next;
     list.updated_at = now();
     syncListLink(db, list, before);

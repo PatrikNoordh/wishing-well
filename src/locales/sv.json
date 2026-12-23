@@ -224,6 +224,7 @@
     "endLinkTitle": "Sluta dela med länk?",
     "endLinkText": "Länken slutar fungera för alla som har den, också för dem som redan har öppnat den.",
     "endLinkConfirm": "Stäng av länken",
+    "changed": "Det har ändrats sedan du tittade. Kolla vem som ser och tryck på ”Klar” igen.",
     "linkSinceOpened": "Listan delas nu med länk. Kontrollera vem som ser den och tryck ”Klar” igen.",
     "notSaved": "Det gick inte att spara vem som ser ”{{name}}”.",
     "hint": "En ny önskan är privat: ingen annan ser den förrän du delar ”Allt” eller en kategori den finns i. Tryck på ”Dela” under listans namn för att välja vem.",

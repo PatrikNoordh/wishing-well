@@ -1,13 +1,20 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { useAuth } from '@/contexts/AuthContext';
-import { ApiError } from '@/lib/api/errors';
+import { ApiError, SharingChangedError } from '@/lib/api/errors';
 import { fetchList, updateListShare } from '@/lib/api/lists';
 import { addListShare, fetchListShares, removeListShare } from '@/lib/api/listShares';
 import { watchSession } from '@/lib/api/session';
 import { queryKeys } from '@/lib/queryKeys';
 import { readAgain } from '@/lib/readAgain';
-import { shareWrites, type ShareChoice } from '@/lib/sharing';
+import {
+  choiceOf,
+  sameIds,
+  shareWrites,
+  ticked,
+  type ShareChoice,
+  type Ticks,
+} from '@/lib/sharing';
 
 /** The list was found shared by link, and nobody has said that the link may end. */
 export class LinkStillOnError extends Error {}
@@ -15,7 +22,9 @@ export class LinkStillOnError extends Error {}
 type Sharing = {
   listId: string;
   choice: ShareChoice;
-  // The chosen contacts, for `choice` 'people'.
+  // What was tapped, and everyone the sheet showed as chosen with it: the two differ from what
+  // is read when the sheet was behind.
+  ticks: Ticks;
   people: readonly string[];
   mayEndLink: boolean;
 };
@@ -27,7 +36,7 @@ export function useShareList() {
   return useMutation({
     // Lets useMyAudiences see that a write is on its way.
     mutationKey: queryKeys.lists(userId, userId),
-    mutationFn: async ({ listId, choice, people, mayEndLink }: Sharing) => {
+    mutationFn: async ({ listId, choice, ticks, people, mayEndLink }: Sharing) => {
       // Nothing more is written once the session that asked is over, as whoever is in now.
       const stillSignedIn = watchSession();
       // Both are read first: what was on screen may be old, and a try whose answer was lost
@@ -38,14 +47,29 @@ export function useShareList() {
       if (list.share === 'link' && choice !== 'link' && !mayEndLink) throw new LinkStillOnError();
 
       const chosen = rows.map((row) => row.person_id);
-      for (const write of shareWrites({ share: list.share, chosen }, choice, people)) {
+      // Only what was tapped is changed. Where that is not what the sheet said, nothing is
+      // written, and the sheet shows what is read now. A link is never made here.
+      const wanted = ticked(chosen, ticks);
+      const behind =
+        (choice === 'people' && !sameIds(wanted, people)) ||
+        (choice === 'link' && choiceOf(list.share) !== 'link');
+      if (behind) throw new SharingChangedError();
+
+      for (const write of shareWrites({ share: list.share, chosen }, choice, wanted)) {
         if (!stillSignedIn()) throw new ApiError('not_signed_in');
-        if (write.kind === 'share') await updateListShare(listId, write.share);
+        // Only while it is shared as it was read: a link made since is not ended unasked.
+        if (write.kind === 'share') await updateListShare(listId, write.share, list.share);
         else {
           const row = { list_id: listId, person_id: write.personId };
           await (write.kind === 'add' ? addListShare(row) : removeListShare(row));
         }
       }
+
+      // It closes as saved only if the list now is what the sheet said.
+      const after = await fetchList(listId);
+      const left = (await fetchListShares(listId)).map((row) => row.person_id);
+      if (!after || choiceOf(after.share) !== choice) throw new SharingChangedError();
+      if (choice === 'people' && !sameIds(left, people)) throw new SharingChangedError();
     },
     // Also after a failure. The contacts too: a write is refused for one removed on another
     // phone, and they have to leave the sheet before the next try.

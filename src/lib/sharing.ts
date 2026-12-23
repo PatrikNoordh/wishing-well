@@ -13,6 +13,27 @@ const CHOICES = {
 
 export const choiceOf = (share: ListShareMode): ShareChoice => CHOICES[share];
 
+// The checkboxes that were tapped: who, and what it was left as.
+export type Ticks = ReadonlyMap<string, boolean>;
+
+/**
+ * The ticks after a tap on `id`. `read` is what the box says without one: a box tapped back to
+ * that was not changed, so it follows the reads again.
+ */
+export function toggled(ticks: Ticks, id: string, read: boolean): Ticks {
+  const next = new Map(ticks);
+  if (ticks.has(id)) next.delete(id);
+  else next.set(id, !read);
+  return next;
+}
+
+/** `ids` with the taps applied, sorted so that two of them can be compared. */
+export const ticked = (ids: readonly string[], ticks: Ticks) =>
+  [...new Set([...ids, ...ticks.keys()])].filter((id) => ticks.get(id) ?? true).sort();
+
+export const sameIds = (a: readonly string[], b: readonly string[]) =>
+  [...a].sort().join() === [...b].sort().join();
+
 export type ShareWrite =
   | { kind: 'remove' | 'add'; personId: string }
   | { kind: 'share'; share: 'private' | 'contacts' | 'people' };

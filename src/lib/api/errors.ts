@@ -31,6 +31,12 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * Who sees it is no longer what the person was looking at when they chose, so it was not
+ * written over, or was not left as they were told.
+ */
+export class SharingChangedError extends Error {}
+
 /** The translation key of what went wrong: `t(errorKey(error))`. */
 export function errorKey(error: unknown): `errors.${ErrorCode}` {
   return `errors.${error instanceof ApiError ? error.code : 'unknown'}`;

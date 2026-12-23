@@ -224,6 +224,7 @@
     "endLinkTitle": "Stop sharing by link?",
     "endLinkText": "The link stops working for everyone who has it, also for those who have already opened it.",
     "endLinkConfirm": "Stop the link",
+    "changed": "This has changed since you looked. Check who sees it, then press “Done” again.",
     "linkSinceOpened": "This list is now shared by link. Check who sees it, then press “Done” again.",
     "notSaved": "Who sees “{{name}}” could not be saved.",
     "hint": "A new wish is private: nobody else sees it until you share “All” or a category it is in. Tap “Share” under a list’s name to choose who.",
