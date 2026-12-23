@@ -66,6 +66,7 @@ describe('the wish form', () => {
     ['HTTPS://Example.com/A', 'https://Example.com/A'],
     ['example.com/go?to=https://other.example', 'https://example.com/go?to=https://other.example'],
     ['example.com:8080/a', 'https://example.com:8080/a'],
+    ['example.com./a', 'https://example.com./a'],
     ['sk\u00e5ne.example/a,b;c(1)', 'https://sk\u00e5ne.example/a,b;c(1)'],
   ])('writes the link %j as %j', (url, written) => {
     expect(fields({ url }).url).toBe(written);
