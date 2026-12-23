@@ -181,8 +181,7 @@ describe('the label of a wish', () => {
 // The sheet on a list, with each choice it offers made but not yet saved.
 function drafts({ db, sharing, lists }: ReturnType<typeof world>) {
   return lists.flatMap((list) => {
-    const choices: ListShareMode[] = ['private', 'contacts', 'people'];
-    if (list.share === 'link') choices.push('link');
+    const choices: ListShareMode[] = ['private', 'contacts', 'people', 'link'];
     const chosen = db.list_shares.filter((s) => s.list_id === list.id).map((s) => s.person_id);
     return choices.map((share) => {
       const draft = { ...list, share };

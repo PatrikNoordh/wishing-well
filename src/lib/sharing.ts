@@ -61,13 +61,14 @@ export function standsOn(now: string, seen: string, asked: string) {
 
 export type ShareWrite =
   | { kind: 'remove' | 'add'; personId: string }
-  | { kind: 'share'; share: 'private' | 'contacts' | 'people' };
+  | { kind: 'share'; share: 'private' | 'contacts' | 'people' | 'link' };
 
 /**
  * The writes, in the order that never lets too many see the list when one of them fails: people
  * are taken out first, then added, and the choice itself is switched last. Chosen people count
  * only while the list is shared with them, so until the switch they change nothing, unless it
- * already is: then each one added is one of those chosen. Sharing by link is not offered yet.
+ * already is: then each one added is one of those chosen. A list already shared by link keeps its
+ * link: it is not written to.
  *
  * After any change of the people the choice is written too, also when it is so already: the
  * write moves `updated_at`, which is how a save on another phone, read before this one, finds
@@ -80,7 +81,9 @@ export function shareWrites(
   choice: ShareChoice,
   people: readonly string[],
 ): ShareWrite[] {
-  if (choice === 'link') return [];
+  if (choice === 'link') {
+    return choiceOf(list.share) === 'link' ? [] : [{ kind: 'share', share: 'link' }];
+  }
   const share = choice === 'onlyMe' ? 'private' : choice;
   const rows: ShareWrite[] =
     choice === 'people'

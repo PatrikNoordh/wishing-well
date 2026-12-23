@@ -232,6 +232,22 @@
     "shareMain": "Share “{{name}}”",
     "gotIt": "Got it"
   },
+  "listLink": {
+    "copy": "Copy link",
+    "copied": "Copied",
+    "new": "New link",
+    "newTitle": "Make a new link?",
+    "newText": "The old link stops working, also for people who have already opened it.",
+    "openedBy": "Opened by",
+    "nobody": "Nobody has opened it yet.",
+    "checking": "Checking the link…",
+    "warning": "Anyone who has the link and signs in can see the list. Only send it to people you want to see it.",
+    "changed": "The link to “{{name}}” has changed since you looked, so no new one was made.",
+    "newNotConfirmed": "A new link for “{{name}}” could not be confirmed. Check the link before you send it.",
+    "notCopied": "The link to “{{name}}” was not copied.",
+    "notSent": "The link to “{{name}}” was not shared.",
+    "send": "Share the link to “{{name}}”"
+  },
   "add": {
     "takePhoto": "Take a photo",
     "choosePhoto": "Choose a photo",

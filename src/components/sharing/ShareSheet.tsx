@@ -26,8 +26,15 @@ import { typography } from '@/theme/typography';
 import { useAppTheme } from '@/theme/useAppTheme';
 
 import { ChoosePeople } from './ChoosePeople';
+import { ListLinkSection } from './ListLinkSection';
+import { useLinkActions } from './useLinkActions';
 
-const SHARES = { onlyMe: 'private', contacts: 'contacts', people: 'people' } as const;
+const SHARES = {
+  onlyMe: 'private',
+  contacts: 'contacts',
+  people: 'people',
+  link: 'link',
+} as const;
 
 type ShareSheetProps = { listId: string; onClose: () => void };
 
@@ -69,6 +76,7 @@ export function ShareSheet({ listId, onClose }: ShareSheetProps) {
   // Kept for a category that is gone by the next read.
   const [openedAs] = useState(list?.title);
   const name = list?.title ?? openedAs ?? t('wishes.main');
+  const linkActions = useLinkActions(listId, name);
   const notSaved = t('share.notSaved', { name });
   const title = t('share.title', { name });
 
@@ -79,7 +87,14 @@ export function ShareSheet({ listId, onClose }: ShareSheetProps) {
   const rows = shares.data?.filter((row) => row.list_id === listId).map((row) => row.person_id);
 
   const body = () => {
-    if (gone) return <Empty text={t('category.gone')} />;
+    if (gone) {
+      return (
+        <>
+          <Empty text={t('category.gone')} />
+          {linkActions.problem && <Notice kind="error" text={linkActions.problem} />}
+        </>
+      );
+    }
     if (!list || !people || !rows) {
       return readError ? <ErrorState text={t(errorKey(readError))} onRetry={retry} /> : <Loading />;
     }
@@ -88,10 +103,8 @@ export function ShareSheet({ listId, onClose }: ShareSheetProps) {
     const state = audiences.listOf(list).kind;
     const known = state !== 'checking' && state !== 'unknown';
     const current = choiceOf(list.share);
-    // Without a tap, the choice is what is read, and none while that is not known. The link is
-    // offered only while there is one: none is made here.
-    const linkGone = picked === 'link' && current !== 'link';
-    const selected = (linkGone ? undefined : picked) ?? (known ? current : undefined);
+    // Without a tap, the choice is what is read, and none while that is not known.
+    const selected = picked ?? (known ? current : undefined);
     const isChosen = (id: string) => ticks.get(id) ?? rows.includes(id);
     const chosen = people.filter(({ id }) => isChosen(id));
     const touched = picked !== undefined || ticks.size > 0;
@@ -113,7 +126,7 @@ export function ShareSheet({ listId, onClose }: ShareSheetProps) {
       selected &&
       audiences.othersSee(
         list,
-        selected === 'link' ? list.share : SHARES[selected],
+        SHARES[selected],
         chosen.map(({ id }) => id),
       );
 
@@ -141,6 +154,8 @@ export function ShareSheet({ listId, onClose }: ShareSheetProps) {
     const send = (mayEndLink: boolean) => {
       if (sending.current || !selected || !showed) return;
       sending.current = true;
+      // A new link is there to be sent on, so the sheet stays and shows it.
+      const makesLink = selected === 'link' && current !== 'link';
       // Not mutate(): its callbacks are dropped with the sheet.
       save
         .mutateAsync({
@@ -153,7 +168,13 @@ export function ShareSheet({ listId, onClose }: ShareSheetProps) {
           mayEndLink,
         })
         .then(
-          () => setSaved(true),
+          () => {
+            if (!makesLink) return setSaved(true);
+            sending.current = false;
+            setPicked(undefined);
+            setTicks(new Map());
+            setSeen(undefined);
+          },
           (error) => {
             sending.current = false;
             // The owner is told, so what is read now is what the next "Done" goes by.
@@ -199,7 +220,11 @@ export function ShareSheet({ listId, onClose }: ShareSheetProps) {
         {selected === 'people' && (
           <ChoosePeople contacts={people} isChosen={isChosen} onToggle={toggle} disabled={!known} />
         )}
-        {current === 'link' && option('link', t('share.byLink'))}
+        {option('link', t('share.byLink'))}
+        {list.share === 'link' && (picked ?? 'link') === 'link' && (
+          <ListLinkSection listId={listId} name={name} known={known} actions={linkActions} />
+        )}
+        {linkActions.problem && <Notice kind="error" text={linkActions.problem} />}
         {!known && !readError && (list.is_main || !selected) && note(t('sharing.checking'))}
         {readError && (
           <Notice
