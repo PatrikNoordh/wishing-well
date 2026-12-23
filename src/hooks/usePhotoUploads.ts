@@ -139,6 +139,8 @@ export function usePhotoUploads() {
     drop: async (wishId: string) => {
       const sent = [...store.files(wishId)];
       store.remove(wishId);
+      // Nothing was ever sent for it.
+      if (sent.length === 0) return;
       try {
         await store.written(wishId);
         // Whatever the wish points at stays, also a write whose answer was lost.
