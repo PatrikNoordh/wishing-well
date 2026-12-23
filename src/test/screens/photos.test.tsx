@@ -288,6 +288,30 @@ describe('a new photo on a wish', () => {
     expect(shown()).toBe('file:///first-small.jpg');
   });
 
+  it('keeps the saved file when a retry is overtaken after a lost answer', async () => {
+    await openSofa();
+    const real = wishes.updateWish;
+    jest.spyOn(wishes, 'updateWish').mockImplementationOnce(async (...args) => {
+      await real(...args);
+      throw new ApiError('network');
+    });
+    await pick('first');
+    const upload = holdNextRead(photos, 'uploadPhoto');
+    await press('button', 'Try again');
+    await flush();
+    jest.spyOn(photos, 'uploadPhoto').mockImplementationOnce(offline);
+
+    await pick('second');
+    await act(async () => upload.arrive());
+    await flush();
+
+    expect(shown()).toBe('file:///first-small.jpg');
+    await press('button', 'Discard photo');
+    await flush();
+    expect(shown()).toBe('file:///first-small.jpg');
+    expect(files()).toEqual(['file:///first-small.jpg']);
+  });
+
   it('does not write over a photo saved from another phone meanwhile', async () => {
     await openSofa();
     const upload = holdNextRead(photos, 'uploadPhoto');
@@ -332,6 +356,38 @@ describe('a new photo on a wish', () => {
 
     expect(files()).toEqual([]);
     expect(await screen.findByRole('header', { name: 'This wish is gone' })).toBeOnTheScreen();
+  });
+
+  it('leaves no file when the wish is deleted after the row could not be written', async () => {
+    await openSofa();
+    jest.spyOn(wishes, 'updateWish').mockImplementationOnce(offline);
+    await pick('new');
+
+    await press('button', 'Delete wish');
+    await press('button', 'Delete');
+    await flush();
+
+    expect(files()).toEqual([]);
+  });
+
+  it('shows a failure in its place on the wish, without a toast', async () => {
+    await openSofa();
+    jest.spyOn(photos, 'uploadPhoto').mockImplementationOnce(offline);
+
+    await pick('new');
+
+    expect(screen.getByText(NOT_SAVED)).toBeOnTheScreen();
+    expect(screen.queryByText(/The photo of/)).toBeNull();
+  });
+
+  it('forgets what the picker was opened for once it has answered', async () => {
+    await openSofa();
+    const set = jest.spyOn(Storage, 'setItemSync');
+
+    await pick('new');
+
+    expect(set).toHaveBeenCalledWith('cameraTarget', expect.stringContaining(sofa()!.id));
+    expect(Storage.getItemSync('cameraTarget')).toBe('');
   });
 
   it('is told in a toast when it fails after the wish is left', async () => {

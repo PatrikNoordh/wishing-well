@@ -61,6 +61,19 @@ describe('deleting a wish', () => {
   });
 });
 
+describe('sending a photo', () => {
+  it("is refused into someone else's folder", async () => {
+    const path = newPhotoPath(owner.id);
+    as(contact);
+
+    await expect(uploadPhoto('file:///small.jpg', path)).rejects.toMatchObject({
+      code: 'not_allowed',
+    });
+
+    expect(mock.db.photos[path]).toBeUndefined();
+  });
+});
+
 describe('deleting a photo', () => {
   it('removes the file, also when it is already gone', async () => {
     const path = await upload('file:///small.jpg');

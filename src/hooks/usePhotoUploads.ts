@@ -50,14 +50,26 @@ export function usePhotoUploads() {
   const readWishAgain = (wishId: string) =>
     readAgain(queryClient, queryKeys.wishes(userId, userId), queryKeys.wish(userId, wishId));
 
-  // A file that cannot be removed now stays listed for the next time. At worst it is left
-  // unused in the owner's own folder, which nobody else can read.
+  /**
+   * The one way a sent or replaced file is removed. The row is read first, once nothing is being
+   * written to it, and what it points at stays: a write whose answer was lost may have put any
+   * of them there. If it cannot be read, all of them stay. A file left over is better than a
+   * lost photo, and it stays listed for the next time.
+   */
   const discard = async (wishId: string, paths: string[]) => {
-    for (const path of paths) {
-      try {
+    if (paths.length === 0) return;
+    // Listed again: giving up may have struck a file off before its upload had landed.
+    for (const path of paths) store.files(wishId).add(path);
+    try {
+      await store.written(wishId);
+      const wish = await step(() => fetchWish(wishId));
+      for (const path of paths) {
+        if (path === wish?.image_path) continue;
         await step(() => removeFile(path));
         store.files(wishId).delete(path);
-      } catch {}
+      }
+    } catch {
+      // The rest is left, as above.
     }
   };
   const allBut = (wishId: string, kept: string | null | undefined) =>
@@ -72,8 +84,6 @@ export function usePhotoUploads() {
       if (!wish) throw new ApiError('not_allowed');
       return wish;
     };
-    // From then on the row may point at the file, also when the answer is lost.
-    let written = false;
     try {
       // An earlier photo of this wish may still be on its way into the row.
       await store.written(wishId);
@@ -94,7 +104,6 @@ export function usePhotoUploads() {
           return discard(wishId, allBut(wishId, saved));
         }
         if (saved) store.files(wishId).add(saved);
-        written = true;
         await store.write(
           wishId,
           step(() => update({ wishId, changes: { image_path: job.path } })),
@@ -106,8 +115,8 @@ export function usePhotoUploads() {
       await discard(wishId, allBut(wishId, job.path));
     } catch (error) {
       if (!stillSignedIn()) return;
-      // A newer photo, or giving up, has taken over. Once written, the file is theirs to remove.
-      if (!isCurrent()) return written ? undefined : discard(wishId, [job.path]);
+      // A newer photo, or giving up, has taken over.
+      if (!isCurrent()) return discard(wishId, [job.path]);
       if (error instanceof ApiError && error.code === 'not_allowed') {
         store.remove(wishId);
         readWishAgain(wishId);
@@ -141,18 +150,9 @@ export function usePhotoUploads() {
       store.remove(wishId);
       // Nothing was ever sent for it.
       if (sent.length === 0) return;
-      try {
-        await store.written(wishId);
-        // Whatever the wish points at stays, also a write whose answer was lost.
-        const wish = await step(() => fetchWish(wishId));
-        readWishAgain(wishId);
-        await discard(
-          wishId,
-          sent.filter((path) => path !== wish?.image_path),
-        );
-      } catch {
-        // Not known what the wish points at, so nothing is removed.
-      }
+      // A write whose answer was lost shows now.
+      readWishAgain(wishId);
+      await discard(wishId, sent);
     },
   };
 }
