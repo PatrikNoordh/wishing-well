@@ -48,7 +48,7 @@ How Wishing Well keeps data from being lost, left half done, or seen or changed 
 | What is deleted | How | Order, and what a failure leaves |
 |---|---|---|
 | A reservation | client delete, only by the one who made it | one row (check 21) |
-| A wish | client delete by the owner | the row, its category memberships, chosen people and reservation in one statement. The photo is deleted by the app first (WISH-14 AC5); if that fails the wish stays, so no row ever points at a missing photo |
+| A wish | client delete by the owner | the row, its category memberships, chosen people and reservation in one statement (cascade). The app deletes the photo's file first (`useDeleteWish`): if that fails the wish stays with its photo. If the row then cannot be deleted, the wish stays with a path to a removed file, which shows as no photo; deleting again finishes (`src/lib/api/deleteWish.test.ts`, `src/test/screens/wishScreen.test.tsx`, on mock data) |
 | A category | client delete by the owner | the list, its shares and its memberships in one statement. Its wishes stay in "All" |
 | A connection | client delete by either side | the connection, then the cleanup trigger in the same transaction (check 24) |
 | A block (created) | client insert by the blocker | the block, then `blocks_cleanup` in the same transaction: the connection (and through it `connections_cleanup`), link access both ways, reservations both ways (check 33) |
@@ -142,6 +142,7 @@ Each runs past RLS to answer one question about the caller, or to do one control
 | A column or count on `wishes` | there is none | schema review (`/wish-data-safety full`) |
 | A cached query in the app after switching accounts | query keys include the user id; a switch of person and a sign-out clear the cache and remount the screens | `src/test/rules/switchPerson.test.tsx`, `src/test/rules/logOut.test.tsx`, `src/lib/queryKeys.test.ts` (on mock data); WISH-7 AC4, WISH-16 AC4 |
 | The app reads reservations, or offers one, on the owner's own wish, reached by their own list link or own person address | Both addresses lead to the owner's own wishes (`src/app/person/[id].tsx`, `ListLinkScreen`), which read no reservations; `PersonScreen` renders no reserve control on a wish of the signed-in person | `src/test/screens/listLinkScreen.test.tsx`, `src/test/screens/personScreen.test.tsx` (on mock data) |
+| Deleting a reserved wish warns, takes longer or reads differently | the same question, request and result for every wish; the reservation goes by cascade, unseen | `src/test/rules/deleteReserved.test.tsx` (on mock data) |
 | A push message or an email | none exist in v1 | — (rule 1 covers future ones) |
 
 ---
@@ -153,7 +154,7 @@ There is no shared transaction between Postgres and Storage, and none across two
 | Flow | Order | Worst case |
 |---|---|---|
 | Add a photo to a wish (WISH-14) | wish row first, then upload, then `image_path` | a wish without a photo (retry offered); or a file in the owner's folder that no wish points at, readable only by the owner |
-| Replace or delete a photo | delete the old file, then update or delete the row | a wish without a photo |
+| Replace or delete a photo | delete the old file, then update or delete the row | a wish without a photo, its row still holding the old path until the write is repeated |
 | Delete an account (WISH-10) | folder first, then the Auth user | a half-deleted folder, and the account still there; running it again finishes |
 | Reserve a wish, or undo (no Storage; `useReservations.ts`, `PersonScreen`) | the write, then the reservations read again; the buttons are off until that read has succeeded, so what was just reserved on a screen is not offered there again (`src/test/rules/reservationPending.test.tsx`, `src/test/screens/personScreen.test.tsx`, on mock data). The holder can still be told "Someone got there first" after reserving on another phone, or pressing twice before the screen is drawn again (`TICKETS.md`, WISH-16) | the read fails: the buttons stay off, with "Try again" |
 
