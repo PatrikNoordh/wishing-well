@@ -409,6 +409,22 @@ describe('a new photo on a wish', () => {
     if (!gone) expect(screen.getByText(NOT_SAVED)).toBeOnTheScreen();
   });
 
+  it('after a delete that was not answered, keeps the files while the wish cannot be read', async () => {
+    await openSofa();
+    jest.spyOn(wishes, 'updateWish').mockImplementationOnce(offline);
+    await pick('new');
+    jest.spyOn(wishes, 'deleteWish').mockImplementationOnce(offline);
+    jest.spyOn(wishes, 'fetchWish').mockImplementation(offline);
+
+    await press('button', 'Delete wish');
+    await press('button', 'Delete');
+    await flush();
+
+    // The delete took the old photo's file. The new one is kept, and still offered for a retry.
+    expect(files()).toEqual(['file:///new-small.jpg']);
+    expect(screen.getByText(NOT_SAVED)).toBeOnTheScreen();
+  });
+
   it('shows a failure in its place on the wish, without a toast', async () => {
     await openSofa();
     jest.spyOn(photos, 'uploadPhoto').mockImplementationOnce(offline);

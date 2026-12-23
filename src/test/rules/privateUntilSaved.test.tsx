@@ -627,7 +627,7 @@ describe('a new wish', () => {
     it('stays private when the answer to the write of its photo was lost', async () => {
       share(null, 'contacts');
       const write = wishes.updateWish;
-      jest.spyOn(wishes, 'updateWish').mockImplementationOnce(async (...args) => {
+      const written = jest.spyOn(wishes, 'updateWish').mockImplementationOnce(async (...args) => {
         await write(...args);
         throw new ApiError('network');
       });
@@ -639,6 +639,35 @@ describe('a new wish', () => {
 
       expect(await screen.findByText(CHANGED)).toBeOnTheScreen();
       expect(newWish().audience).toBe('only_me');
+      // The photo and "Save": nothing this phone knows of has moved, so it is not made again.
+      expect(written).toHaveBeenCalledTimes(2);
+    });
+
+    it('makes no refused "Save" again once the session is over', async () => {
+      share(null, 'contacts');
+      const write = wishes.updateWish;
+      let release = () => {};
+      const written = jest.spyOn(wishes, 'updateWish').mockImplementationOnce(async (...args) => {
+        const answer = await write(...args);
+        await new Promise<void>((resolve) => (release = resolve));
+        return answer;
+      });
+      await openApp('/add');
+      await form();
+      await screen.findByText('Only you can see it now.');
+      await waitFor(() => expect(written).toHaveBeenCalledTimes(1));
+      await save();
+      await act(() => jest.advanceTimersByTimeAsync(1000));
+      await act(() => router.navigate('/me'));
+      await press('button', 'Log out');
+      await act(() => jest.advanceTimersByTimeAsync(1000));
+      mock.userId = owner.id;
+
+      await act(async () => release());
+      await act(() => jest.advanceTimersByTimeAsync(1000));
+
+      expect(written).toHaveBeenCalledTimes(2);
+      expect(newWish().title).toBe('New wish');
     });
 
     // The limit: the sheet's last write cannot tell this phone's photo from another write.
