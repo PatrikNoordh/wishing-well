@@ -29,7 +29,7 @@ export function OptionRow(props: OptionRowProps) {
     <Pressable
       accessibilityRole="radio"
       accessibilityLabel={`${title}, ${description}`}
-      accessibilityState={{ checked: selected, disabled }}
+      accessibilityState={{ checked: selected }}
       disabled={disabled}
       onPress={onPress}
       style={[

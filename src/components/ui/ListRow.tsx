@@ -64,7 +64,7 @@ export function ListRow(props: ListRowProps) {
         <Pressable
           accessibilityRole={isCheckbox ? 'checkbox' : 'button'}
           accessibilityLabel={subtitle ? `${title}, ${subtitle}` : title}
-          accessibilityState={{ checked, disabled }}
+          accessibilityState={isCheckbox ? { checked } : undefined}
           disabled={disabled}
           onPress={onPress}
           style={({ pressed }) => [

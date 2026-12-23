@@ -214,8 +214,10 @@ describe('the sharing sheet', () => {
     await reconnect();
     expect(button('Done')).toBeDisabled();
     expect(box('Cleo')).toBeDisabled();
+    await tick('Cleo');
     await act(() => read.arrive());
     await doneEnabled();
+    expect(box('Cleo')).toBeChecked();
   });
 
   it('takes no choice after a new read fails, until "Try again", and can be closed', async () => {
