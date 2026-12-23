@@ -1,0 +1,100 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { StyleSheet, Text, View } from 'react-native';
+
+import { Empty, ErrorState, Loading } from '@/components/States';
+import { Card } from '@/components/ui/Card';
+import { Chip } from '@/components/ui/Chip';
+import { ListRow } from '@/components/ui/ListRow';
+import { useAuth } from '@/contexts/AuthContext';
+import { useWishes } from '@/hooks/useWishes';
+import { errorKey } from '@/lib/api/errors';
+import { PEOPLE } from '@/lib/api/mock/seed';
+import { mock, setMockNetwork, type MockNetwork } from '@/lib/api/mock/server';
+import { spacing } from '@/theme/spacing';
+import { typography } from '@/theme/typography';
+import { useAppTheme } from '@/theme/useAppTheme';
+
+const NETWORKS = [
+  { network: 'online', label: 'developer.networkOnline' },
+  { network: 'failing', label: 'developer.networkFailing' },
+  { network: 'offline', label: 'developer.networkOffline' },
+] as const;
+
+// Views the app as each made-up person, and makes the mock data slow, broken or unreachable.
+export function MockDataSection() {
+  const { t } = useTranslation();
+  const { colors } = useAppTheme();
+  const { userId, switchUser } = useAuth();
+  const queryClient = useQueryClient();
+  const [network, setNetwork] = useState<MockNetwork>(mock.network);
+  const [ownerId, setOwnerId] = useState(userId);
+  const wishes = useWishes(ownerId);
+  const people = Object.values(PEOPLE);
+
+  const changeNetwork = (next: MockNetwork) => {
+    setNetwork(next);
+    setMockNetwork(next);
+    // From nothing, so the loading state shows again.
+    void queryClient.resetQueries();
+  };
+
+  const label = (text: string) => <Text style={[styles.label, { color: colors.ink }]}>{text}</Text>;
+
+  return (
+    <View style={styles.section}>
+      {label(t('developer.person'))}
+      <View style={styles.wrap}>
+        {people.map(({ id, name }) => (
+          <Chip key={id} label={name} selected={userId === id} onPress={() => switchUser(id)} />
+        ))}
+      </View>
+      <Text style={[styles.note, { color: colors.ink }]}>{t('developer.personNote')}</Text>
+
+      {label(t('developer.network'))}
+      <View style={styles.wrap}>
+        {NETWORKS.map((option) => (
+          <Chip
+            key={option.network}
+            label={t(option.label)}
+            selected={network === option.network}
+            onPress={() => changeNetwork(option.network)}
+          />
+        ))}
+      </View>
+
+      {label(t('developer.wishesOf'))}
+      <View style={styles.wrap}>
+        {people.map(({ id, name }) => (
+          <Chip
+            key={id}
+            label={t('developer.ownerWishes', { name })}
+            selected={ownerId === id}
+            onPress={() => setOwnerId(id)}
+          />
+        ))}
+      </View>
+      {wishes.isPending ? (
+        <Loading shape="rows" />
+      ) : wishes.isError ? (
+        <ErrorState text={t(errorKey(wishes.error))} onRetry={() => void wishes.refetch()} />
+      ) : wishes.data.length === 0 ? (
+        <Empty text={t('developer.noWishes')} />
+      ) : (
+        <Card padded>
+          {wishes.data.map((wish) => (
+            <ListRow key={wish.id} title={wish.title} />
+          ))}
+        </Card>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  section: { gap: spacing.space3 },
+  label: typography.heading,
+  note: typography.body,
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.space2 },
+});

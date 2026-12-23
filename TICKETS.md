@@ -412,6 +412,11 @@ Format: `- [ ] <What is wrong or could be better> — <file or screen> (found in
 - [ ] `npm audit` reports 40 advisories (23 moderate, 16 high, 1 critical), none in the seven packages from WISH-29: `glob`/`minimatch` in Jest, `cross-spawn` (the critical one, Windows only), `plist` and `parse5` in build and test tooling, and `css-what` under `react-native-svg`. npm's fix for the Expo ones is downgrading the SDK; try `npm audit fix` for the rest and recheck on each SDK patch — `package.json` (found in WISH-1, updated in WISH-29)
 - [ ] The splash screen is still the template's blue (`#208AEF`) with the Expo logo, then the app opens in cream — `app.json` (found in WISH-3)
 - [ ] No ticket's AC builds the design system's other components: Dialog (needed for every confirmation), Notice, OptionRow, GlassLabel, WishCard, ReserveControl, ListHeader, LinkBox and the six-box code field. The screen ticket that first needs one builds it — `src/components/ui/` (found in WISH-4)
+- [ ] A wish needs a title (1–120 characters), but Add saves the wish at once after the photo, before there is one: save with a placeholder title, or change the schema — `wishes.title`, WISH-30 and WISH-14 (found in WISH-5)
+- [ ] Onboarding makes the birth year optional, but `birthday` is a full date — `profiles.birthday`, WISH-32 and WISH-8 (found in WISH-5)
+- [ ] The owner cannot read the name of someone who opened a list link and is not a contact, so "Opened by" has no names, and blocking them has nothing to show — `can_see_profile()`, WISH-13 (found in WISH-5)
+- [ ] The Blocked list has no names: a block hides the blocked person's profile from the blocker too — `can_see_profile()`, WISH-9 (found in WISH-5)
+- [ ] `preview_invite()` answers nothing for a used and for an expired invite alike, so the Invite screen cannot say which before "Accept" — `docs/ui-spec.md` § Invite, WISH-31 and WISH-9 (found in WISH-5)
 
 
 ## Found while reviewing PRs
@@ -426,3 +431,5 @@ Format: `- [ ] <What could be better> — <file> (PR #<n>, WISH-<N>)`
 - [ ] The limits test reads only `20261116000000_init.sql`, so a later migration that changes a limit would not fail it — `src/lib/constants.test.ts` (PR #31, WISH-3)
 - [ ] Dates, times and prices are tested in Node's `Intl` only; check `sv-SE` and `en-SE` on a device (Hermes) with the first screen that shows one, midnight included — `src/lib/format.ts` (PR #31, WISH-3)
 - [ ] The contrast test leaves out `ink` on `glass` (it needs blending over a photo); add it with the glass label — `src/theme/colors.test.ts` (PR #31, WISH-3)
+
+- [ ] Changing a list's sharing, the chosen people of a list or wish, a new list link, and reading a link and who opened it have data functions in `src/lib/api/` but no hooks; add them with their screens (WISH-13) — `src/hooks/` (found in WISH-5)

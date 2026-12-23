@@ -55,13 +55,27 @@ describe('StartScreen', () => {
   it('has no way to the developer screen outside a development build', async () => {
     Object.assign(globalThis, { __DEV__: false });
     try {
-      await renderRouter({ _layout: RootLayout, index: StartScreen, developer: () => null });
+      await renderRouter({ index: StartScreen, developer: () => null });
 
       await fireEvent(screen.getByRole('header', { name: 'Wishing Well' }), 'longPress');
 
       expect(screen).toHavePathname('/');
     } finally {
       Object.assign(globalThis, { __DEV__: true });
+    }
+  });
+
+  it('does not start with mock data in a release build', async () => {
+    Object.assign(globalThis, { __DEV__: false });
+    // React reports the error it rethrows.
+    const log = jest.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      await expect(renderRouter({ _layout: RootLayout, index: StartScreen })).rejects.toThrow(
+        'only mock data',
+      );
+    } finally {
+      Object.assign(globalThis, { __DEV__: true });
+      log.mockRestore();
     }
   });
 

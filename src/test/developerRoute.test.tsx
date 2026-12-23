@@ -1,7 +1,9 @@
-import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { Appearance, Text } from 'react-native';
 
 import DeveloperRoute from '@/app/developer';
+import { AppProviders } from '@/components/AppProviders';
+import { mock, resetMock } from '@/lib/api/mock/server';
 import { i18n } from '@/lib/i18n';
 
 const routes = {
@@ -11,12 +13,18 @@ const routes = {
   developer: DeveloperRoute,
 };
 
+const render = () => renderRouter(routes, { initialUrl: '/developer', wrapper: AppProviders });
+
 function setDevelopmentBuild(value: boolean) {
   Object.assign(globalThis, { __DEV__: value });
 }
 
 describe('developer screen', () => {
   beforeAll(() => i18n.changeLanguage('en'));
+  beforeEach(() => {
+    resetMock();
+    mock.delayMs = 0;
+  });
   afterEach(() => setDevelopmentBuild(true));
 
   it('cannot be reached outside a development build', async () => {
@@ -29,7 +37,7 @@ describe('developer screen', () => {
   });
 
   it('shows every block in a development build', async () => {
-    await renderRouter(routes, { initialUrl: '/developer' });
+    await render();
 
     expect(screen).toHavePathname('/developer');
     expect(screen.getByRole('header', { name: 'Developer screen' })).toBeOnTheScreen();
@@ -45,12 +53,14 @@ describe('developer screen', () => {
     expect(screen.getByRole('checkbox', { name: 'Bo' })).toBeOnTheScreen();
     expect(screen.getByText('Your first wish')).toBeOnTheScreen();
     expect(screen.getByText('Could not load the list.')).toBeOnTheScreen();
+    // The two Loading blocks, once the mock data has answered.
+    await waitFor(() => expect(screen.getByText('Sofa')).toBeOnTheScreen());
     expect(screen.getAllByRole('progressbar', { name: 'Loading' })).toHaveLength(2);
   });
 
   it('switches between light and dark', async () => {
     const setColorScheme = jest.spyOn(Appearance, 'setColorScheme').mockImplementation(() => {});
-    await renderRouter(routes, { initialUrl: '/developer' });
+    await render();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Dark' }));
     expect(setColorScheme).toHaveBeenLastCalledWith('dark');
@@ -60,7 +70,7 @@ describe('developer screen', () => {
   });
 
   it('opens the sheet and closes it with the back button', async () => {
-    await renderRouter(routes, { initialUrl: '/developer' });
+    await render();
     await fireEvent.press(screen.getByRole('button', { name: 'Open sheet' }));
     expect(screen.getByRole('button', { name: 'Close' })).toBeOnTheScreen();
 
@@ -69,5 +79,33 @@ describe('developer screen', () => {
     await fireEvent(modal, 'requestClose');
 
     expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
+  });
+
+  it('shows each person only what is shared with them', async () => {
+    await render();
+    await waitFor(() => expect(screen.getByText('Sofa')).toBeOnTheScreen());
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Bo' }));
+    // The screens are new for Bo, who still looks at his own wishes first.
+    await fireEvent.press(screen.getByRole('button', { name: "Anna's wishes" }));
+    await waitFor(() => expect(screen.getByText('Cookbook')).toBeOnTheScreen());
+    expect(screen.queryByText('Sofa')).toBeNull();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Dan' }));
+    await fireEvent.press(screen.getByRole('button', { name: "Anna's wishes" }));
+    await waitFor(() => expect(screen.getByText('No wishes to show.')).toBeOnTheScreen());
+  });
+
+  it('can try the loading and error states', async () => {
+    await render();
+    await waitFor(() => expect(screen.getByText('Sofa')).toBeOnTheScreen());
+
+    await fireEvent.press(screen.getByRole('button', { name: 'No network' }));
+    await waitFor(() =>
+      expect(screen.getByText('No network. Check the connection and try again.')).toBeOnTheScreen(),
+    );
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Works' }));
+    await waitFor(() => expect(screen.getByText('Sofa')).toBeOnTheScreen());
   });
 });

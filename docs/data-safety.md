@@ -131,7 +131,7 @@ Each runs past RLS to answer one question about the caller, or to do one control
 | Try to reserve (refused only if taken?) | insert is refused for the owner before the unique key is checked, also with `on conflict do nothing` | check 20 |
 | Delete a reservation and count rows | delete only by the reserver | check 20 |
 | A column or count on `wishes` | there is none | schema review (`/wish-data-safety full`) |
-| A cached query in the app after switching accounts | query keys include the user id; sign-out clears the cache | WISH-7 AC4, WISH-16 AC4 |
+| A cached query in the app after switching accounts | query keys include the user id; a switch of person clears the cache and remounts the screens. Sign-out does the same with WISH-32 | `src/test/switchPerson.test.tsx`, `src/lib/queryKeys.test.ts` (on mock data); WISH-7 AC4, WISH-16 AC4 |
 | A push message or an email | none exist in v1 | — (rule 1 covers future ones) |
 
 ---
