@@ -877,19 +877,20 @@ describe('something deleted on another phone while a sheet is open', () => {
     expect(filedIn('Home decor')).toContain('Sofa');
   });
 
-  // A second try before the gone row has left the sheet would only fail again.
+  // A second try before a gone row has left the sheet would only fail again. Taking away only:
+  // nothing else waits for who would see what is added.
   it.each([
     ['wishes', wishesApi, 'fetchWishes'],
     ['categories', lists, 'fetchLists'],
   ])('holds "Done" until the %s are read again', async (_what, api, name) => {
     await openChooser('Present for Bo');
-    await tick(/^Sofa/);
+    await tick(/^Wool socks/);
     await doneEnabled();
-    deleteWishElsewhere('Sofa');
+    jest.spyOn(listItems, 'removeListItem').mockRejectedValueOnce(new ApiError('network'));
     const read = holdNextRead(api, name);
 
     await press('button', 'Done');
-    await screen.findByText(GONE);
+    await screen.findByText(/^Not all wishes/);
     await act(() => jest.advanceTimersByTimeAsync(1000));
 
     expect(button('Done')).toBeDisabled();
