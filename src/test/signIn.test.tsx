@@ -125,6 +125,54 @@ describe('sign-in', () => {
     expect(await myWishes()).toBeOnTheScreen();
   });
 
+  // What the field holds after "222222" is pasted beside a wrong "111111", by where the
+  // caret was.
+  it.each([
+    ['after', '111111222222'],
+    ['before', '222222111111'],
+    ['inside', '111222222111'],
+    ['after, with a space', '111111222 222'],
+  ])('takes a code pasted %s the wrong one', async (_where, held) => {
+    const verify = jest.spyOn(auth, 'verifySignInCode');
+    await openApp();
+    await askForCode('anna@example.com');
+    setMockSignInCode('wrong');
+    await type('Code', '111111');
+    await screen.findByText(/That code is not right/);
+
+    await type('Code', held);
+
+    expect(await myWishes()).toBeOnTheScreen();
+    expect(verify).toHaveBeenLastCalledWith('anna@example.com', '222222');
+  });
+
+  it('lets one digit of a wrong code be corrected', async () => {
+    const verify = jest.spyOn(auth, 'verifySignInCode');
+    await openApp();
+    await askForCode('anna@example.com');
+    setMockSignInCode('wrong');
+    await type('Code', '111111');
+    await screen.findByText(/That code is not right/);
+
+    // A digit too many changes nothing and sends nothing.
+    await type('Code', '1111112');
+    expect(screen.getByLabelText('Code').props.value).toBe('111111');
+    await type('Code', '11111');
+    await type('Code', '111112');
+
+    expect(await myWishes()).toBeOnTheScreen();
+    expect(verify).toHaveBeenCalledTimes(2);
+    expect(verify).toHaveBeenLastCalledWith('anna@example.com', '111112');
+  });
+
+  it('keeps the caret at the end, where no box shows it', async () => {
+    await openApp();
+    await askForCode('anna@example.com');
+    await type('Code', '123');
+
+    expect(screen.getByLabelText('Code').props.selection).toEqual({ start: 3, end: 3 });
+  });
+
   it('offers a new code when the code has expired', async () => {
     await openApp();
     await askForCode('anna@example.com');
@@ -226,6 +274,32 @@ describe('the first sign-in', () => {
 
     expect(screen.getByText('Write your name.')).toBeOnTheScreen();
     expect(screen.getByText(/Write a day and a month that exist/)).toBeOnTheScreen();
+    expect(screen).toHavePathname('/onboarding');
+  });
+
+  const dayMessage = /Write a day and a month that exist/;
+  const yearMessage = /Check the year: four digits, from 1905/;
+
+  it.each([
+    ['14', '3', '90', yearMessage, dayMessage],
+    ['14', '3', '1899', yearMessage, dayMessage],
+    ['14', '3', '2027', yearMessage, dayMessage],
+    ['29', '2', '1991', yearMessage, dayMessage],
+    ['31', '4', '90', dayMessage, yearMessage],
+    ['', '', '1990', dayMessage, yearMessage],
+  ])('says what is wrong with %j/%j %j', async (day, month, year, shown, hidden) => {
+    await openApp();
+    await signIn(NEW_ADDRESS);
+    await onboarding();
+    await type('Name', 'Eve');
+    await type('Day', day);
+    await type('Month', month);
+    await type('Year (optional)', year);
+
+    await press('button', 'Continue');
+
+    expect(screen.getByText(shown)).toBeOnTheScreen();
+    expect(screen.queryByText(hidden)).toBeNull();
     expect(screen).toHavePathname('/onboarding');
   });
 

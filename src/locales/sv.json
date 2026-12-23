@@ -212,7 +212,8 @@
     "year": "År (valfritt)",
     "birthdayInvalid": "Skriv en dag och en månad som finns, eller lämna alla tre tomma.",
     "privacy": "Allt du lägger till är bara ditt tills du väljer att dela det.",
-    "continue": "Fortsätt"
+    "continue": "Fortsätt",
+    "yearInvalid": "Kolla året: fyra siffror, från {{min}} fram till i dag, och ett år där dagen finns. Eller lämna det tomt."
   },
   "me": {
     "noBirthday": "Ingen födelsedag tillagd.",

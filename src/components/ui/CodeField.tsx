@@ -2,6 +2,7 @@ import CircleAlert from 'lucide-react-native/icons/circle-alert';
 import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { typedCode } from '@/lib/typedCode';
 import { radii } from '@/theme/radii';
 import { borderWidths, unseenInputOpacity } from '@/theme/sizes';
 import { spacing } from '@/theme/spacing';
@@ -77,8 +78,10 @@ export function CodeField({
           textContentType="oneTimeCode"
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
+          // No box shows a caret, so it stays at the end.
+          selection={{ start: value.length, end: value.length }}
           // Not `maxLength`: it would cut a pasted "123 456" short.
-          onChangeText={(text) => onChangeText(text.replace(/\D/g, '').slice(0, length))}
+          onChangeText={(text) => onChangeText(typedCode(value, text, length))}
           style={styles.input}
         />
       </View>

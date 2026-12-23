@@ -12,7 +12,7 @@ import { useUpdateProfile } from '@/hooks/useProfile';
 import { errorKey } from '@/lib/api/errors';
 import { hasArrival, keepArrival } from '@/lib/arrival';
 import { parseBirthday } from '@/lib/birthday';
-import { DISPLAY_NAME_MAX_LENGTH } from '@/lib/constants';
+import { BIRTH_YEAR_MIN, DISPLAY_NAME_MAX_LENGTH } from '@/lib/constants';
 import { spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
 import { useAppTheme } from '@/theme/useAppTheme';
@@ -34,6 +34,8 @@ export function OnboardingScreen() {
   // Errors wait for a press of "Continue", and then follow the typing.
   const [tried, setTried] = useState(false);
   const birthday = parseBirthday(date.day, date.month, date.year);
+  // The day and month are fine without it, so the year is what is wrong.
+  const yearIsWrong = typeof parseBirthday(date.day, date.month, '') === 'string';
 
   const save = () => {
     setTried(true);
@@ -81,7 +83,14 @@ export function OnboardingScreen() {
           ))}
         </View>
         {tried && birthday === undefined && (
-          <Notice kind="error" text={t('onboarding.birthdayInvalid')} />
+          <Notice
+            kind="error"
+            text={
+              yearIsWrong
+                ? t('onboarding.yearInvalid', { min: BIRTH_YEAR_MIN })
+                : t('onboarding.birthdayInvalid')
+            }
+          />
         )}
         <Text style={[styles.text, { color: colors.ink }]}>{t('onboarding.privacy')}</Text>
         {update.error && <Notice kind="error" text={t(errorKey(update.error))} />}
