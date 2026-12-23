@@ -427,8 +427,9 @@ Format: `- [ ] <What is wrong or could be better> — <file or screen> (found in
 - [ ] A wish both on a list shared with contacts and on one shared by link is described as "Anyone with the link" only, which does not say that all contacts see it too — `src/lib/audience.ts`, WISH-13 (found in WISH-30)
 - [ ] "Save" on a new wish keeps an audience the owner has chosen only if the app has read it: a choice made on another phone since the last read, or "Only me" chosen on purpose, is still replaced by the lists — `src/components/wishes/NewWishForm.tsx`, WISH-13 (found in WISH-30)
 - [ ] A read that is never answered leaves who sees a wish at "Checking…", so a new wish cannot be saved and there is no "Try again": Android gives requests no time limit by itself, so set one when Supabase is connected. The same read, unanswered after a reservation, keeps every reserve button off (WISH-31). And a save the app gave up on, but the server applies after the re-read, leaves "Only you can see it now." until the next read — `src/lib/supabase/`, WISH-6 (found in WISH-30)
-
 - [ ] Opening one's own invite shows "… wants to add you as a contact." with one's own name, and only "Accept" says it is one's own: the preview carries no id to tell by — `src/components/people/InviteScreen.tsx`, WISH-9 (found in WISH-31)
+- [ ] People and Reserved stay mounted as tabs and nothing is read again on coming back to them or to the app, so a contact who has left, an accepted invite or a wish taken back stays until a write of one's own or a restart — `src/components/people/PeopleScreen.tsx`, `src/components/reserved/ReservedScreen.tsx`, WISH-9 and WISH-17 (found in WISH-31)
+- [ ] If "Accept" goes through but its answer is lost, the invite screen reads the used invite as gone and says "This invite no longer works. Ask for a new one.", though the two are now contacts — `src/components/people/InviteScreen.tsx`, WISH-9 (found in WISH-31)
 
 ## Found while reviewing PRs
 

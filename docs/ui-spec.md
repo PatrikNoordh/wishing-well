@@ -152,6 +152,7 @@ The same words for the same things, in both languages. Docs, tickets, PRs and co
 | Paste link | Klistra in länk |
 | Uploading… | Laddar upp… |
 | Invite | Bjud in |
+| Invite (the screen's title) | Inbjudan |
 | Revoke | Återkalla |
 | Accept / Not now | Godkänn / Inte nu |
 | Block / Unblock | Blockera / Häv blockering |

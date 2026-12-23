@@ -134,19 +134,21 @@ Each runs past RLS to answer one question about the caller, or to do one control
 | Delete a reservation and count rows | delete only by the reserver | check 20 |
 | A column or count on `wishes` | there is none | schema review (`/wish-data-safety full`) |
 | A cached query in the app after switching accounts | query keys include the user id; a switch of person clears the cache and remounts the screens. Sign-out does the same with WISH-32 | `src/test/switchPerson.test.tsx`, `src/lib/queryKeys.test.ts` (on mock data); WISH-7 AC4, WISH-16 AC4 |
+| The app reads reservations, or offers one, on the owner's own wish, reached by their own list link or own person address | Both addresses lead to the owner's own wishes (`src/app/person/[id].tsx`, `LinkScreen`), which read no reservations; `PersonScreen` renders no reserve control on a wish of the signed-in person | `src/test/peopleScreens.test.tsx` (on mock data) |
 | A push message or an email | none exist in v1 | — (rule 1 covers future ones) |
 
 ---
 
 ## 4. Flows across the database and Storage
 
-There is no shared transaction between Postgres and Storage. Each flow picks the order whose worst case is harmless.
+There is no shared transaction between Postgres and Storage, and none across two requests. Each flow picks the order whose worst case is harmless.
 
 | Flow | Order | Worst case |
 |---|---|---|
 | Add a photo to a wish (WISH-14) | wish row first, then upload, then `image_path` | a wish without a photo (retry offered); or a file in the owner's folder that no wish points at, readable only by the owner |
 | Replace or delete a photo | delete the old file, then update or delete the row | a wish without a photo |
 | Delete an account (WISH-10) | folder first, then the Auth user | a half-deleted folder, and the account still there; running it again finishes |
+| Reserve a wish, or undo (no Storage; `useReservations.ts`, `PersonScreen`) | the write, then the reservations read again; the buttons are off until that read has succeeded, so the holder is never told that someone got there first (`src/test/reservationPending.test.tsx`, `src/test/peopleScreens.test.tsx`, on mock data) | the read fails: the buttons stay off, with "Try again" |
 
 ---
 
