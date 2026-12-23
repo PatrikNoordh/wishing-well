@@ -31,7 +31,7 @@ How Wishing Well keeps data from being lost, left half done, or seen or changed 
 | `reservations` | `reserved_by`; one per wish (`wish_id` is the key) | `wishes(id)` cascade · `profiles(id)` cascade | nothing |
 | `storage.objects`, bucket `wish-images` | the first folder of the path, `<owner_id>/<file>` | none to the tables | nothing. Private bucket, JPEG/PNG/WebP, at most 5 MB |
 
-**On the phone.** `expo-sqlite` holds the chosen language and theme and whether the hint about sharing has been answered (`src/lib/settings.ts`). While the camera or the gallery is open it also holds the signed-in person's id, with the category or wish id the photo is for (`src/lib/cameraTarget.ts`, § 5). Photos on their way are kept in memory only. No email address is stored or logged.
+**On the phone.** `expo-sqlite` holds the chosen language and theme and whether the hint about sharing has been answered (`src/lib/settings.ts`). While the camera or the gallery is open it also holds the signed-in person's id, with the category or wish id the photo is for. It is cleared when the picker answers, at the next start when Android holds no photo, and on log out (`src/lib/cameraTarget.ts`, § 5). Photos on their way are kept in memory only. No email address is stored or logged.
 
 **Kept in step by the database, not by the client** (security rule 5):
 
