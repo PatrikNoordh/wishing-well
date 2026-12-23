@@ -42,6 +42,11 @@ describe('contactsSeeing', () => {
     expect(contactsSeeing(wish, facts)).toEqual(['bo', 'cleo']);
   });
 
+  it('counts an opened link only while the list is shared by link', () => {
+    const lists = [list('All', 'private', true), list('Birthday', 'private')];
+    expect(contactsSeeing(wish, { ...facts, lists })).toEqual([]);
+  });
+
   it('counts every contact when a list of the wish is public', () => {
     const lists = [list('All', 'public', true)];
     expect(contactsSeeing(wish, { ...facts, lists })).toEqual(['bo', 'cleo', 'eve']);

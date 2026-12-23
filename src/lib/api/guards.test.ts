@@ -33,6 +33,7 @@ import {
   removeWishAudience,
 } from './wishAudience';
 import { createWish, fetchWishes, updateWish } from './wishes';
+import { SharingChangedError } from './errors';
 
 const { owner, contact, otherContact, stranger } = PEOPLE;
 
@@ -270,6 +271,17 @@ describe('limits and the session', () => {
       rejected,
     );
     await expect(updateWish(sofa, { audience: 'all' as never })).rejects.toEqual(rejected);
+  });
+
+  it('writes a wish only when all it requires of it still holds', async () => {
+    const { id, updated_at, audience } = wish('Sofa');
+    const other: typeof audience = audience === 'lists' ? 'only_me' : 'lists';
+    for (const was of [{ audience: other }, { updated_at: 'then' }]) {
+      const written = updateWish(id, { title: 'Couch' }, was);
+      await expect(written).rejects.toBeInstanceOf(SharingChangedError);
+    }
+    await updateWish(id, { title: 'Couch' }, { audience, updated_at });
+    expect(wish('Couch').id).toBe(id);
   });
 
   it('answers nothing when no one is signed in', async () => {
