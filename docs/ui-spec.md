@@ -33,7 +33,7 @@ The profile avatar in the header of **Wishes** also opens **Me**. Icons come fro
 - Birthday is day, month and an optional year. The day must exist. A year has four digits, from 1905, and does not lie ahead; a wrong year gets its own message. The three fields are side by side, or under each other when the text is large.
 
 ### My wishes ("All")
-- Header: "All", a sharing line under it ("Only you can see this" / "Shared with all your contacts" / "Shared with Bo, Cleo +2"), tap to change.
+- Header: "All", a sharing line under it ("Only you can see this" / "Shared with all your contacts" / "Shared with Bo, Cleo +2"), tap to change. It is about the list, but says "Only you can see this" only when nobody else sees a wish in it either; a list that is not shared while others see some of its wishes, through "All", another category or a wish's own choice, says "Not shared, but others can see some wishes".
 - **Category chips** in a horizontal row: "All", "Christmas", "Birthday", "Home decor" …, and "New category" with a plus, last. A chip filters the grid; a long-press opens the category's menu (share, rename, delete).
 - A grid of wish cards: photo, title, price and shop.
 - **Glass label** in the top-left corner of each photo, on my own cards only: who sees the wish, whichever way. "Everyone", "Bo, Cleo +2", "Only me", "Anyone with the link". A link reaches those who open it, and contacts see the wish without it, so a wish shared both ways names both, the link first: "Link + everyone", "Link + Bo, Cleo +2"; a screen reader hears "all your contacts and anyone with the link". The words never say fewer people than can see the wish, also in the sentences before "Save" and "Done". Tap opens **Who can see this?**.
@@ -57,13 +57,13 @@ The profile avatar in the header of **Wishes** also opens **Me**. Icons come fro
 - "Only me" (default) · "All my contacts" (one tap chooses them all) · "Chosen people" (checkboxes for my contacts, under it) · "Anyone with the link".
 - Nothing is written before "Done", and closing changes nothing. "Done" waits until the sharing, the contacts and any earlier choice of people have been read; before that no choice is claimed. An earlier choice of people is shown ticked when "Chosen people" is chosen again.
 - "Chosen people" with nobody checked cannot be saved ("Check at least one person, or choose “Only me”.").
-- The sheet never claims fewer people than can see the wishes: under "All" it says that "All" holds every wish, and that a shared category or a wish's own choice still shows wishes to others; under a category it says who sees "All", and so these wishes too.
+- The sheet never claims fewer people than can see the wishes. Under "All" it says that "All" holds every wish. Under a category it says who sees "All", and so these wishes too. Under either, whichever choice is made, it says when others also see some wishes, through a shared category or a wish's own choice, and only then. "Done" waits until all of that is read.
 - "Anyone with the link" is offered only for a list already shared by it until WISH-34. Leaving it asks first ("Stop sharing by link?", "Stop the link").
 - A save that fails says so ("Who sees “All” could not be saved."), and "Done" again finishes it.
 - WISH-34: the link with "Copy link" (then "Copied") and "Share" (share sheet), "New link" (confirmation: "The old link stops working, also for people who have already opened it."), and "Opened by" with names. Under the copy button: "Anyone who has the link and signs in can see the list. Only send it to people you want to see it."
 
 ### The first-time hint
-- On "All", once there is a wish and while no list is shared: "A new wish is private: nobody else sees it until you share “All” or a category it is in. …", with "Share “All”" and "Got it". Either answers it for good on this phone.
+- On "All", once there is a wish and while no list is shared: "A new wish is private: nobody else sees it until you share “All” or a category it is in. …", with "Share “All”" and "Got it". Either answers it for good on this phone. While the lists are being read again or written, the card keeps its place and says nothing.
 
 ### Who can see this? (one wish)
 - "Same as the lists" (default) — with who that is right now and how: "Via All: all contacts", "Via Christmas: Mum, Bo".
@@ -232,6 +232,7 @@ The same words for the same things, in both languages. Docs, tickets, PRs and co
 | Add a wish | Lägg till en önskan |
 | Developer screen (development builds only) | Utvecklarsida |
 | Only you can see this | Bara du ser |
+| Not shared, but others can see some wishes | Delas inte, men andra kan se vissa önskningar |
 | Shared with all your contacts | Delas med alla dina kontakter |
 | Shared with … | Delas med … |
 | Shared with anyone who has the link | Delas med alla som har länken |
