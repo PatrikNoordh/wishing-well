@@ -141,7 +141,6 @@ export function ShareSheet({ listId, onClose }: ShareSheetProps) {
     const send = (mayEndLink: boolean) => {
       if (sending.current || !selected || !showed) return;
       sending.current = true;
-      setSeen(showed);
       // Not mutate(): its callbacks are dropped with the sheet.
       save
         .mutateAsync({

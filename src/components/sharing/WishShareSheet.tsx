@@ -122,7 +122,6 @@ export function WishShareSheet({ wishId, onClose }: WishShareSheetProps) {
       }
       sending.current = true;
       setSent(facts);
-      setSeen(seen ?? standing);
       // A tap on someone who is no contact any more counts for nothing.
       const tapped = new Map(
         [...ticks].filter(([id]) => facts.contacts.some((contact) => contact.id === id)),
