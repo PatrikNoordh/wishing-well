@@ -68,7 +68,7 @@ export function useSaveNewWish(categoryId?: string) {
     } catch (error) {
       setState({ status: 'failed', uri: current.photo.uri, error });
       // Left before the answer: the screen that would say it is gone.
-      if (!isInFront() && stillSignedIn()) {
+      if (!isInFront()) {
         tell(
           current.wishId
             ? t('category.notFiled', { title: t('wish.untitled') })

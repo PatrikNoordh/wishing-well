@@ -199,6 +199,7 @@ describe('a new photo on a wish', () => {
     expect(shown()).toBe('file:///new-small.jpg');
     expect(files()).toEqual(['file:///new-small.jpg']);
     expect(screen.queryByText(/not saved/)).toBeNull();
+    expect(screen.queryByText(/newer photo/)).toBeNull();
   });
 
   it('can be given up, which leaves the old photo and no other file', async () => {
@@ -390,6 +391,19 @@ describe('a new photo on a wish', () => {
     expect(Storage.getItemSync('cameraTarget')).toBe('');
   });
 
+  it('is told in a toast when it fails while another screen covers the wish', async () => {
+    await openSofa();
+    const upload = holdNextRead(photos, 'uploadPhoto');
+    await pick('new');
+    await press('button', 'Edit');
+
+    mock.network = 'offline';
+    await act(async () => upload.arrive());
+    await flush();
+
+    expect(screen.getByText('The photo of “Sofa” could not be saved.')).toBeOnTheScreen();
+  });
+
   it('is told in a toast when it fails after the wish is left', async () => {
     await openSofa();
     const upload = holdNextRead(photos, 'uploadPhoto');
@@ -477,6 +491,29 @@ describe('a new wish whose photo is on its way', () => {
     await flush();
 
     expect(screen.getByText('Your new wish could not be saved. Add it again.')).toBeOnTheScreen();
+  });
+
+  it('shows that the wish could not be saved on Add, without a toast', async () => {
+    mock.network = 'offline';
+    await openApp();
+
+    await press('button', 'Add a wish');
+
+    expect(await screen.findByText(/No network/)).toBeOnTheScreen();
+    expect(screen.queryByText(/could not be saved/)).toBeNull();
+  });
+
+  it('cannot be changed while its form is being saved', async () => {
+    await openApp();
+    await press('button', 'Add a wish');
+    await screen.findByText('Saved. What is it?');
+    await flush();
+    holdNextRead(wishes, 'updateWish');
+    await fireEvent.changeText(screen.getByLabelText('Title'), 'Kite');
+
+    await pressSave();
+
+    expect(screen.getByRole('button', { name: 'Change photo' })).toBeDisabled();
   });
 
   it('sends the photo even when the category fails after Add was left', async () => {

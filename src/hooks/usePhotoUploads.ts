@@ -91,7 +91,6 @@ export function usePhotoUploads() {
       const prepared = (job.prepared ??= await step(() => preparePhoto(job.photo)));
       if (!isCurrent()) return;
       await step(() => upload({ uri: prepared, path: job.path }));
-      if (!isCurrent()) return discard(wishId, [job.path]);
       const saved = (await read()).image_path;
       if (!isCurrent()) return discard(wishId, [job.path]);
       // Already there when the answer to the write was lost.
@@ -114,7 +113,6 @@ export function usePhotoUploads() {
       store.set(wishId, { ...job, status: 'done' });
       await discard(wishId, allBut(wishId, job.path));
     } catch (error) {
-      if (!stillSignedIn()) return;
       // A newer photo, or giving up, has taken over.
       if (!isCurrent()) return discard(wishId, [job.path]);
       if (error instanceof ApiError && error.code === 'not_allowed') {
