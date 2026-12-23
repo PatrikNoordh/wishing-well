@@ -36,7 +36,7 @@ The profile avatar in the header of **Wishes** also opens **Me**. Icons come fro
 - Header: "All", a sharing line under it ("Only you can see this" / "Shared with all your contacts" / "Shared with Bo, Cleo +2"), tap to change.
 - **Category chips** in a horizontal row: "All", "Christmas", "Birthday", "Home decor" …, and "New category" with a plus, last. A chip filters the grid; a long-press opens the category's menu (rename, delete; share comes with WISH-13).
 - A grid of wish cards: photo, title, price and shop.
-- **Glass label** in the top-left corner of each photo, on my own cards only: who sees the wish, whichever way. "Everyone", "Bo, Cleo +2", "Only me". Tap opens **Who can see this?**.
+- **Glass label** in the top-left corner of each photo, on my own cards only: who sees the wish, whichever way. "Everyone", "Bo, Cleo +2", "Only me", "Anyone with the link". A link reaches those who open it, and contacts see the wish without it, so a wish shared both ways names both, the link first: "Link + everyone", "Link + Bo, Cleo +2"; a screen reader hears "all your contacts and anyone with the link". The words never say fewer people than can see the wish, also in the sentences before "Save" and "Done". Tap opens **Who can see this?**.
 - While who sees a wish or list is being read, the label and the sharing line say "Checking…"; after a failed read, "Not known", with "Try again". Old data is never used to say "Only me". A saved name and photo show at once, before that read.
 - **Never** any sign of reservations.
 - Empty: "Your first wish", the slogan under it, and a button to the camera.
@@ -44,11 +44,12 @@ The profile avatar in the header of **Wishes** also opens **Me**. Icons come fro
 ### A category (mine)
 - The same grid filtered to the category, with the category's own sharing line and, from WISH-13, "Share".
 - Beside the name, a menu button ("Options for Christmas") with "Rename" and "Delete category", the same menu as a long-press on the chip. "Delete category" asks first ("Delete “Christmas”?", "The category is removed. Its wishes stay in All.", with "and its link stops working" for a list shared by link).
-- "Choose wishes": every wish of mine with a checkbox, applied on "Done"; closing changes nothing. For a shared category the sheet says above "Done" who will see the wishes checked. A wish with its own choice says so.
+- "Choose wishes": every wish of mine with a checkbox, applied on "Done"; closing changes nothing. For a shared category the sheet says above "Done" what the category gives ("After “Done”, this category lets all your contacts see the wishes you check."). A wish with its own choice says so. At a large font that line and any error scroll, so "Done" stays in reach.
 
 ### New category and Rename
 - A sheet with "Name" (required, at most 60) and "Save". Two categories cannot have the same name, whatever the case of the letters, and none can be called "All".
 - Someone with no category yet gets suggestions: "Christmas", "Birthday", "Home decor", "Kitchen", "Garden". A suggestion fills the name; "Save" makes the category, which is then shown.
+- "Save" waits until the lists have been read, and a new category is looked for once more before it is made, so a retry never makes a second one of the same name.
 - While saving, nothing can be typed or chosen. A failure after the sheet is closed is told in a toast ("“Kitchen” could not be saved.").
 
 ### Share (for "All" or a category)
@@ -153,6 +154,7 @@ The same words for the same things, in both languages. Docs, tickets, PRs and co
 | Only chosen people | Bara utvalda |
 | Same as the lists | Som listorna |
 | Anyone with the link | Alla med länken |
+| Link + everyone (glass label) | Länk + alla |
 | Copy link / Copied | Kopiera länk / Kopierad |
 | New link | Ny länk |
 | Opened by | Har öppnat |
