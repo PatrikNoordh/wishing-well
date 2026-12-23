@@ -68,7 +68,9 @@ The profile avatar in the header of **Wishes** also opens **Me**. Icons come fro
 - A field that cannot be read says what to write, and nothing is saved until it is right.
 - Leaving with unsaved changes asks first ("Discard your changes?", "Cancel" or "Discard").
 - "Edit wish" changes nothing about who sees the wish, and writes only the fields that were changed (a price together with its currency).
-- A save or a delete that fails after its screen is left is told in a toast ("Your changes to “Sofa” could not be saved.", "“Sofa” could not be deleted."), to the person who made it only.
+- While a form is being saved its fields cannot be changed.
+- A save or a delete closes only its own screen. Answered while another screen lies on top, it closes when its screen is seen again.
+- A save or a delete that fails after its screen is left or covered is told in a toast ("Your changes to “Sofa” could not be saved.", "“Sofa” could not be deleted."), to the person who made it only.
 
 ### Add
 1. Camera opens at once; switch to gallery, or "Paste link" (epic 4).

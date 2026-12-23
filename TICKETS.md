@@ -460,3 +460,4 @@ Format: `- [ ] <What could be better> — <file> (PR #<n>, WISH-<N>)`
 - [ ] Dates, times and prices are tested in Node's `Intl` only; check `sv-SE` and `en-SE` on a device (Hermes) with the first screen that shows one, midnight included — `src/lib/format.ts` (PR #31, WISH-3)
 - [x] The contrast test leaves out `ink` on `glass` (it needs blending over a photo); add it with the glass label — `src/theme/colors.test.ts` (PR #31, WISH-3)
 - [ ] No test fails when Add stops clearing the held photo it has taken, so a later visit could save it twice unnoticed — `src/components/wishes/AddWishScreen.tsx` (found in WISH-32's self-review, the line is from WISH-30)
+- [ ] The header's "Back" pressed twice before the screen is drawn again goes back two screens, on every screen that uses it; seen in a test, not on a phone — `src/hooks/useGoBack.ts` (WISH-11)
