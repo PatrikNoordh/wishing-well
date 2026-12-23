@@ -36,24 +36,69 @@ flowchart LR
 
 ```
 src/
-  app/                 Expo Router screens (file-based routes)
-  components/<feature>/  Screen parts, one component per file
-  components/ui/       Building blocks that follow the theme
-  contexts/            AuthContext
-  hooks/               TanStack Query hooks
-  lib/api/             Supabase calls, one file per table or function
-  lib/supabase/        Client and generated types
-  lib/constants.ts     Named constants
-  locales/             sv.json, en.json
-  theme/               Colours (light/dark), spacing, radii, type
+  app/                   Expo Router routes. A file's path is the address in links
+    (tabs)/              The four tabs: Wishes, People, Reserved, Me
+  components/            AppProviders, RootStack and States (loading, empty, error)
+    <feature>/           Screen parts, one component per file:
+                         developer, me, onboarding, people, reserved, signIn, wishes
+    ui/                  Building blocks that follow the theme and the design system
+  contexts/              AuthContext: who is signed in
+  hooks/                 TanStack Query hooks and other shared hooks
+  lib/                   Logic without UI
+    api/                 Data functions, one file per table or function
+      mock/              The made-up data and its rules, used until Supabase is connected
+    i18n/                i18next setup and the choice of language
+    constants.ts         Named constants and limits
+    queryKeys.ts         Every query key, each with the user's id
+    queryClient.ts       The TanStack Query client
+    readAgain.ts         What is read again after a change
+    afterSignIn.ts       Where to go once someone is signed in
+    audience.ts          Who sees a wish or a list, worked out for the labels
+    preparePhoto.ts      Makes a photo smaller and drops its location
+    recoveredPhoto.ts    The photo Android kept after closing the app
+    settings.ts          The theme and language the phone remembers
+    routeParams.ts       Validates what a route is given
+    birthday.ts, format.ts, initials.ts, typedCode.ts
+                         Small helpers for text and input
+  locales/               en.json, sv.json and the Swedish system texts (native/)
+  test/                  Tests that walk through the app
+    screens/             One file per screen
+    rules/               Privacy, sessions and old data, across screens
+    helpers/             Jest setup and what the tests share
+    appStart.test.tsx    How the app starts. It and appConfig.test.ts lie directly in test/
+    appConfig.test.ts    The permissions app.json asks for
+  theme/                 Colours (light/dark), spacing, radii, sizes, shadows, type, icons
+assets/                  App icon and splash pictures
+scripts/                 check-english.sh
 supabase/
-  migrations/          Schema, RLS, grants
-  functions/<name>/    index.ts, handler.ts, handler.test.ts
-  functions/_shared/   Shared code: CORS, the link reader, the AI layer
-  tests/               local_stub.sql, rls_test.sql, run_local.sh
-docs/                  Requirements, UI spec, decisions, data safety, AI eval, journal
-eval/                  AI evaluation cases and product photos (epic 5)
+  migrations/            Schema, RLS, grants
+  tests/                 local_stub.sql, rls_test.sql, run_local.sh
+docs/                    Requirements, UI spec, decisions, data safety, AI eval, journal
 ```
+
+Other tests lie next to the code they test, as `*.test.ts(x)`.
+
+Not there yet: `src/lib/supabase/` (client and generated types, when Supabase is connected), `supabase/functions/<name>/` (`index.ts`, `handler.ts`, `handler.test.ts`) with `_shared/` (CORS, the link reader, the AI layer), and `eval/` (AI evaluation cases and product photos, epic 5).
+
+## Where do I find…
+
+| Looking for | Look in |
+|---|---|
+| A screen | `src/app/` for its address, `src/components/<feature>/<Name>Screen.tsx` for what it shows |
+| A button, field, card, sheet or toast | `src/components/ui/` |
+| A wish in a grid or list | `components/wishes/MyWishCard.tsx` (mine), `components/people/PersonWishCard.tsx` (someone's), `components/reserved/ReservedWishCard.tsx` (what I am buying) |
+| Loading, empty and error states | `src/components/States.tsx` |
+| What a screen reads or writes | `src/hooks/`, then `src/lib/api/` |
+| Who sees what, on the made-up data | `src/lib/api/mock/rules.ts` and `triggers.ts`; in the database `supabase/migrations/` |
+| The made-up people and their wishes | `src/lib/api/mock/seed.ts` |
+| Signing in and out | `src/contexts/AuthContext.tsx`, `src/components/signIn/`, `src/components/onboarding/` |
+| Links opened from outside the app | `src/app/+native-intent.ts`, `src/lib/afterSignIn.ts`, `src/hooks/useAfterSignIn.ts` |
+| Adding a wish and its photo | `src/components/wishes/AddWishScreen.tsx`, `src/hooks/useSaveNewWish.ts`, `src/lib/preparePhoto.ts` |
+| A UI text | `src/locales/en.json`, then `sv.json` |
+| A colour, size or font | `src/theme/` |
+| A limit or delay | `src/lib/constants.ts` |
+| The tests of a screen | `src/test/screens/<name>Screen.test.tsx` |
+| The tests of a promise (private, signed out, old data) | `src/test/rules/`, and `docs/data-safety.md` for which one |
 
 ## Main flows
 
@@ -118,5 +163,5 @@ Inserting a row in `blocks` runs `blocks_cleanup` in the same transaction: the c
 | Who owns a row | Triggers and column grants | `rls_test.sql` checks 16, 17, 22 |
 | No secrets in the app | `EXPO_PUBLIC_*` only; secrets in Supabase and EAS | `/wish-review-pr` |
 | `app.json` and the config plugins ask for no permission the app does not use | `app.json` (`blockedPermissions`, the `expo-image-picker` options) | `src/test/appConfig.test.ts`. A permission in a package's own Android manifest is not seen by it: check it when adding the package |
-| Photos carry no location | Re-encoding on the phone | WISH-14 manual check |
+| Photos carry no location | Re-encoding on the phone | WISH-35 manual check |
 | Prices are real | Read from the shop page | WISH-23 tests, `docs/ai-eval.md` |

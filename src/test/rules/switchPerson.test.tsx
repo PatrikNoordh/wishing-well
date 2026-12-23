@@ -9,7 +9,7 @@ import { useReservations, useReserveWish } from '@/hooks/useReservations';
 import { useCreateWish, useWishes } from '@/hooks/useWishes';
 import { PEOPLE } from '@/lib/api/mock/seed';
 import { mock, resetMock } from '@/lib/api/mock/server';
-import { takeArrival, keepArrival } from '@/lib/arrival';
+import { takeAfterSignIn, keepAfterSignIn } from '@/lib/afterSignIn';
 import { queryKeys } from '@/lib/queryKeys';
 import { keepRecoveredPhoto, peekRecoveredPhoto } from '@/lib/recoveredPhoto';
 
@@ -57,12 +57,12 @@ describe('switching person', () => {
 
   it('takes no waiting link and no held photo over to the next person', async () => {
     const { result } = await renderScreen();
-    keepArrival('/add');
+    keepAfterSignIn('/add');
     keepRecoveredPhoto({ uri: 'file:///photo.jpg' });
 
     await act(() => result.current.switchUser(stranger.id));
 
-    expect(takeArrival()).toBeNull();
+    expect(takeAfterSignIn()).toBeNull();
     expect(peekRecoveredPhoto()).toBeNull();
   });
 

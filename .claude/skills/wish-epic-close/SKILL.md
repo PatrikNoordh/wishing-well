@@ -68,7 +68,7 @@ Every AC added from a finding ends with where it came from, so the ticket explai
 - From § Found while reviewing PRs: `(found in the PR review of WISH-<N>, PR #<n>)`
 - From an epic review warning: `(found in the epic <N> review)`
 
-A file path, when useful, goes in the same parentheses first: `` (`src/components/wishes/WishCard.tsx:77`, found while building WISH-3) ``.
+A file path, when useful, goes in the same parentheses first: `` (`src/components/ui/WishCard.tsx:77`, found while building WISH-3) ``.
 
 ---
 

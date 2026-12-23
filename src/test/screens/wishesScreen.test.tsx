@@ -6,7 +6,7 @@ import * as reservations from '@/lib/api/reservations';
 import * as wishesApi from '@/lib/api/wishes';
 import { i18n } from '@/lib/i18n';
 
-import { freshApp, listId, openApp, press, seededId } from './setupScreens';
+import { freshApp, listId, openApp, press, seededId } from '../helpers/setupScreens';
 
 jest.mock('expo-font', () => ({ useFonts: () => [true, null] }));
 jest.mock('expo-image-picker', () => ({ getPendingResultAsync: jest.fn(async () => null) }));

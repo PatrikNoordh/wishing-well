@@ -131,6 +131,7 @@ All security rests on this. Above all: nothing is seen by someone it was not sha
 - [ ] AC4: `@supabase/supabase-js` added, client in `src/lib/supabase/client.ts` reading `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY`, session stored as in Supabase's Expo guide
 - [ ] AC5: Types generated into `src/lib/supabase/types.ts`
 - [ ] AC6: Database errors (the codes in `docs/error-codes.md`) map to translated messages through one helper, with a test
+- [ ] AC7: A database function lets the owner of a list read the name, never the birthday, of each person who has opened its link, for "Opened by" (WISH-34). It has its own check in `rls_test.sql`
 
 **Scope Boundary**
 Out of scope: screens.
@@ -194,7 +195,8 @@ The sharing model in `docs/decisions/0007-sharing-model.md`, built in the order 
 - [ ] AC1: "All" shows every wish of mine, newest first, as cards with photo, title, price and shop
 - [ ] AC2: Create, edit and delete wishes with title (required), link, price, currency (SEK default), shop and note, with the same limits as the database
 - [ ] AC3: "Open in shop" opens the link in the browser
-- [ ] AC4: New wishes are private: a first-time hint says so and shows how to share
+
+Moved: AC4 (the first-time hint) to WISH-13, because the hint shows how to share. Closes on mock data; the real database comes with WISH-36.
 
 ### WISH-12 · feat · Categories
 
@@ -204,36 +206,52 @@ The sharing model in `docs/decisions/0007-sharing-model.md`, built in the order 
 - [ ] AC3: Category chips above "All" filter the list; the long list stays fast (virtualised) with hundreds of wishes
 - [ ] AC4: Deleting a category asks for confirmation and says that its wishes stay in "All"
 
-### WISH-13 · feat · Sharing lists and wishes
+Closes on mock data; the real database comes with WISH-36.
+
+### WISH-13 · feat · Sharing lists
 
 **Context**
-Like sharing in Google Docs, and the heart of the app's privacy. Security rule 7.
+Like sharing in Google Docs, and the heart of the app's privacy. Security rule 7. Split so each part can be reviewed: a wish's own choice is WISH-33, sharing by link is WISH-34.
 
 **Acceptance Criteria**
 - [ ] AC1: "Share" on "All" and on each category: "Only me" (default), "All my contacts" (one tap), "Chosen people" (checkboxes for my contacts)
-- [ ] AC2: "Who can see this?" on each wish: "Same as the lists" (default, says who that is right now), "Only chosen people" (pre-filled with who sees it now, so adding Jakob does not hide it from the others), "Only me". The sheet says that this choice wins over the lists
-- [ ] AC3: On my own cards, a small glass label on the photo shows who sees the wish, whichever way: "Everyone", "Bo, Cleo +2", "Only me". Tapping it opens the sheet, which also says "Via Christmas: Mum, Bo". Labels are shown only to the owner. Glass with `expo-blur` (approved by this ticket; on Android with `BlurTargetView`), and a semi-transparent fill where blur is not available
 - [ ] AC4: Counts shown to others are computed only from what they can see
-- [ ] AC5: Manual test, phone and emulator: share a category with one contact, override one wish to another, set one to "Only me"; each contact sees exactly what the label says
-- [ ] AC6: "Anyone with the link" in "Share" (`docs/decisions/0009-links-blocks-and-search.md`): the link `wishingwell://l/<code>` with "Copy link" and "Share", "New link" with a confirmation that the old one stops working, and "Opened by" with names. The glass label says "Anyone with the link" for wishes seen that way
-- [ ] AC7: Manual test: share a category by link with an account that is not a contact; it sees that list only, not an "Only me" wish in it; after "New link" it sees nothing (`rls_test.sql` checks 26–30)
+- [ ] AC8: New wishes are private: a first-time hint says so and shows how to share (from WISH-11 AC4)
+- [ ] AC9: Who sees my wishes is read in one go, not once per wish with chosen people
 
-Note: `expo-blur` and `expo-clipboard` are added in WISH-29, so this ticket adds no package and needs no new build for them.
+Moved: AC2 and AC3 (a wish's own choice, the glass label) to WISH-33, AC6 (link) to WISH-34, AC5 and AC7 (two real accounts) to WISH-36. Closes on mock data.
+
+### WISH-33 · feat · Who can see this?
+
+Tracked in #47.
+
+### WISH-34 · feat · Share a list by link
+
+Tracked in #48.
+
+### WISH-35 · feat · Photos on the phone
+
+Tracked in #49.
+
+### WISH-37 · refactor · Clear names and folders
+
+Tracked in #37.
+
+### WISH-36 · feat · My wishes on Supabase
+
+Tracked in #50.
 
 ### WISH-14 · feat · Photos
 
 **Context**
-The camera is the heart of the app: two taps from start to photo.
+The camera is the heart of the app: two taps from start to photo. What can be tried without a server is WISH-35; this is the real storage behind it.
 
 **Acceptance Criteria**
-- [ ] AC1: Take a photo with the camera or pick one from the gallery (`expo-image-picker`, approved by this ticket)
-- [ ] AC2: Resized to at most the size in `src/lib/constants.ts` and re-encoded to JPEG on the phone (`expo-image-manipulator`), which removes EXIF and location. A test or a manual check with a geotagged photo proves the location is gone (noted in the PR)
 - [ ] AC3: Uploaded to `wish-images/<owner_id>/<uuid>.jpg`; the wish is saved first and shows the photo as "Uploading…" until done; a failed upload can be retried
 - [ ] AC4: Photos are shown through signed URLs that are refreshed when they expire, with a placeholder while loading
 - [ ] AC5: Deleting a wish or changing its photo deletes the old file (photo first, then the row, so a failure never leaves a row pointing at nothing)
-- [ ] AC6: Screenshots are a first-class source: the gallery picker opens on recent images, and a screenshot of a shop page works as well as a photo (most wishes will come from window-shopping on the phone)
 
-Note: `expo-image-picker` and `expo-image-manipulator` are added in WISH-29, so this ticket adds no package and needs no new build for them.
+Moved: AC1, AC2 and AC6, and the screen part of AC3 and AC5, to WISH-35.
 
 **Checkpoint:** the owner adds wishes with photos and categories on the phone, shares one category and overrides one wish; a contact in the emulator sees exactly that and nothing else.
 
@@ -412,20 +430,10 @@ Format: `- [ ] <What is wrong or could be better> — <file or screen> (found in
 - [ ] `npm audit` reports 40 advisories (23 moderate, 16 high, 1 critical), none in the seven packages from WISH-29: `glob`/`minimatch` in Jest, `cross-spawn` (the critical one, Windows only), `plist` and `parse5` in build and test tooling, and `css-what` under `react-native-svg`. npm's fix for the Expo ones is downgrading the SDK; try `npm audit fix` for the rest and recheck on each SDK patch — `package.json` (found in WISH-1, updated in WISH-29)
 - [ ] The splash screen is still the template's blue (`#208AEF`) with the Expo logo, then the app opens in cream — `app.json` (found in WISH-3)
 - [ ] No ticket's AC builds the design system's other components: Dialog (needed for every confirmation), Notice, OptionRow, GlassLabel, WishCard, ReserveControl, ListHeader, LinkBox and the six-box code field. The screen ticket that first needs one builds it — `src/components/ui/` (found in WISH-4)
-- [ ] A wish needs a title (1–120 characters), but Add saves the wish at once after the photo, before there is one: save with a placeholder title, or change the schema — `wishes.title`, WISH-30 and WISH-14 (found in WISH-5)
 - [ ] Onboarding makes the birth year optional, but `birthday` is a full date — `profiles.birthday`, WISH-32 and WISH-8 (found in WISH-5). Until it is decided, the app stores the year 1904 for "not given" (`BIRTH_YEAR_UNKNOWN`) and never shows it
-- [ ] The owner cannot read the name of someone who opened a list link and is not a contact, so "Opened by" has no names, and blocking them has nothing to show — `can_see_profile()`, WISH-13 (found in WISH-5)
 - [ ] The Blocked list has no names: a block hides the blocked person's profile from the blocker too — `can_see_profile()`, WISH-9 (found in WISH-5)
 - [ ] `preview_invite()` answers nothing for a used and for an expired invite alike, so the Invite screen cannot say which before "Accept". WISH-31 shows one message for both, and the specific one only after "Accept" — `docs/ui-spec.md` § Invite, WISH-9 (found in WISH-5)
-- [ ] Changing a list's sharing, the chosen people of a list or wish, a new list link, and reading a link and who opened it have data functions in `src/lib/api/` but no hooks; add them with their screens (WISH-13) — `src/hooks/` (found in WISH-5)
-- [ ] The form after a new photo has only title and note; price, shop and link come with the full create and edit — `src/components/wishes/NewWishForm.tsx`, WISH-11 (found in WISH-30)
-- [ ] When Android closes the app while the camera is open, the photo is saved in "All" and the selected category is forgotten — `src/hooks/useRecoveredPhoto.ts`, WISH-14 (found in WISH-30)
-- [ ] A photo whose save failed is kept only while Add is open; leaving it keeps the wish without its photo, with no way to add it later — `src/hooks/useSaveNewWish.ts`, WISH-14 (found in WISH-30)
-- [ ] A new wish left unsaved stays "Only me" until it can be changed in edit or "Who can see this?" — `src/components/wishes/NewWishForm.tsx`, WISH-11 or WISH-13 (found in WISH-30)
-- [ ] If the answer to the first write of a new wish is lost, "Try again" makes a second wish: the client cannot name the row itself — `src/hooks/useSaveNewWish.ts`, WISH-14 (found in WISH-30)
 - [ ] The real `addListItem` must ignore a wish that is already in the category, as the mock does, so a retried write succeeds — `src/lib/api/listItems.ts`, WISH-6 (found in WISH-30)
-- [ ] A wish both on a list shared with contacts and on one shared by link is described as "Anyone with the link" only, which does not say that all contacts see it too — `src/lib/audience.ts`, WISH-13 (found in WISH-30)
-- [ ] "Save" on a new wish keeps an audience the owner has chosen only if the app has read it: a choice made on another phone since the last read, or "Only me" chosen on purpose, is still replaced by the lists — `src/components/wishes/NewWishForm.tsx`, WISH-13 (found in WISH-30)
 - [ ] A read that is never answered leaves who sees a wish at "Checking…", so a new wish cannot be saved and there is no "Try again": Android gives requests no time limit by itself, so set one when Supabase is connected. The same read, unanswered after a reservation, keeps every reserve button off (WISH-31). And a save the app gave up on, but the server applies after the re-read, leaves "Only you can see it now." until the next read — `src/lib/supabase/`, WISH-6 (found in WISH-30)
 - [ ] Opening one's own invite shows "… wants to add you as a contact." with one's own name, and only "Accept" says it is one's own: the preview carries no id to tell by — `src/components/people/InviteScreen.tsx`, WISH-9 (found in WISH-31)
 - [ ] People and Reserved stay mounted as tabs and nothing is read again on coming back to them or to the app, so a contact who has left, an accepted invite or a wish taken back stays until a write of one's own or a restart — `src/components/people/PeopleScreen.tsx`, `src/components/reserved/ReservedScreen.tsx`, WISH-9 and WISH-17 (found in WISH-31)
@@ -451,4 +459,4 @@ Format: `- [ ] <What could be better> — <file> (PR #<n>, WISH-<N>)`
 - [ ] The limits test reads only `20261116000000_init.sql`, so a later migration that changes a limit would not fail it — `src/lib/constants.test.ts` (PR #31, WISH-3)
 - [ ] Dates, times and prices are tested in Node's `Intl` only; check `sv-SE` and `en-SE` on a device (Hermes) with the first screen that shows one, midnight included — `src/lib/format.ts` (PR #31, WISH-3)
 - [x] The contrast test leaves out `ink` on `glass` (it needs blending over a photo); add it with the glass label — `src/theme/colors.test.ts` (PR #31, WISH-3)
-- [ ] No test fails when Add stops clearing the held photo it has taken, so a later visit could save it twice unnoticed — `src/components/wishes/AddWish.tsx` (found in WISH-32's self-review, the line is from WISH-30)
+- [ ] No test fails when Add stops clearing the held photo it has taken, so a later visit could save it twice unnoticed — `src/components/wishes/AddWishScreen.tsx` (found in WISH-32's self-review, the line is from WISH-30)

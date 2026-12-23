@@ -13,7 +13,7 @@ import { typography } from '@/theme/typography';
 import { useAppTheme } from '@/theme/useAppTheme';
 
 // A wish I am buying: small photo, title, price, shop and the way there.
-export function ReservedWish({ wish }: { wish: Wish }) {
+export function ReservedWishCard({ wish }: { wish: Wish }) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
   const price = useFormatPrice();

@@ -2,7 +2,7 @@ import { redirectSystemPath } from '@/app/+native-intent';
 import { SEED_CODES } from '@/lib/api/mock/seed';
 import { mock, resetMock } from '@/lib/api/mock/server';
 
-import { parseLink, takeArrival } from './arrival';
+import { parseLink, takeAfterSignIn } from './afterSignIn';
 
 const code = SEED_CODES.birthdayLink;
 const list = { pathname: '/l/[code]', params: { code } };
@@ -11,7 +11,7 @@ const invite = { pathname: '/invite/[code]', params: { code } };
 describe('a link from outside the app', () => {
   beforeEach(() => {
     resetMock();
-    takeArrival();
+    takeAfterSignIn();
   });
 
   it.each([
@@ -42,21 +42,21 @@ describe('a link from outside the app', () => {
 
     expect(redirectSystemPath({ path: `wishingwell://l/${code}` })).toBe('/sign-in');
 
-    expect(takeArrival()).toEqual(list);
-    expect(takeArrival()).toBeNull();
+    expect(takeAfterSignIn()).toEqual(list);
+    expect(takeAfterSignIn()).toBeNull();
   });
 
   it('is left to the router for someone signed in', () => {
     const path = `wishingwell://l/${code}`;
 
     expect(redirectSystemPath({ path })).toBe(path);
-    expect(takeArrival()).toBeNull();
+    expect(takeAfterSignIn()).toBeNull();
   });
 
   it('leaves other addresses alone when no one is signed in', () => {
     mock.userId = null;
 
     expect(redirectSystemPath({ path: 'wishingwell:///' })).toBe('wishingwell:///');
-    expect(takeArrival()).toBeNull();
+    expect(takeAfterSignIn()).toBeNull();
   });
 });

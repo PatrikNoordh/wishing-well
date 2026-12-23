@@ -3,7 +3,7 @@ import { sendSignInCode, verifySignInCode } from '@/lib/api/auth';
 import { mock } from '@/lib/api/mock/server';
 import { setSessionUserId } from '@/lib/api/session';
 
-import { freshApp, openApp } from './setupScreens';
+import { freshApp, openApp } from '../helpers/setupScreens';
 
 jest.mock('expo-font', () => ({ useFonts: () => [true, null] }));
 

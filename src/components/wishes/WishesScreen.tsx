@@ -19,7 +19,7 @@ import { spacing } from '@/theme/spacing';
 
 import { CategoryChips } from './CategoryChips';
 import { useAudienceText } from './useAudienceText';
-import { WishGridItem } from './WishGridItem';
+import { MyWishCard } from './MyWishCard';
 
 // The signed-in person's own wishes: "All", or one category of it. Nothing here reads or shows
 // reservations: the owner never learns of one.
@@ -103,7 +103,7 @@ export function WishesScreen({ categoryId }: { categoryId?: string }) {
     <Screen scroll={false} padded={false}>
       <WishGrid
         wishes={loaded ?? []}
-        renderWish={(wish) => <WishGridItem wish={wish} audience={audiences.wishOf(wish)} />}
+        renderWish={(wish) => <MyWishCard wish={wish} audience={audiences.wishOf(wish)} />}
         header={header}
         empty={nothing()}
       />

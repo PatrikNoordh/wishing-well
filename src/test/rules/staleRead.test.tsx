@@ -19,8 +19,8 @@ import * as wishes from '@/lib/api/wishes';
 import { i18n } from '@/lib/i18n';
 import { queryKeys } from '@/lib/queryKeys';
 
-import { freshApp, listId, openApp, press, pressSave, seededId } from './setupScreens';
-import { holdNextRead } from './slowReads';
+import { freshApp, listId, openApp, press, pressSave, seededId } from '../helpers/setupScreens';
+import { holdNextRead } from '../helpers/slowReads';
 
 jest.mock('expo-font', () => ({ useFonts: () => [true, null] }));
 jest.mock('expo-image-picker', () => ({

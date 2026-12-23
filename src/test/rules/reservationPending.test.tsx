@@ -8,7 +8,7 @@ import { PEOPLE } from '@/lib/api/mock/seed';
 import { mock, resetMock } from '@/lib/api/mock/server';
 import * as reservations from '@/lib/api/reservations';
 
-import { holdNextRead } from './slowReads';
+import { holdNextRead } from '../helpers/slowReads';
 
 const { owner, contact } = PEOPLE;
 const FLUSH_MS = 20;

@@ -15,7 +15,7 @@ import type { MyReservation } from '@/lib/api/reservations';
 import type { Profile } from '@/lib/api/types';
 import { spacing } from '@/theme/spacing';
 
-import { ReservedWish } from './ReservedWish';
+import { ReservedWishCard } from './ReservedWishCard';
 
 type Group = { owner: Profile; rows: MyReservation[] };
 
@@ -69,7 +69,7 @@ export function ReservedScreen() {
               }
             />
             {rows.map(({ wish }) => (
-              <ReservedWish key={wish.id} wish={wish} />
+              <ReservedWishCard key={wish.id} wish={wish} />
             ))}
           </View>
         ))}

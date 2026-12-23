@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { createContext, Fragment, useContext, useState, type PropsWithChildren } from 'react';
 
 import { getSession, setSessionUserId, watchSession, type Session } from '@/lib/api/session';
-import { takeArrival } from '@/lib/arrival';
+import { takeAfterSignIn } from '@/lib/afterSignIn';
 import { keepRecoveredPhoto } from '@/lib/recoveredPhoto';
 
 type SessionState = {
@@ -27,7 +27,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const change = (userId: string | null) => {
     // What waits for the person who leaves. A link opened before a sign-in stays.
     if (session) {
-      takeArrival();
+      takeAfterSignIn();
       keepRecoveredPhoto(null);
     }
     setSessionUserId(userId);

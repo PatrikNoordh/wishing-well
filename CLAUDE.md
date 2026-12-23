@@ -123,11 +123,28 @@ Quality over speed. Do every ticket the way a careful senior engineer would:
 
 ## Code structure
 
-- **Routes** in `src/app/` define the screen and its params. Screen parts live in `src/components/<feature>/`, for example `src/components/wishes/WishCard.tsx`.
+- **Routes** in `src/app/` define the screen and its params. Screen parts live in `src/components/<feature>/`, for example `src/components/wishes/MyWishCard.tsx`.
 - **One component per file**, named after the component.
 - **Exception:** a small set of closely related components of the same kind may share one file named after the set, for example `States.tsx` for loading, empty and error states.
 - **A small helper** used only inside its own file may stay there.
 - Shared building blocks (buttons, fields, cards) live in `src/components/ui/` and follow the theme.
+- The folder map and "Where do I find…" are in `docs/architecture.md`.
+
+**Names**
+
+| What | Name | Example |
+|---|---|---|
+| What a route shows | `<Name>Screen` | `ListLinkScreen`, `AddWishScreen` |
+| One item as a card | `<Whose or which><Thing>Card` | `MyWishCard`, `PersonWishCard`, `ReservedWishCard` |
+| Component files and feature folders | The component's name; the folder in camelCase | `components/signIn/SignInScreen.tsx` |
+| Hooks | `use<Thing>`, in `src/hooks/`. One used by a single feature may lie in its folder | `useAfterSignIn`, `useAudienceText` |
+| Other files | camelCase, saying what is in them. In `lib/api/`, one per table or function | `lib/afterSignIn.ts`, `lib/api/listShares.ts` |
+| Tests of one file | Next to it | `lib/afterSignIn.test.ts` |
+| Tests of a screen | `src/test/screens/`, named after the component | `personScreen.test.tsx` |
+| Tests of a promise across screens | `src/test/rules/` | `logOut.test.tsx` |
+| What tests share | `src/test/helpers/` | `setupScreens.ts` |
+
+A name says what the thing is in words a reader would look for. Where the app has several of a kind (invite links, shop links, list links), the name says which. Routes are the exception: their names are the addresses in links.
 
 ## No hardcoded values
 
