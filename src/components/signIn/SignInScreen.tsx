@@ -39,10 +39,17 @@ export function SignInScreen() {
       setEmailError(true);
       return;
     }
-    verify.reset();
-    setCode('');
-    send.mutate(to, { onSuccess: () => setSentTo(to.trim()) });
+    send.mutate(to, {
+      // Only now is the old code, and what was said about it, out of date.
+      onSuccess: () => {
+        verify.reset();
+        setCode('');
+        setSentTo(to.trim());
+      },
+    });
   };
+
+  const expired = is(verify.error, 'code_expired');
 
   const submit = (typed: string) => {
     if (!sentTo || typed.length < SIGN_IN_CODE_LENGTH || verify.isPending) return;
@@ -51,8 +58,9 @@ export function SignInScreen() {
 
   const changeCode = (typed: string) => {
     if (typed === code) return;
-    // The message was about the code that was there.
-    if (verify.error) verify.reset();
+    // The message was about the code that was there. An expired one stays until a new code
+    // has been sent.
+    if (verify.error && !expired) verify.reset();
     setCode(typed);
     // Submits itself on the last digit.
     submit(typed);
@@ -65,7 +73,6 @@ export function SignInScreen() {
     setSentTo(undefined);
   };
 
-  const expired = is(verify.error, 'code_expired');
   const codeError =
     verify.error && (expired || is(verify.error, 'code_wrong'))
       ? t(errorKey(verify.error))

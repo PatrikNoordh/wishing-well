@@ -94,14 +94,14 @@ describe('sign-in', () => {
   );
 
   it('says it is sending, and sends once', async () => {
-    mock.delayMs = 50;
+    mock.delayMs = 500;
     const send = jest.spyOn(auth, 'sendSignInCode');
     await openApp();
     await type('Email', 'anna@example.com');
 
     await press('button', 'Send code');
 
-    expect(screen.getByRole('button', { name: 'Sending…' })).toBeDisabled();
+    expect(await screen.findByRole('button', { name: 'Sending…' })).toBeDisabled();
     // The keyboard's send key, while the first one is on its way.
     await fireEvent(screen.getByLabelText('Email'), 'submitEditing');
     expect(send).toHaveBeenCalledTimes(1);
@@ -138,6 +138,22 @@ describe('sign-in', () => {
     expect(screen.getByLabelText('Code').props.value).toBe('');
     await type('Code', '222222');
     expect(await myWishes()).toBeOnTheScreen();
+  });
+
+  it('keeps offering a new code until one has been sent', async () => {
+    await openApp();
+    await askForCode('anna@example.com');
+    setMockSignInCode('expired');
+    await type('Code', '111111');
+    await screen.findByText('That code has expired. Send a new one.');
+
+    // Typing over the old code, and a send that fails, change nothing about that.
+    await type('Code', '11111');
+    setMockNetwork('offline');
+    await press('button', 'Send a new code');
+
+    expect(await screen.findByText(/No network/)).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Send a new code' })).toBeOnTheScreen();
   });
 
   it('says when there is no network, on both steps, and can try again', async () => {
