@@ -447,3 +447,4 @@ Format: `- [ ] <What could be better> — <file> (PR #<n>, WISH-<N>)`
 - [ ] The limits test reads only `20261116000000_init.sql`, so a later migration that changes a limit would not fail it — `src/lib/constants.test.ts` (PR #31, WISH-3)
 - [ ] Dates, times and prices are tested in Node's `Intl` only; check `sv-SE` and `en-SE` on a device (Hermes) with the first screen that shows one, midnight included — `src/lib/format.ts` (PR #31, WISH-3)
 - [x] The contrast test leaves out `ink` on `glass` (it needs blending over a photo); add it with the glass label — `src/theme/colors.test.ts` (PR #31, WISH-3)
+- [ ] No test fails when Add stops clearing the held photo it has taken, so a later visit could save it twice unnoticed — `src/components/wishes/AddWish.tsx` (found in WISH-32's self-review, the line is from WISH-30)
