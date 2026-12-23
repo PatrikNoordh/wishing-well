@@ -16,7 +16,7 @@ function contrast(a: string, b: string): number {
 // WCAG AA: 4.5:1 for text, 3:1 for borders that carry meaning. `sage` is missing where the
 // design system forbids it.
 const TEXT: Partial<Record<ColorName, ColorName[]>> = {
-  ink: ['bg', 'bgEnd', 'sage', 'surface', 'surfaceSunken', 'peach'],
+  ink: ['bg', 'bgEnd', 'sage', 'surface', 'surfaceSunken', 'peach', 'successBg', 'honeyBg'],
   inkMuted: ['bg', 'bgEnd', 'sage', 'surface', 'surfaceSunken', 'peach'],
   accentText: ['bg', 'surface', 'surfaceSunken', 'peach'],
   onAccent: ['accent', 'accentPressed'],

@@ -10,3 +10,8 @@ export const IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 // Photos are resized and re-encoded to JPEG on the phone before upload.
 export const IMAGE_MAX_EDGE_PX = 1600;
 export const IMAGE_JPEG_QUALITY = 0.8;
+
+// How long a toast stays before it leaves on its own.
+export const TOAST_DURATION_MS = 4000;
+// How far down a sheet's top must be dragged to close it.
+export const SWIPE_CLOSE_DISTANCE = 60;

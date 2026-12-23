@@ -411,6 +411,7 @@ Format: `- [ ] <What is wrong or could be better> — <file or screen> (found in
 
 - [ ] `npm audit` reports 40 advisories (23 moderate, 16 high, 1 critical), none in the seven packages from WISH-29: `glob`/`minimatch` in Jest, `cross-spawn` (the critical one, Windows only), `plist` and `parse5` in build and test tooling, and `css-what` under `react-native-svg`. npm's fix for the Expo ones is downgrading the SDK; try `npm audit fix` for the rest and recheck on each SDK patch — `package.json` (found in WISH-1, updated in WISH-29)
 - [ ] The splash screen is still the template's blue (`#208AEF`) with the Expo logo, then the app opens in cream — `app.json` (found in WISH-3)
+- [ ] No ticket's AC builds the design system's other components: Dialog (needed for every confirmation), Notice, OptionRow, GlassLabel, WishCard, ReserveControl, ListHeader, LinkBox and the six-box code field. The screen ticket that first needs one builds it — `src/components/ui/` (found in WISH-4)
 
 
 ## Found while reviewing PRs

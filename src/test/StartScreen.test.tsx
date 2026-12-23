@@ -1,6 +1,6 @@
 import { useFonts } from 'expo-font';
 import { useLocales, type getLocales } from 'expo-localization';
-import { renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
 import RootLayout from '@/app/_layout';
 import StartScreen from '@/app/index';
@@ -42,6 +42,27 @@ describe('StartScreen', () => {
 
     expect(screen).toHavePathname('/');
     expect(screen.getByRole('header', { name: 'Wishing Well' })).toBeOnTheScreen();
+  });
+
+  it('opens the developer screen when the name is long-pressed', async () => {
+    await renderRouter({ _layout: RootLayout, index: StartScreen, developer: () => null });
+
+    await fireEvent(screen.getByRole('header', { name: 'Wishing Well' }), 'longPress');
+
+    expect(screen).toHavePathname('/developer');
+  });
+
+  it('has no way to the developer screen outside a development build', async () => {
+    Object.assign(globalThis, { __DEV__: false });
+    try {
+      await renderRouter({ _layout: RootLayout, index: StartScreen, developer: () => null });
+
+      await fireEvent(screen.getByRole('header', { name: 'Wishing Well' }), 'longPress');
+
+      expect(screen).toHavePathname('/');
+    } finally {
+      Object.assign(globalThis, { __DEV__: true });
+    }
   });
 
   it('starts in Swedish when the phone speaks neither language', () => {

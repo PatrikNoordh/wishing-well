@@ -6,5 +6,60 @@
   "person": {
     "birthdayInDays_one": "Birthday in {{count}} day",
     "birthdayInDays_other": "Birthday in {{count}} days"
+  },
+  "actions": {
+    "back": "Back",
+    "close": "Close",
+    "retry": "Try again"
+  },
+  "field": {
+    "count": "{{length}}/{{max}}",
+    "characters_one": "{{length}} of {{count}} character",
+    "characters_other": "{{length}} of {{count}} characters"
+  },
+  "states": {
+    "loading": "Loading"
+  },
+  "tabs": {
+    "wishes": "Wishes",
+    "people": "People",
+    "reserved": "Reserved",
+    "me": "Me",
+    "add": "Add a wish"
+  },
+  "developer": {
+    "title": "Developer screen",
+    "theme": "Theme",
+    "themePhone": "Phone",
+    "themeLight": "Light",
+    "themeDark": "Dark",
+    "primary": "Primary",
+    "secondary": "Secondary",
+    "destructive": "Destructive",
+    "ghost": "Ghost",
+    "small": "Small",
+    "loading": "Loading…",
+    "disabled": "Disabled",
+    "favourite": "Favourite",
+    "fieldLabel": "Title",
+    "fieldHint": "What is it?",
+    "fieldError": "Write a title.",
+    "card": "A card",
+    "row": "Bo",
+    "rowNote": "Birthday in 12 days",
+    "chipNew": "New category",
+    "chip": "Christmas",
+    "openSheet": "Open sheet",
+    "openToast": "Show toast",
+    "toast": "Copied",
+    "empty": "Nothing reserved yet.",
+    "emptyTitle": "Your first wish",
+    "error": "Could not load the list.",
+    "camera": "The camera button was pressed",
+    "favouriteDisabled": "Disabled favourite",
+    "fieldNote": "Note",
+    "cardPress": "A card you can press",
+    "openToastQuiet": "Show offline toast",
+    "openToastError": "Show error toast"
   }
 }

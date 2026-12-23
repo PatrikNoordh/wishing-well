@@ -164,3 +164,8 @@ The same words for the same things, in both languages. Docs, tickets, PRs and co
 | Try again | Försök igen |
 | Done | Klar |
 | Cancel | Avbryt |
+| Back | Tillbaka |
+| Close | Stäng |
+| Loading | Laddar |
+| Add a wish | Lägg till en önskan |
+| Developer screen (development builds only) | Utvecklarsida |
