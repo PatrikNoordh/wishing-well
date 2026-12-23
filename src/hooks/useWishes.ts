@@ -64,14 +64,17 @@ type Update = {
   again?: () => Promise<WishAsRead | undefined>;
 };
 
-/** `ofPhoto` gives a photo's write a key of its own, so that "Save" on a new wish can tell it. */
-export function useUpdateWish({ ofPhoto = false } = {}) {
+// `ofPhoto` gives a photo's write a key of its own, so that "Save" on a new wish can tell it. An
+// edit names its wish, to take its turn with that wish's sharing.
+type UpdateOf = { ofPhoto: true; wishId?: undefined } | { ofPhoto?: false; wishId: string };
+
+export function useUpdateWish({ ofPhoto = false, wishId: scopeOf }: UpdateOf) {
   const { userId } = useAuth();
   const queryClient = useQueryClient();
   return useMutation({
     // Lets useMyAudiences see that a write is on its way.
     mutationKey: ofPhoto ? queryKeys.photoWrite(userId) : queryKeys.wishes(userId, userId),
-    scope: ofPhoto ? undefined : wishWriteScope(userId),
+    scope: scopeOf === undefined ? undefined : wishWriteScope(userId, scopeOf),
     mutationFn: async ({ wishId, changes, was, again }: Update) => {
       const stillSignedIn = watchSession();
       try {

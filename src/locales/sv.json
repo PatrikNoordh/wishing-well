@@ -246,7 +246,8 @@
     "newNotConfirmed": "Det gick inte att bekräfta en ny länk för ”{{name}}”. Kontrollera länken innan du skickar den.",
     "notCopied": "Länken till ”{{name}}” kopierades inte.",
     "notSent": "Länken till ”{{name}}” delades inte.",
-    "send": "Dela länken till ”{{name}}”"
+    "send": "Dela länken till ”{{name}}”",
+    "moved": "Den har ändrats sedan du tryckte. Kontrollera den och försök igen."
   },
   "add": {
     "takePhoto": "Ta en bild",

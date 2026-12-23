@@ -6,6 +6,7 @@ import { fetchListLink } from '@/lib/api/listLinks';
 import { fetchListOpeners } from '@/lib/api/listOpeners';
 import { regenerateListLink } from '@/lib/api/regenerateListLink';
 import { watchSession } from '@/lib/api/session';
+import type { List, ListLink } from '@/lib/api/types';
 import { queryKeys } from '@/lib/queryKeys';
 import { readAgain } from '@/lib/readAgain';
 
@@ -27,14 +28,35 @@ export function useListOpeners(listId: string) {
   });
 }
 
-/** Reads the link at the moment it is to be handed out: the one on screen may have ended. */
+/**
+ * Reads the link at the moment it is to be handed out: the one on screen may have ended. A read
+ * answered late can be older than what the sheet has read meanwhile, so it fails with
+ * SharingChangedError when a read that landed while it was on its way says otherwise.
+ */
 export function useCurrentListLink() {
   const { userId } = useAuth();
   const queryClient = useQueryClient();
   return useMutation({
     // Without network it fails at once, and never hands the link out later on its own.
     networkMode: 'always',
-    mutationFn: (listId: string) => fetchListLink(listId),
+    mutationFn: async (listId: string) => {
+      const linkState = () =>
+        queryClient.getQueryState<ListLink | null>(queryKeys.listLink(userId, listId));
+      const listsState = () => queryClient.getQueryState<List[]>(queryKeys.lists(userId, userId));
+      const linkReads = linkState()?.dataUpdateCount;
+      const listsReads = listsState()?.dataUpdateCount;
+
+      const link = await fetchListLink(listId);
+
+      const linkNow = linkState();
+      const listsNow = listsState();
+      const replaced = linkNow?.dataUpdateCount !== linkReads && linkNow?.data?.code !== link?.code;
+      const ended =
+        listsNow?.dataUpdateCount !== listsReads &&
+        listsNow?.data?.find((list) => list.id === listId)?.share !== 'link';
+      if (link && (replaced || ended)) throw new SharingChangedError();
+      return link;
+    },
     // What is on screen is behind when it differs.
     onSettled: (_link, _error, listId) =>
       readAgain(

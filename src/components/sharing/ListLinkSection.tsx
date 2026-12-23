@@ -41,10 +41,10 @@ export function ListLinkSection({ listId, name, known, actions }: ListLinkSectio
   // The code that was on screen when "New link" was pressed: only that one is replaced.
   const [asking, setAsking] = useState<string>();
 
-  const read = known && !renewing;
-  const code = read && link.isSuccess && link.fetchStatus === 'idle' ? link.data?.code : undefined;
+  // Not known either while "New link" is on its way: the sheet counts it as a write of the list.
+  const code = known && link.isSuccess && link.fetchStatus === 'idle' ? link.data?.code : undefined;
   const opened =
-    read && openers.isSuccess && openers.fetchStatus === 'idle' ? openers.data : undefined;
+    known && openers.isSuccess && openers.fetchStatus === 'idle' ? openers.data : undefined;
   const readError = link.error ?? openers.error;
   const retry = () => void Promise.all([link.refetch(), openers.refetch()]);
 
@@ -63,7 +63,7 @@ export function ListLinkSection({ listId, name, known, actions }: ListLinkSectio
           icon={Copy}
           variant="secondary"
           loading={handing === 'copy'}
-          disabled={!code}
+          disabled={!code || handing !== undefined}
           onPress={() => void handOut('copy')}
         />
         <Button
@@ -72,7 +72,7 @@ export function ListLinkSection({ listId, name, known, actions }: ListLinkSectio
           icon={Share2}
           variant="secondary"
           loading={handing === 'share'}
-          disabled={!code}
+          disabled={!code || handing !== undefined}
           onPress={() => void handOut('share')}
         />
       </View>

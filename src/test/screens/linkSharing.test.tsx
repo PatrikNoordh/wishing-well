@@ -17,6 +17,7 @@ import { mock } from '@/lib/api/mock/server';
 import { openListLink } from '@/lib/api/openListLink';
 import { regenerateListLink } from '@/lib/api/regenerateListLink';
 import * as regenerate from '@/lib/api/regenerateListLink';
+import { setSessionUserId } from '@/lib/api/session';
 import { i18n } from '@/lib/i18n';
 
 import { button, openAs, words } from '../helpers/screenQueries';
@@ -74,6 +75,16 @@ async function openShare(title = 'Birthday') {
   await fireEvent.press(await screen.findByRole('button', { name: 'Share' }));
   await settle();
 }
+
+/**
+ * Two taps before the screen is drawn again. fireEvent draws in between, so the handler is
+ * called as the phone would call it.
+ */
+const pressTwice = (target: ReturnType<typeof button>) =>
+  act(async () => {
+    target.props.onClick({});
+    target.props.onClick({});
+  });
 
 /** "New link" and then "New link" in the question, which lies over it. */
 async function newLink() {
@@ -184,12 +195,8 @@ describe('the link', () => {
 
   it('is shared with the phone’s share sheet, once for a double tap', async () => {
     await openShare();
-    // Held, so the second tap finds the first still on its way.
-    const read = holdNextRead(links, 'fetchListLink');
-
-    await fireEvent.press(button(SEND));
-    await fireEvent.press(button(SEND));
-    await act(async () => read.arrive());
+    // Both before the screen is drawn again, so the button cannot be what stops the second.
+    await pressTwice(button(SEND));
     await settle();
 
     expect(Share.share).toHaveBeenCalledTimes(1);
@@ -274,6 +281,48 @@ describe('the link', () => {
 
     expect(copy).not.toHaveBeenCalled();
     expect(screen.getByText('The link to “Birthday” was not copied.')).toBeOnTheScreen();
+  });
+
+  it.each(['Copy link', SEND])(
+    '"%s" hands out nothing to a session that did not ask',
+    async (action) => {
+      await openShare();
+      const read = holdNextRead(links, 'fetchListLink');
+      await press('button', action);
+      setSessionUserId(null);
+      setSessionUserId(owner.id);
+
+      await act(async () => read.arrive());
+      await settle();
+
+      expect(copy).not.toHaveBeenCalled();
+      expect(Share.share).not.toHaveBeenCalled();
+    },
+  );
+
+  it('holds the other button while one is on its way', async () => {
+    await openShare();
+    const read = holdNextRead(links, 'fetchListLink');
+
+    await press('button', 'Copy link');
+
+    expect(button(SEND)).toBeDisabled();
+    expect(button('New link')).toBeEnabled();
+    await act(async () => read.arrive());
+    await settle();
+    expect(button(SEND)).toBeEnabled();
+  });
+
+  it('takes back what it said about the link once something else is chosen', async () => {
+    copy.mockRejectedValueOnce(new Error('no clipboard'));
+    await openShare();
+    await press('button', 'Copy link');
+    await settle();
+    expect(screen.getByText(/was not copied/)).toBeOnTheScreen();
+
+    await fireEvent.press(radio(/^Only me,/));
+
+    expect(screen.queryByText(/was not copied/)).toBeNull();
   });
 
   it('is not shown, copied or shared while the sheet reads it', async () => {
@@ -413,6 +462,32 @@ describe('"New link"', () => {
     await settle();
 
     expect(screen.getByText(/A new link for “Birthday” could not be confirmed/)).toBeOnTheScreen();
+  });
+
+  it('is made once when the question is answered twice at the same moment', async () => {
+    const write = jest.spyOn(regenerate, 'regenerateListLink');
+    await openShare();
+    await press('button', 'New link');
+
+    await pressTwice(screen.getAllByRole('button', { name: 'New link' }).at(-1)!);
+    await settle();
+
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(/could not be confirmed|so no new one was made/)).toBeNull();
+  });
+
+  // The mock would let this one through: the same person, in a session that did not ask.
+  it('is not made once the same person has logged out and in again', async () => {
+    await openShare();
+    const read = holdNextRead(links, 'fetchListLink');
+    await newLink();
+    setSessionUserId(null);
+    setSessionUserId(owner.id);
+
+    await act(async () => read.arrive());
+    await settle();
+
+    expect(code('Birthday')).toBe(SEED_CODES.birthdayLink);
   });
 
   it('is not made once the person has logged out', async () => {

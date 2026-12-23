@@ -89,6 +89,18 @@ it('keeps the choice for a new wish that is saved while it is on its way', async
   expect(mock.db.wishes.at(-1)).toMatchObject({ audience: 'lists', title: 'Kite' });
 });
 
+it('does not hold up the edit of another wish', async () => {
+  const { id, write } = await hideCookbook();
+  const other = seededId('Sofa');
+
+  await rename(other, 'Couch');
+
+  expect(wish(other).title).toBe('Couch');
+  await act(async () => write.arrive());
+  await settle();
+  expect(wish(id).audience).toBe('only_me');
+});
+
 it('writes no waiting rename once the person has logged out', async () => {
   const { id, write } = await hideCookbook();
   await rename(id, 'Baking book');

@@ -86,12 +86,16 @@ export function ShareSheet({ listId, onClose }: ShareSheetProps) {
   }));
   const rows = shares.data?.filter((row) => row.list_id === listId).map((row) => row.person_id);
 
+  const linkProblems = linkActions.problems.map((text) => (
+    <Notice key={text} kind="error" text={text} />
+  ));
+
   const body = () => {
     if (gone) {
       return (
         <>
           <Empty text={t('category.gone')} />
-          {linkActions.problem && <Notice kind="error" text={linkActions.problem} />}
+          {linkProblems}
         </>
       );
     }
@@ -142,11 +146,13 @@ export function ShareSheet({ listId, onClose }: ShareSheetProps) {
       // Nothing is chosen while the choice is on its way: it would be lost.
       if (sending.current) return;
       see();
+      linkActions.dismiss();
       setPicked(choice);
     };
     const toggle = (id: string) => {
       if (sending.current) return;
       see();
+      linkActions.dismiss();
       setPicked('people');
       setTicks((previous) => toggled(previous, id, rows.includes(id)));
     };
@@ -156,6 +162,8 @@ export function ShareSheet({ listId, onClose }: ShareSheetProps) {
       sending.current = true;
       // A new link is there to be sent on, so the sheet stays and shows it.
       const makesLink = selected === 'link' && current !== 'link';
+      // Every other choice can end the link, and closes the sheet once saved.
+      if (selected !== 'link') linkActions.callOff({ closing: true });
       // Not mutate(): its callbacks are dropped with the sheet.
       save
         .mutateAsync({
@@ -224,7 +232,7 @@ export function ShareSheet({ listId, onClose }: ShareSheetProps) {
         {list.share === 'link' && (picked ?? 'link') === 'link' && (
           <ListLinkSection listId={listId} name={name} known={known} actions={linkActions} />
         )}
-        {linkActions.problem && <Notice kind="error" text={linkActions.problem} />}
+        {linkProblems}
         {!known && !readError && (list.is_main || !selected) && note(t('sharing.checking'))}
         {readError && (
           <Notice

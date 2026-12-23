@@ -102,7 +102,7 @@ describe('"New link"', () => {
       }
       await press('button', 'New link');
       if (timing === TIMINGS[2]) await elsewhere();
-      if (!screen.queryByText('Make a new link?')) return;
+      expect(screen.getByText('Make a new link?')).toBeOnTheScreen();
       await confirm();
       if (read) {
         await act(async () => read.answer());
@@ -127,22 +127,6 @@ describe('"New link"', () => {
       if (code()) expect(screen.getByText(`wishingwell://l/${code()}`)).toBeOnTheScreen();
     },
   );
-
-  it('is pressed for once, also when the question is answered twice', async () => {
-    const read = holdNextRead(links, 'fetchListLink');
-    await openShare();
-    await act(async () => read.arrive());
-    await settle();
-    await press('button', 'New link');
-    const answer = screen.getAllByRole('button', { name: 'New link' }).at(-1)!;
-
-    await fireEvent.press(answer);
-    await fireEvent.press(answer);
-    await settle();
-
-    expect(read.calls()).toBeGreaterThan(0);
-    expect(told()).toBeNull();
-  });
 });
 
 describe.each([

@@ -44,7 +44,7 @@ export function WishShareSheet({ wishId, onClose }: WishShareSheetProps) {
   const wish = read.data;
   const audiences = useMyAudiences(wish ? [wish] : [], read);
   const openers = useMyListLinkAccess();
-  const save = useShareWish();
+  const save = useShareWish(wishId);
   // Only what was tapped is held, so the rest follows what is read.
   const [picked, setPicked] = useState<WishAudienceMode>();
   const [ticks, setTicks] = useState<ReadonlyMap<string, boolean>>(new Map());

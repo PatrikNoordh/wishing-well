@@ -34,9 +34,11 @@ export const queryKeys = {
 };
 
 /**
- * Writes of my wishes with this scope run one at a time, in the order they were asked for. The
+ * Writes of one wish with its scope run one at a time, in the order they were asked for. The
  * last write of a sharing requires that nothing was written since it read, so this phone's own
- * edit of the wish has to wait for it, or the sharing is refused. A photo's write does not wait.
+ * edit of that wish has to wait for it, or the sharing is refused. A photo's write does not wait.
  * A category's name needs none: its "Save" is held while any write of the lists is on its way.
  */
-export const wishWriteScope = (userId: string) => ({ id: `wishes:${userId}` });
+export const wishWriteScope = (userId: string, wishId: string) => ({
+  id: `wish:${userId}:${wishId}`,
+});

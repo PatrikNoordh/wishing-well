@@ -10,6 +10,9 @@ import { ApiError, errorKey, SharingChangedError } from '@/lib/api/errors';
 import { watchSession } from '@/lib/api/session';
 import { listLinkUrl } from '@/lib/listLink';
 
+// A "Copy link" or "Share" on its way. `going`: the phone has been given the link.
+type HandOut = { how: 'copy' | 'share'; going: boolean };
+
 /**
  * What can be done with a list's link. It lives in the sheet, not beside the link: the link's
  * part of the sheet goes when the list turns out to be shared another way, and what went wrong
@@ -23,44 +26,71 @@ export function useLinkActions(listId: string, name: string) {
   const renew = useRegenerateListLink();
   // The code that "Copied" is about: a new link is not copied yet.
   const [copied, setCopied] = useState<string>();
+  // Why the last "Copy link" or "Share" handed nothing out, and why "New link" made none.
   const [problem, setProblem] = useState<string>();
-  // Which of the two is being handed out, for its button to say that it is on its way.
-  const [handing, setHanding] = useState<'copy' | 'share'>();
-  // A second press can land before the first is drawn, so the state cannot say it.
-  const busy = useRef(false);
+  const [renewProblem, setRenewProblem] = useState<string>();
+  // Which of the two is on its way, for the buttons.
+  const [handing, setHanding] = useState<HandOut['how']>();
+  // The same, at once: a second press can land before the first is drawn.
+  const underway = useRef<HandOut>(undefined);
 
-  const say = (text: string) => (isInFront() ? setProblem(text) : tell(text));
+  const notHandedOut = (how: HandOut['how']) =>
+    t(how === 'copy' ? 'listLink.notCopied' : 'listLink.notSent', { name });
 
-  const handOut = async (how: 'copy' | 'share') => {
-    if (busy.current) return;
-    busy.current = true;
+  const finish = () => {
+    underway.current = undefined;
+    setHanding(undefined);
+  };
+
+  /**
+   * Before a write of this phone that can end the link: a "Copy link" or "Share" still reading
+   * would hand out a dead one. `closing` is for a write that closes the sheet.
+   */
+  const callOff = ({ closing = false } = {}) => {
+    const handOut = underway.current;
+    if (!handOut || handOut.going) return;
+    finish();
+    setProblem(notHandedOut(handOut.how));
+    if (closing) tell(notHandedOut(handOut.how));
+  };
+
+  const handOut = async (how: HandOut['how']) => {
+    if (underway.current) return;
+    const mine: HandOut = { how, going: false };
+    underway.current = mine;
     setHanding(how);
     setProblem(undefined);
     const stillSignedIn = watchSession();
-    const failed = t(how === 'copy' ? 'listLink.notCopied' : 'listLink.notSent', { name });
+    const failed = notHandedOut(how);
+    const say = (text: string) => (isInFront() ? setProblem(text) : tell(text));
     try {
       const now = await current.mutateAsync(listId);
-      if (!stillSignedIn()) return;
+      // Called off meanwhile, which has been said, or the session that asked is over.
+      if (underway.current !== mine || !stillSignedIn()) return;
       // Left meanwhile: a share sheet must not come up over something else.
       if (!isInFront()) return tell(failed);
       if (!now) return say(`${failed} ${t('errors.list_not_shared_by_link')}`);
       const url = listLinkUrl(now.code);
+      mine.going = true;
       if (how === 'share') await Share.share({ message: url });
       else {
         await Clipboard.setStringAsync(url);
         setCopied(now.code);
       }
     } catch (error) {
-      say(`${failed} ${t(errorKey(error))}`);
+      if (underway.current !== mine) return;
+      say(
+        `${failed} ${error instanceof SharingChangedError ? t('listLink.moved') : t(errorKey(error))}`,
+      );
     } finally {
-      busy.current = false;
-      setHanding(undefined);
+      if (underway.current === mine) finish();
     }
   };
 
   /** "New link", instead of the one with the code `seen`. */
   const replace = (seen: string) => {
-    setProblem(undefined);
+    setRenewProblem(undefined);
+    callOff();
     // Not mutate(): its callbacks are dropped with the sheet.
     renew.mutateAsync({ listId, seen }).catch((error) => {
       // Refused, so there is no new one. Otherwise it may have been made: only the answer is
@@ -68,15 +98,30 @@ export function useLinkActions(listId: string, name: string) {
       const refused =
         error instanceof SharingChangedError ||
         (error instanceof ApiError && error.code === 'list_not_shared_by_link');
-      say(
-        refused
-          ? t('listLink.changed', { name })
-          : `${t('listLink.newNotConfirmed', { name })} ${t(errorKey(error))}`,
-      );
+      const text = refused
+        ? t('listLink.changed', { name })
+        : `${t('listLink.newNotConfirmed', { name })} ${t(errorKey(error))}`;
+      if (isInFront()) setRenewProblem(text);
+      else tell(text);
     });
   };
 
-  return { handOut, replace, renewing: renew.isPending, handing, copied, problem };
+  /** Something else is chosen: what was said about the link is past. */
+  const dismiss = () => {
+    setProblem(undefined);
+    setRenewProblem(undefined);
+  };
+
+  return {
+    handOut,
+    replace,
+    callOff,
+    dismiss,
+    renewing: renew.isPending,
+    handing,
+    copied,
+    problems: [problem, renewProblem].filter((text) => text !== undefined),
+  };
 }
 
 export type LinkActions = ReturnType<typeof useLinkActions>;
