@@ -16,19 +16,26 @@ export type OptionRowProps = {
   description: string;
   selected: boolean;
   onPress: () => void;
+  // Shown and announced as such, and takes no press.
+  disabled?: boolean;
 };
 
 // One choice in a set where exactly one applies. The whole row is the touch target.
-export function OptionRow({ icon, title, description, selected, onPress }: OptionRowProps) {
+export function OptionRow(props: OptionRowProps) {
+  const { icon, title, description, selected, onPress, disabled = false } = props;
   const { colors } = useAppTheme();
 
   return (
     <Pressable
       accessibilityRole="radio"
       accessibilityLabel={`${title}, ${description}`}
-      accessibilityState={{ checked: selected }}
+      accessibilityState={{ checked: selected, disabled }}
+      disabled={disabled}
       onPress={onPress}
-      style={[styles.row, selected && { backgroundColor: colors.peach }]}
+      style={[
+        styles.row,
+        selected && { backgroundColor: colors[disabled ? 'surfaceSunken' : 'peach'] },
+      ]}
     >
       <View
         style={[styles.well, { backgroundColor: selected ? colors.surface : colors.surfaceSunken }]}
@@ -36,7 +43,9 @@ export function OptionRow({ icon, title, description, selected, onPress }: Optio
         <Icon icon={icon} />
       </View>
       <View style={styles.text}>
-        <Text style={[styles.title, { color: colors.ink }]}>{title}</Text>
+        <Text style={[styles.title, { color: colors[disabled ? 'inkMuted' : 'ink'] }]}>
+          {title}
+        </Text>
         <Text style={[styles.description, { color: colors.inkMuted }]}>{description}</Text>
       </View>
       <View

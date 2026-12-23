@@ -53,7 +53,8 @@ export function ShareSheet({ listId, onClose }: ShareSheetProps) {
   const [asking, setAsking] = useState(false);
   // The list's own choice as it stood at the first tap: a tap hides it, so a choice read after
   // that has not been seen. Kept through a failed try, for the next one.
-  const [seen, setSeen] = useState<string>();
+  // Null after a refusal: the sheet takes it anew from what it shows once it has read again.
+  const [seen, setSeen] = useState<string | null>();
   const [saved, setSaved] = useState(false);
   // A second press can land before the first is drawn, so the state cannot say it.
   const sending = useRef(false);
@@ -117,6 +118,9 @@ export function ShareSheet({ listId, onClose }: ShareSheetProps) {
       );
 
     const standing = known ? ownChoice(list.share, rows) : undefined;
+    if (seen === null && standing !== undefined && !save.isPending) setSeen(standing);
+    // No choice is taken before the sheet has read: a tap hides what would arrive after it, so
+    // that could never be told apart from what was tapped over.
     const see = () => setSeen((before) => before ?? standing);
     // What "Done" says the sheet showed. A dialog over it changes nothing about that.
     const showed = seen ?? standing;
@@ -154,9 +158,9 @@ export function ShareSheet({ listId, onClose }: ShareSheetProps) {
           (error) => {
             sending.current = false;
             // The owner is told, so what is read now is what the next "Done" goes by.
-            if (error instanceof SharingChangedError) setSeen(undefined);
+            if (error instanceof SharingChangedError) setSeen(null);
             // Asked about next, so what is read then is what has been seen.
-            if (error instanceof LinkStillOnError) setSeen(undefined);
+            if (error instanceof LinkStillOnError) setSeen(null);
             if (!isInFront()) tell(notSaved);
           },
         );
@@ -176,6 +180,7 @@ export function ShareSheet({ listId, onClose }: ShareSheetProps) {
         title={t(`share.options.${choice}`)}
         description={description}
         selected={selected === choice}
+        disabled={!known}
         onPress={() => pick(choice)}
       />
     );
@@ -193,7 +198,7 @@ export function ShareSheet({ listId, onClose }: ShareSheetProps) {
             : t('share.choose'),
         )}
         {selected === 'people' && (
-          <ChoosePeople contacts={people} isChosen={isChosen} onToggle={toggle} />
+          <ChoosePeople contacts={people} isChosen={isChosen} onToggle={toggle} disabled={!known} />
         )}
         {current === 'link' && option('link', t('share.byLink'))}
         {!known && !readError && (list.is_main || !selected) && note(t('sharing.checking'))}

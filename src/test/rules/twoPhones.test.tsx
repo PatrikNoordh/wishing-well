@@ -14,17 +14,25 @@ import { ApiError } from '@/lib/api/errors';
 import * as linkAccess from '@/lib/api/listLinkAccess';
 import * as listShares from '@/lib/api/listShares';
 import * as lists from '@/lib/api/lists';
-import { PEOPLE } from '@/lib/api/mock/seed';
 import { mock } from '@/lib/api/mock/server';
 import * as photos from '@/lib/api/photos';
 import * as wishAudience from '@/lib/api/wishAudience';
 import * as wishes from '@/lib/api/wishes';
-import type { ListShareMode, WishAudienceMode } from '@/lib/api/types';
+import type { WishAudienceMode } from '@/lib/api/types';
 import { i18n } from '@/lib/i18n';
 
 import { button } from '../helpers/screenQueries';
-import { freshApp, listId, openApp, press, pressSave, seededId } from '../helpers/setupScreens';
+import { freshApp, openApp, press, pressSave } from '../helpers/setupScreens';
 import { holdNextRead } from '../helpers/slowReads';
+import {
+  namesIn,
+  settle,
+  reconnect,
+  refusal,
+  wishSheet,
+  listSheet,
+  bo,
+} from '../helpers/twoPhones';
 
 jest.mock('expo-font', () => ({ useFonts: () => [true, null] }));
 jest.mock('expo-image-picker', () => ({
@@ -37,38 +45,12 @@ jest.mock('expo-image-picker', () => ({
 }));
 jest.mock('@/lib/preparePhoto', () => ({ preparePhoto: async () => 'file:///small.jpg' }));
 
-const { contact: bo, otherContact: cleo } = PEOPLE;
-const PERSON = { Bo: bo.id, Cleo: cleo.id };
-type Name = keyof typeof PERSON;
-
 beforeAll(() => i18n.changeLanguage('en'));
 beforeEach(freshApp);
 afterEach(() => {
   jest.restoreAllMocks();
   onlineManager.setOnline(true);
 });
-
-// A choice as one word: "only_me", "lists", "people:Bo,Cleo".
-const nameOf = (id: string) => (id === bo.id ? 'Bo' : 'Cleo');
-const people = (names: Name[]) => `people:${[...names].sort().join(',')}`;
-const namesIn = (choice: string) =>
-  choice.startsWith('people:') ? (choice.slice(7).split(',') as Name[]) : [];
-
-const settle = () => act(() => jest.advanceTimersByTimeAsync(1000));
-const reconnect = async () => {
-  await act(async () => {
-    onlineManager.setOnline(false);
-    onlineManager.setOnline(true);
-  });
-  await settle();
-};
-const radio = (name: RegExp) => screen.getByRole('radio', { name });
-const choose = (name: RegExp) => fireEvent.press(radio(name));
-const tickCleo = () => fireEvent.press(screen.getByRole('checkbox', { name: 'Cleo' }));
-const ticked = () => screen.queryByRole('checkbox', { name: 'Cleo' });
-// "Could not be saved" is the answer when a person added here was added there meanwhile.
-const refusal = () =>
-  screen.queryByText(/has changed since you looked|now shared by link|could not be saved/);
 
 // When the other phone saves, seen from "Done" here.
 const TIMINGS = [
@@ -158,59 +140,7 @@ async function doneWith(
 jest.setTimeout(20_000);
 
 describe('the sheet of a wish', () => {
-  const id = () => seededId('Cookbook');
-  const now = () => {
-    const { audience } = mock.db.wishes.find((w) => w.id === id())!;
-    if (audience !== 'people') return audience;
-    const rows = mock.db.wish_audience.filter((row) => row.wish_id === id());
-    return people(rows.map((row) => nameOf(row.person_id)));
-  };
-
-  /** What "Done" on the other phone does: the chosen people, then the choice, every time. */
-  const save = async (choice: string) => {
-    if (choice.startsWith('people:')) {
-      for (const [name, person_id] of Object.entries(PERSON)) {
-        const row = { wish_id: id(), person_id };
-        const has = mock.db.wish_audience.some(
-          (r) => r.wish_id === row.wish_id && r.person_id === person_id,
-        );
-        const wanted = namesIn(choice).includes(name as Name);
-        if (wanted && !has) await wishAudience.addWishAudience(row);
-        if (!wanted && has) await wishAudience.removeWishAudience(row);
-      }
-    }
-    const audience = choice.startsWith('people:') ? 'people' : (choice as WishAudienceMode);
-    await wishes.updateWish(id(), { audience });
-  };
-
-  const SHOWN = ['lists', 'people:Bo', 'only_me'];
-  const THERE = ['only_me', 'lists', 'people:Bo', 'people:Cleo'];
-  // What is tapped here, and what "Done" then asks for. Null: "Done" is held.
-  const TAPS: {
-    tap: string;
-    press: () => unknown;
-    asks: (shown: string) => string | null;
-  }[] = [
-    { tap: 'nothing', press: () => {}, asks: (shown) => shown },
-    { tap: '"Only me"', press: () => choose(/^Only me,/), asks: () => 'only_me' },
-    { tap: '"Same as the lists"', press: () => choose(/^Same as the lists,/), asks: () => 'lists' },
-    {
-      tap: '"Only chosen people"',
-      press: () => choose(/^Only chosen people,/),
-      // Starts with who sees it: all contacts through "Christmas", Bo, or nobody.
-      asks: (shown) =>
-        shown === 'lists' ? 'people:Bo,Cleo' : shown === 'people:Bo' ? shown : null,
-    },
-    {
-      tap: 'Cleo’s box',
-      press: async () => {
-        if (!ticked()) await choose(/^Only chosen people,/);
-        await tickCleo();
-      },
-      asks: (shown) =>
-        shown === 'lists' ? 'people:Bo' : shown === 'people:Bo' ? 'people:Bo,Cleo' : 'people:Cleo',
-    },
-  ];
+  const { now, save, SHOWN, THERE, TAPS } = wishSheet;
 
   const cells = SHOWN.flatMap((shown) =>
     TAPS.flatMap((tap) => {
@@ -272,54 +202,7 @@ describe('the sheet of a wish', () => {
 });
 
 describe('the sheet of a list', () => {
-  const id = () => listId('Christmas');
-  const now = () => {
-    const { share } = mock.db.lists.find((l) => l.id === id())!;
-    if (share !== 'people') return share;
-    const rows = mock.db.list_shares.filter((row) => row.list_id === id());
-    return people(rows.map((row) => nameOf(row.person_id)));
-  };
-
-  const save = async (choice: string) => {
-    if (choice.startsWith('people:')) {
-      for (const [name, person_id] of Object.entries(PERSON)) {
-        const row = { list_id: id(), person_id };
-        const has = mock.db.list_shares.some(
-          (r) => r.list_id === row.list_id && r.person_id === person_id,
-        );
-        const wanted = namesIn(choice).includes(name as Name);
-        if (wanted && !has) await listShares.addListShare(row);
-        if (!wanted && has) await listShares.removeListShare(row);
-      }
-    }
-    const share = choice.startsWith('people:') ? 'people' : (choice as ListShareMode);
-    await lists.updateListShare(id(), share);
-  };
-
-  const SHOWN = ['private', 'contacts', 'people:Bo'];
-  const THERE = ['private', 'contacts', 'people:Bo', 'people:Cleo', 'link'];
-  const TAPS: {
-    tap: string;
-    press: () => unknown;
-    asks: (shown: string) => string | null;
-  }[] = [
-    { tap: 'nothing', press: () => {}, asks: (shown) => shown },
-    { tap: '"Only me"', press: () => choose(/^Only me,/), asks: () => 'private' },
-    { tap: '"All my contacts"', press: () => choose(/^All my contacts,/), asks: () => 'contacts' },
-    {
-      tap: '"Chosen people"',
-      press: () => choose(/^Chosen people,/),
-      asks: (shown) => (shown === 'people:Bo' ? shown : null),
-    },
-    {
-      tap: 'Cleo’s box',
-      press: async () => {
-        if (!ticked()) await choose(/^Chosen people,/);
-        await tickCleo();
-      },
-      asks: (shown) => (shown === 'people:Bo' ? 'people:Bo,Cleo' : 'people:Cleo'),
-    },
-  ];
+  const { id, now, save, SHOWN, THERE, TAPS } = listSheet;
 
   const cells = SHOWN.flatMap((shown) =>
     TAPS.flatMap((tap) => {

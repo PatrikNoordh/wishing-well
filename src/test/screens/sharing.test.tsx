@@ -1,6 +1,7 @@
 // Sharing "All" and the categories: the choice applies on "Done", and Anna, Bo, Cleo and Dan
 // see exactly what the sharing line says, also when a save fails half way.
 import { act } from '@testing-library/react-native';
+import { onlineManager } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
 
@@ -26,7 +27,10 @@ const { owner, contact: bo, otherContact: cleo, stranger: dan } = PEOPLE;
 
 beforeAll(() => i18n.changeLanguage('en'));
 beforeEach(freshApp);
-afterEach(() => jest.restoreAllMocks());
+afterEach(() => {
+  jest.restoreAllMocks();
+  onlineManager.setOnline(true);
+});
 
 const list = (title: string) => mock.db.lists.find((l) => l.id === listId(title))!;
 const chosen = (title: string) =>
@@ -51,6 +55,13 @@ const closed = (title: string) =>
   waitFor(() => expect(screen.queryByRole('header', { name: `Share “${title}”` })).toBeNull());
 const failed = () => screen.findByText(/could not be saved\./);
 const settle = () => act(() => jest.advanceTimersByTimeAsync(1000));
+const reconnect = async () => {
+  await act(async () => {
+    onlineManager.setOnline(false);
+    onlineManager.setOnline(true);
+  });
+  await settle();
+};
 
 const pressShare = async () =>
   fireEvent.press(await screen.findByRole('button', { name: 'Share' }));
@@ -187,12 +198,40 @@ describe('the sharing sheet', () => {
     const read = holdNextRead(listShares, 'fetchMyListShares');
 
     await pressShare();
-    await choose(CHOSEN);
 
-    expect(button('Done')).toBeDisabled();
+    // No choice is taken before the earlier one is read.
+    expect(radio(CHOSEN)).toBeDisabled();
+    await choose(CHOSEN);
+    expect(radio(CHOSEN)).not.toBeChecked();
     await act(() => read.arrive());
-    await waitFor(() => expect(box('Cleo')).toBeChecked());
+    await waitFor(() => expect(radio(CHOSEN)).toBeEnabled());
+    await choose(CHOSEN);
+    expect(box('Cleo')).toBeChecked();
     await doneEnabled();
+
+    // And "Done" waits while it is read again.
+    read.holdAgain();
+    await reconnect();
+    expect(button('Done')).toBeDisabled();
+    expect(box('Cleo')).toBeDisabled();
+    await act(() => read.arrive());
+    await doneEnabled();
+  });
+
+  it('takes no choice after a new read fails, until "Try again", and can be closed', async () => {
+    await openShare();
+    await choose(ONLY_ME);
+    jest.spyOn(wishesApi, 'fetchWishes').mockRejectedValue(new ApiError('network'));
+    await reconnect();
+
+    screen.getAllByRole('radio').forEach((r) => expect(r).toBeDisabled());
+    expect(button('Done')).toBeDisabled();
+    expect(
+      within(screen.getByTestId('share-sheet')).getByRole('button', { name: 'Try again' }),
+    ).toBeOnTheScreen();
+    await press('button', 'Close');
+    await closed('Christmas');
+    expect(list('Christmas').share).toBe('contacts');
   });
 
   it('claims no choice when the sharing cannot be read, and offers "Try again"', async () => {
@@ -396,10 +435,15 @@ describe('the sharing sheet', () => {
     await press('button', 'Close');
 
     await pressShare();
-    await choose(ONLY_ME);
     await settle();
 
-    expect(button('Done')).toBeDisabled();
+    // No choice is taken, so "Done" has nothing to save over the change on its way.
+    expect(radio(ONLY_ME)).toBeDisabled();
+    await choose(ONLY_ME);
+    expect(radio(ONLY_ME)).not.toBeChecked();
+    await press('button', 'Done');
+    await settle();
+    expect(write.calls()).toBe(1);
     await act(() => write.arrive());
   });
 
@@ -710,8 +754,18 @@ describe('the note about others who see the wishes', () => {
     const read = holdNextRead(wishesApi, 'fetchWishes');
 
     await pressShare();
-    await choose(ONLY_ME);
 
+    expect(radio(ONLY_ME)).toBeDisabled();
+    await choose(ONLY_ME);
+    expect(radio(ONLY_ME)).not.toBeChecked();
+    await act(() => read.arrive());
+    await waitFor(() => expect(radio(ONLY_ME)).toBeEnabled());
+    await choose(ONLY_ME);
+    await doneEnabled();
+
+    // And "Done" waits while they are read again.
+    read.holdAgain();
+    await reconnect();
     expect(button('Done')).toBeDisabled();
     await act(() => read.arrive());
     await doneEnabled();

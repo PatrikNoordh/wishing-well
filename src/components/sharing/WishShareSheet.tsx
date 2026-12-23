@@ -53,7 +53,8 @@ export function WishShareSheet({ wishId, onClose }: WishShareSheetProps) {
   const [sent, setSent] = useState<WishFacts>();
   // The wish's own choice as it stood at the first tap: a tap hides it, so a choice read after
   // that has not been seen. Kept through a failed try, for the next one.
-  const [seen, setSeen] = useState<string>();
+  // Null after a refusal: the sheet takes it anew from what it shows once it has read again.
+  const [seen, setSeen] = useState<string | null>();
   // A second press can land before the first is drawn, so the state cannot say it.
   const sending = useRef(false);
   useLeaveWhen(saved, onClose);
@@ -92,6 +93,9 @@ export function WishShareSheet({ wishId, onClose }: WishShareSheetProps) {
         wish.audience,
         facts.audiences.filter((row) => row.wish_id === wish.id).map((row) => row.person_id),
       );
+    if (seen === null && standing !== undefined && !save.isPending) setSeen(standing);
+    // No choice is taken before the sheet has read: a tap hides what would arrive after it, so
+    // that could never be told apart from what was tapped over.
     const see = () => setSeen((before) => before ?? standing);
 
     const pick = (choice: WishAudienceMode) => {
@@ -137,7 +141,7 @@ export function WishShareSheet({ wishId, onClose }: WishShareSheetProps) {
           (error) => {
             sending.current = false;
             // The owner is told, so what is read now is what the next "Done" goes by.
-            if (error instanceof SharingChangedError) setSeen(undefined);
+            if (error instanceof SharingChangedError) setSeen(null);
             if (!isInFront()) tell(t('wishShare.notSaved', { title: wish.title }));
           },
         );
@@ -166,6 +170,7 @@ export function WishShareSheet({ wishId, onClose }: WishShareSheetProps) {
         title={t(`wishShare.options.${choice}`)}
         description={text}
         selected={selected === choice}
+        disabled={!facts}
         onPress={() => pick(choice)}
       />
     );

@@ -1,5 +1,6 @@
 // "Who can see this?": a wish's own choice applies on "Done", wins over its lists, and Anna, Bo,
 // Cleo and Dan see exactly what it says, also when a save fails half way.
+import { onlineManager } from '@tanstack/react-query';
 import { act } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
@@ -31,7 +32,10 @@ const { owner, contact: bo, otherContact: cleo, stranger: dan } = PEOPLE;
 
 beforeAll(() => i18n.changeLanguage('en'));
 beforeEach(freshApp);
-afterEach(() => jest.restoreAllMocks());
+afterEach(() => {
+  jest.restoreAllMocks();
+  onlineManager.setOnline(true);
+});
 
 const wish = (title: string) => mock.db.wishes.find((w) => w.id === seededId(title))!;
 const chosen = (title: string) =>
@@ -59,6 +63,13 @@ const closed = () =>
   waitFor(() => expect(screen.queryByRole('header', { name: HEADER })).toBeNull());
 const changed = () => screen.findByText(/has changed since you looked/);
 const settle = () => act(() => jest.advanceTimersByTimeAsync(1000));
+const reconnect = async () => {
+  await act(async () => {
+    onlineManager.setOnline(false);
+    onlineManager.setOnline(true);
+  });
+  await settle();
+};
 const label = (title: string) => new RegExp(`^Who can see “${title}”: `);
 const pressLabel = async (title: string) =>
   fireEvent.press(await screen.findByRole('button', { name: label(title) }));
@@ -220,13 +231,24 @@ describe('the sheet of a wish', () => {
     const opened = holdNextRead(listLinkAccess, 'fetchMyListLinkAccess');
 
     await pressLabel('Coffee grinder');
-    await choose(CHOSEN);
     await settle();
 
+    expect(radio(CHOSEN)).toBeDisabled();
+    await choose(CHOSEN);
+    expect(radio(CHOSEN)).not.toBeChecked();
+    expect(screen.queryByRole('checkbox', { name: 'Bo' })).toBeNull();
+    await act(() => opened.arrive());
+    await waitFor(() => expect(radio(CHOSEN)).toBeEnabled());
+    await choose(CHOSEN);
+    expect(box('Bo')).toBeChecked();
+
+    // And "Done" waits while they are read again.
+    opened.holdAgain();
+    await reconnect();
     expect(screen.queryByRole('checkbox', { name: 'Bo' })).toBeNull();
     expect(button('Done')).toBeDisabled();
     await act(() => opened.arrive());
-    await waitFor(() => expect(box('Bo')).toBeChecked());
+    await doneEnabled();
   });
 
   it('claims no choice when the sharing cannot be read', async () => {
@@ -237,9 +259,15 @@ describe('the sheet of a wish', () => {
     await settle();
 
     screen.getAllByRole('radio').forEach((r) => expect(r).not.toBeChecked());
+    screen.getAllByRole('radio').forEach((r) => expect(r).toBeDisabled());
     expect(screen.getByRole('button', { name: 'Try again' })).toBeOnTheScreen();
     await choose(ONLY_ME);
-    expect(button('Done')).toBeDisabled();
+    expect(radio(ONLY_ME)).not.toBeChecked();
+    // Nothing was chosen, so "Done" only closes.
+    const written = jest.spyOn(wishes, 'updateWish');
+    await press('button', 'Done');
+    await closed();
+    expect(written).not.toHaveBeenCalled();
   });
 });
 
@@ -529,16 +557,19 @@ describe('the sheet while it cannot say', () => {
   });
 
   it('asks for nobody to be checked when the reads have failed', async () => {
-    jest.spyOn(listLinkAccess, 'fetchMyListLinkAccess').mockRejectedValue(new ApiError('network'));
-    await openApp('/');
-    await pressLabel('Sofa');
-    await settle();
-
+    await openSheet('Journal');
     await choose(CHOSEN);
+    expect(screen.getByText(NOBODY)).toBeOnTheScreen();
+    jest.spyOn(wishes, 'fetchWish').mockRejectedValue(new ApiError('network'));
+
+    await reconnect();
 
     expect(screen.queryByText(NOBODY)).toBeNull();
     expect(screen.queryByRole('checkbox')).toBeNull();
+    screen.getAllByRole('radio').forEach((r) => expect(r).toBeDisabled());
     expect(button('Done')).toBeDisabled();
+    await press('button', 'Close');
+    await closed();
   });
 });
 
