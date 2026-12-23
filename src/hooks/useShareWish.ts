@@ -11,7 +11,7 @@ import { watchSession } from '@/lib/api/session';
 import type { WishAudienceMode } from '@/lib/api/types';
 import { addWishAudience, fetchWishAudience, removeWishAudience } from '@/lib/api/wishAudience';
 import { fetchWish, updateWish } from '@/lib/api/wishes';
-import { queryKeys } from '@/lib/queryKeys';
+import { queryKeys, wishWriteScope } from '@/lib/queryKeys';
 import { readAgain } from '@/lib/readAgain';
 import { ownChoice, standsOn, ticked, type Ticks } from '@/lib/sharing';
 import { contactsSeeing, outcomeOf, wishWrites } from '@/lib/wishChoice';
@@ -59,6 +59,7 @@ export function useShareWish() {
   return useMutation({
     // Lets useMyAudiences see that a write is on its way.
     mutationKey: queryKeys.wishes(userId, userId),
+    scope: wishWriteScope(userId),
     mutationFn: async ({ wishId, choice, ticks, shown, seen }: Choice) => {
       // Nothing more is written once the session that asked is over, as whoever is in now.
       const stillSignedIn = watchSession();

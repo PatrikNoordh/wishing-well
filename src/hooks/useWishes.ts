@@ -16,7 +16,7 @@ import { ApiError, SharingChangedError } from '@/lib/api/errors';
 import { deletePhoto } from '@/lib/api/photos';
 import { watchSession } from '@/lib/api/session';
 import type { Wish } from '@/lib/api/types';
-import { queryKeys } from '@/lib/queryKeys';
+import { queryKeys, wishWriteScope } from '@/lib/queryKeys';
 import { readAgain } from '@/lib/readAgain';
 
 export function useWishes(ownerId: string) {
@@ -71,6 +71,7 @@ export function useUpdateWish({ ofPhoto = false } = {}) {
   return useMutation({
     // Lets useMyAudiences see that a write is on its way.
     mutationKey: ofPhoto ? queryKeys.photoWrite(userId) : queryKeys.wishes(userId, userId),
+    scope: ofPhoto ? undefined : wishWriteScope(userId),
     mutationFn: async ({ wishId, changes, was, again }: Update) => {
       const stillSignedIn = watchSession();
       try {
