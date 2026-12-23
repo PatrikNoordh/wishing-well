@@ -427,6 +427,8 @@ Small problems and improvements noticed while working on a ticket but outside it
 
 Format: `- [ ] <What is wrong or could be better> — <file or screen> (found in WISH-<N>)`
 
+- [ ] `fetchMyListShares` and `fetchMyWishAudiences` are read in one go; Supabase answers at most 1000 rows, and a cut answer would name too few, so the real reads must page through — `src/lib/api/`, WISH-36 (found in WISH-13)
+- [ ] The sharing line says "Only you can see this" for a list that is not shared, also when its wishes are seen through "All" or another category. The Share sheet says so; the line does not — `src/components/wishes/WishesScreen.tsx`, WISH-33 (found in WISH-13)
 - [ ] `npm audit` reports 40 advisories (23 moderate, 16 high, 1 critical), none in the seven packages from WISH-29: `glob`/`minimatch` in Jest, `cross-spawn` (the critical one, Windows only), `plist` and `parse5` in build and test tooling, and `css-what` under `react-native-svg`. npm's fix for the Expo ones is downgrading the SDK; try `npm audit fix` for the rest and recheck on each SDK patch — `package.json` (found in WISH-1, updated in WISH-29)
 - [ ] The splash screen is still the template's blue (`#208AEF`) with the Expo logo, then the app opens in cream — `app.json` (found in WISH-3)
 - [ ] No ticket's AC builds the design system's other components: Dialog (needed for every confirmation), Notice, OptionRow, GlassLabel, WishCard, ReserveControl, ListHeader, LinkBox and the six-box code field. The screen ticket that first needs one builds it — `src/components/ui/` (found in WISH-4)

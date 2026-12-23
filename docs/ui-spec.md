@@ -34,7 +34,7 @@ The profile avatar in the header of **Wishes** also opens **Me**. Icons come fro
 
 ### My wishes ("All")
 - Header: "All", a sharing line under it ("Only you can see this" / "Shared with all your contacts" / "Shared with Bo, Cleo +2"), tap to change.
-- **Category chips** in a horizontal row: "All", "Christmas", "Birthday", "Home decor" …, and "New category" with a plus, last. A chip filters the grid; a long-press opens the category's menu (rename, delete; share comes with WISH-13).
+- **Category chips** in a horizontal row: "All", "Christmas", "Birthday", "Home decor" …, and "New category" with a plus, last. A chip filters the grid; a long-press opens the category's menu (share, rename, delete).
 - A grid of wish cards: photo, title, price and shop.
 - **Glass label** in the top-left corner of each photo, on my own cards only: who sees the wish, whichever way. "Everyone", "Bo, Cleo +2", "Only me", "Anyone with the link". A link reaches those who open it, and contacts see the wish without it, so a wish shared both ways names both, the link first: "Link + everyone", "Link + Bo, Cleo +2"; a screen reader hears "all your contacts and anyone with the link". The words never say fewer people than can see the wish, also in the sentences before "Save" and "Done". Tap opens **Who can see this?**.
 - While who sees a wish or list is being read, the label and the sharing line say "Checking…"; after a failed read, "Not known", with "Try again". Old data is never used to say "Only me". A saved name and photo show at once, before that read.
@@ -42,8 +42,8 @@ The profile avatar in the header of **Wishes** also opens **Me**. Icons come fro
 - Empty: "Your first wish", the slogan under it, and a button to the camera.
 
 ### A category (mine)
-- The same grid filtered to the category, with the category's own sharing line and, from WISH-13, "Share".
-- Beside the name, a menu button ("Options for Christmas") with "Rename" and "Delete category", the same menu as a long-press on the chip. "Delete category" asks first ("Delete “Christmas”?", "The category is removed. Its wishes stay in All.", with "and its link stops working" for a list shared by link).
+- The same grid filtered to the category, with the category's own sharing line and "Share".
+- Beside the name, a menu button ("Options for Christmas") with "Rename" and "Delete category", the same menu as a long-press on the chip, with "Share" first. "Delete category" asks first ("Delete “Christmas”?", "The category is removed. Its wishes stay in All.", with "and its link stops working" for a list shared by link). The sharing is read again for the question; while it is not known, it says "If it is shared by link, the link stops working."
 - "Choose wishes": every wish of mine with a checkbox, applied on "Done"; closing changes nothing. For a shared category the sheet says above "Done" what the category gives ("After “Done”, this category lets all your contacts see the wishes you check."). A wish with its own choice says so. At a large font that line and any error scroll, so "Done" stays in reach.
 
 ### New category and Rename
@@ -53,9 +53,17 @@ The profile avatar in the header of **Wishes** also opens **Me**. Icons come fro
 - While saving, nothing can be typed or chosen. A failure after the sheet is closed is told in a toast ("“Kitchen” could not be saved.").
 
 ### Share (for "All" or a category)
-- "Only me" (default) · "All my contacts" (one tap) · "Chosen people" (checkboxes for my contacts) · "Anyone with the link".
-- "Anyone with the link": the link with "Copy link" (then "Copied") and "Share" (share sheet), "New link" (confirmation: "The old link stops working, also for people who have already opened it."), and "Opened by" with names. Under the copy button: "Anyone who has the link and signs in can see the list. Only send it to people you want to see it."
-- Explains: "They see the list's name and everything in it, including what you add later. Wishes you have set yourself are not affected."
+- Opens from the sharing line, from "Share" under it, and from a category's menu.
+- "Only me" (default) · "All my contacts" (one tap chooses them all) · "Chosen people" (checkboxes for my contacts, under it) · "Anyone with the link".
+- Nothing is written before "Done", and closing changes nothing. "Done" waits until the sharing, the contacts and any earlier choice of people have been read; before that no choice is claimed. An earlier choice of people is shown ticked when "Chosen people" is chosen again.
+- "Chosen people" with nobody checked cannot be saved ("Check at least one person, or choose “Only me”.").
+- The sheet never claims fewer people than can see the wishes: under "All" it says that "All" holds every wish, and that a shared category or a wish's own choice still shows wishes to others; under a category it says who sees "All", and so these wishes too.
+- "Anyone with the link" is offered only for a list already shared by it until WISH-34. Leaving it asks first ("Stop sharing by link?", "Stop the link").
+- A save that fails says so ("Who sees “All” could not be saved."), and "Done" again finishes it.
+- WISH-34: the link with "Copy link" (then "Copied") and "Share" (share sheet), "New link" (confirmation: "The old link stops working, also for people who have already opened it."), and "Opened by" with names. Under the copy button: "Anyone who has the link and signs in can see the list. Only send it to people you want to see it."
+
+### The first-time hint
+- On "All", once there is a wish and while no list is shared: "A new wish is private: nobody else sees it until you share “All” or a category it is in. …", with "Share “All”" and "Got it". Either answers it for good on this phone.
 
 ### Who can see this? (one wish)
 - "Same as the lists" (default) — with who that is right now and how: "Via All: all contacts", "Via Christmas: Mum, Bo".
@@ -148,6 +156,8 @@ The same words for the same things, in both languages. Docs, tickets, PRs and co
 | Share | Dela |
 | Who can see this? | Vem ser den? |
 | Only me | Bara jag |
+| Stop the link | Stäng av länken |
+| Got it | Jag förstår |
 | All my contacts | Alla mina kontakter |
 | Everyone (glass label) | Alla |
 | Chosen people | Utvalda personer |
