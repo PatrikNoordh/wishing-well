@@ -93,7 +93,7 @@ export function WishShareSheet({ wishId, onClose }: WishShareSheetProps) {
         wish.audience,
         facts.audiences.filter((row) => row.wish_id === wish.id).map((row) => row.person_id),
       );
-    if (seen === null && standing !== undefined && !save.isPending) setSeen(standing);
+    if (seen === null && standing !== undefined) setSeen(standing);
     // No choice is taken before the sheet has read: a tap hides what would arrive after it, so
     // that could never be told apart from what was tapped over.
     const see = () => setSeen((before) => before ?? standing);

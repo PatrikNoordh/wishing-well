@@ -118,7 +118,7 @@ export function ShareSheet({ listId, onClose }: ShareSheetProps) {
       );
 
     const standing = known ? ownChoice(list.share, rows) : undefined;
-    if (seen === null && standing !== undefined && !save.isPending) setSeen(standing);
+    if (seen === null && standing !== undefined) setSeen(standing);
     // No choice is taken before the sheet has read: a tap hides what would arrive after it, so
     // that could never be told apart from what was tapped over.
     const see = () => setSeen((before) => before ?? standing);
