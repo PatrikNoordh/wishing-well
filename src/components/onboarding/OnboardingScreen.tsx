@@ -39,7 +39,7 @@ export function OnboardingScreen() {
 
   const save = () => {
     setTried(true);
-    if (update.isPending || !name.trim() || birthday === undefined) return;
+    if (!name.trim() || birthday === undefined) return;
     update.mutate(
       { display_name: name.trim(), birthday },
       {

@@ -53,6 +53,16 @@ describe('switching person', () => {
     expect(cache.findAll({ queryKey: queryKeys.all(owner.id) })).toEqual([]);
   });
 
+  it('keeps what is read when the same person is chosen again', async () => {
+    const { result } = await renderScreen();
+    await waitFor(() => expect(result.current.wishes.data).toHaveLength(8));
+
+    await act(() => result.current.switchUser(owner.id));
+
+    const cache = result.current.client.getQueryCache();
+    expect(cache.findAll({ queryKey: queryKeys.all(owner.id) })).not.toEqual([]);
+  });
+
   it('drops an answer that was still on its way', async () => {
     jest.useFakeTimers();
     mock.delayMs = DELAY_MS;

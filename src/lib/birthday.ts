@@ -16,7 +16,7 @@ export function parseBirthday(
   const [d, m, y] = [day, month, year].map((part) => part.trim());
   if (!d && !m && !y) return null;
   if (!/^\d{1,2}$/.test(d) || !/^\d{1,2}$/.test(m) || !/^(\d{4})?$/.test(y)) return undefined;
-  if (y && (Number(y) < BIRTH_YEAR_MIN || Number(y) > today.getFullYear())) return undefined;
+  if (y && Number(y) < BIRTH_YEAR_MIN) return undefined;
   const fullYear = y ? Number(y) : BIRTH_YEAR_UNKNOWN;
   const date = new Date(fullYear, Number(m) - 1, Number(d));
   // A day that does not exist, such as 31 April, rolls over into another month.

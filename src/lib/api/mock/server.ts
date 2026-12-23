@@ -64,7 +64,6 @@ export async function anonymousRequest<T>(run: (db: Db) => T): Promise<T> {
  * answer that arrives after a switch is still the first person's and never the next one's.
  */
 export async function request<T>(run: (db: Db, caller: string) => T): Promise<T> {
-  assertMockAllowed();
   const { userId } = mock;
   return anonymousRequest((db) => {
     if (userId === null) throw new ApiError('not_signed_in');

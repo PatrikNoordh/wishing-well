@@ -45,6 +45,10 @@ describe('a typed birthday', () => {
     ['24', '12', '2026'],
     ['a', '1', ''],
     ['1.5', '1', ''],
+    // Each of these is a number to JavaScript.
+    ['0x1', '1', ''],
+    ['1', '0x1', ''],
+    ['1', '1', '2e3'],
   ])('%j/%j %j is not one', (day, month, year) => {
     expect(parseBirthday(day, month, year, today)).toBeUndefined();
   });

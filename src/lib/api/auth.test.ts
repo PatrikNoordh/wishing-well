@@ -18,6 +18,10 @@ describe('the mock sign-in', () => {
     await expect(sendSignInCode(address as string)).rejects.toEqual(code('invalid_input'));
   });
 
+  it('checks no code for something that is no address', async () => {
+    await expect(verifySignInCode('anna', '123456')).rejects.toEqual(code('invalid_input'));
+  });
+
   it.each(['', '12345', '1234567', '12345a'])('refuses %j as a code', async (typed) => {
     await expect(verifySignInCode('anna@example.com', typed)).rejects.toEqual(
       code('invalid_input'),

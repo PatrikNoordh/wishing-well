@@ -7,6 +7,7 @@ import { Platform } from 'react-native';
 
 import { redirectSystemPath } from '@/app/+native-intent';
 import * as auth from '@/lib/api/auth';
+import * as profiles from '@/lib/api/profiles';
 import { SEED_CODES, PEOPLE } from '@/lib/api/mock/seed';
 import { mock, setMockNetwork, setMockSignInCode } from '@/lib/api/mock/server';
 import { mockUserId } from '@/lib/api/mock/signIn';
@@ -92,6 +93,56 @@ describe('sign-in', () => {
     } finally {
       Object.assign(globalThis, { __DEV__: true });
     }
+  });
+
+  it('takes "Sign in" only when all six digits are there', async () => {
+    await openApp();
+    await askForCode('anna@example.com');
+
+    await type('Code', '12345');
+
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeDisabled();
+  });
+
+  it('locks the code and the way back while the code is checked', async () => {
+    await openApp();
+    await askForCode('anna@example.com');
+    mock.delayMs = 500;
+
+    await type('Code', '123456');
+
+    expect(await screen.findByRole('button', { name: 'Signing in…' })).toBeDisabled();
+    expect(screen.getByLabelText('Code').props.editable).toBe(false);
+    expect(screen.getByRole('button', { name: 'Use another email' })).toBeDisabled();
+    await act(() => jest.advanceTimersByTimeAsync(500));
+  });
+
+  it('keeps no failure from the code step on the email step', async () => {
+    await openApp();
+    await askForCode('anna@example.com');
+    setMockSignInCode('expired');
+    await type('Code', '123456');
+    await screen.findByText(/That code has expired/);
+    setMockNetwork('offline');
+    await press('button', 'Send a new code');
+    await screen.findByText(/No network/);
+
+    await press('button', 'Use another email');
+
+    expect(screen.getByLabelText('Email')).toBeOnTheScreen();
+    expect(screen.queryByText(/No network/)).toBeNull();
+  });
+
+  it('keeps no failure of a check on the email step', async () => {
+    await openApp();
+    await askForCode('anna@example.com');
+    setMockNetwork('offline');
+    await type('Code', '123456');
+    await screen.findByText(/No network/);
+
+    await press('button', 'Use another email');
+
+    expect(screen.queryByText(/No network/)).toBeNull();
   });
 
   it.each(['', 'anna', 'anna@', '   ', `${'a'.repeat(2000)}`])(
@@ -280,7 +331,11 @@ describe('the first sign-in', () => {
     await openApp();
     await signIn(NEW_ADDRESS);
     await onboarding();
+    const update = jest.spyOn(profiles, 'updateProfile');
     await type('Name', '   ');
+    await press('button', 'Continue');
+    expect(screen.getByText('Write your name.')).toBeOnTheScreen();
+    expect(update).not.toHaveBeenCalled();
     await type('Day', '31');
     await type('Month', '4');
 

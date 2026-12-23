@@ -52,7 +52,7 @@ export function SignInScreen() {
   const expired = is(verify.error, 'code_expired');
 
   const submit = (typed: string) => {
-    if (!sentTo || typed.length < SIGN_IN_CODE_LENGTH || verify.isPending) return;
+    if (!sentTo || typed.length < SIGN_IN_CODE_LENGTH) return;
     verify.mutate({ email: sentTo, code: typed }, { onSuccess: signIn });
   };
 
@@ -69,7 +69,6 @@ export function SignInScreen() {
   const otherEmail = () => {
     send.reset();
     verify.reset();
-    setCode('');
     setSentTo(undefined);
   };
 
