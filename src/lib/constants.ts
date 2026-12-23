@@ -26,6 +26,15 @@ export const SIGN_IN_CODE_LENGTH = 6;
 export const BIRTH_YEAR_UNKNOWN = 1904;
 export const BIRTH_YEAR_MIN = 1905;
 
+// Names offered to someone who has no category yet, each with a text under `category.suggestions`.
+export const SUGGESTED_CATEGORIES = [
+  'christmas',
+  'birthday',
+  'homeDecor',
+  'kitchen',
+  'garden',
+] as const;
+
 // How long a toast stays before it leaves on its own.
 export const TOAST_DURATION_MS = 4000;
 // How far down a sheet's top must be dragged to close it.
@@ -57,3 +66,6 @@ export const TWO_COLUMN_MIN_WIDTH = 260;
 // Four labels share the width of the tab bar, so they grow with the system font size only this
 // far. The icons and the titles of the screens say the same thing.
 export const TAB_LABEL_MAX_SCALE = 1.2;
+
+// How many wishes the developer screen adds, to try the app with a long list.
+export const MANY_WISHES = 300;
