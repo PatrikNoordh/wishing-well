@@ -95,7 +95,7 @@ Read the existing code in the area before changing anything. Where things live (
 | RLS tests | `supabase/tests/rls_test.sql` |
 | Edge Functions | `supabase/functions/<name>/index.ts`, `handler.ts`, `handler.test.ts` |
 | Shared function code (CORS, link reader, AI layer) | `supabase/functions/_shared/` |
-| App tests | next to the code as `*.test.ts(x)`, or in `src/test/` |
+| App tests | next to the code as `*.test.ts(x)`, or in `src/test/screens/` (one file per screen) and `src/test/rules/` (privacy, sessions, old data); shared helpers in `src/test/helpers/` |
 
 Only touch the layers the ticket needs. Write the plan as a short list before coding, then go on without waiting:
 

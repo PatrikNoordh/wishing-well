@@ -108,9 +108,9 @@ Each runs past RLS to answer one question about the caller, or to do one control
 
 | Way it could leak | Guard | Test |
 |---|---|---|
-| A new wish or list is visible before sharing | `share` defaults to `private`, `audience` to `lists`; the main list starts private. A wish added from the camera is written as `only_me` by the app, so a shared list does not show it before its form is saved | checks 1, 10; `src/test/privateUntilSaved.test.tsx` (on mock data) |
-| The app calls a shared wish private because an answer from before a write counts as fresh | Every mutation hook cancels the reads on their way before it reads again (`src/lib/readAgain.ts`) | `src/test/staleRead.test.tsx`, `src/test/invalidation.test.tsx` (on mock data) |
-| A save goes on as the next person, and the photo lands in their folder | Each step of saving a new wish checks that the person who opened Add is still signed in, and stops otherwise | `src/test/saveNewWish.test.tsx` (on mock data) |
+| A new wish or list is visible before sharing | `share` defaults to `private`, `audience` to `lists`; the main list starts private. A wish added from the camera is written as `only_me` by the app, so a shared list does not show it before its form is saved | checks 1, 10; `src/test/rules/privateUntilSaved.test.tsx` (on mock data) |
+| The app calls a shared wish private because an answer from before a write counts as fresh | Every mutation hook cancels the reads on their way before it reads again (`src/lib/readAgain.ts`) | `src/test/rules/staleRead.test.tsx`, `src/test/rules/invalidation.test.tsx` (on mock data) |
+| A save goes on as the next person, and the photo lands in their folder | Each step of saving a new wish checks that the person who opened Add is still signed in, and stops otherwise | `src/test/rules/saveNewWish.test.tsx` (on mock data) |
 | A wish for chosen people or "only me" shows through a shared list | `can_view_wish` looks at `audience` first; `people` and `only_me` ignore the lists | checks 12, 13 |
 | The name of an unshared category ("Present for Bo") | `lists_select` uses `can_view_list`; the main list's sharing does not reveal categories | checks 11, 12 |
 | That a visible wish sits in an unshared category | `list_items_select` needs both the list and the wish | checks 12, 14 |
@@ -125,11 +125,11 @@ Each runs past RLS to answer one question about the caller, or to do one control
 | A link viewer sees the owner's other lists | access is per list; other lists keep their own `share` | check 27 |
 | Being findable exposes the profile (birthday) or lists | `search_profiles` returns name and handle only; `can_see_profile` ignores `discoverable` | check 32 |
 | Search used to list everyone | at least 3 characters, prefix only, `%` and `_` escaped, at most 20 hits, opt-in | check 32 |
-| A signed-out person, or the next one to sign in, sees the last one's screens | the signed-in screens exist only for a signed-in person with a name (`src/components/RootStack.tsx`); sign-out, and a switch of person, clear the cache and drop a waiting link and a held photo | `src/test/signedOut.test.tsx`, `src/test/signIn.test.tsx`, `src/test/signOutPhoto.test.tsx` (on mock data) |
-| A link opened while signed out is acted on as the wrong person | it waits in memory only, is taken once by whoever signs in next, and is dropped on sign-out. An invite still needs "Accept" | `src/test/signIn.test.tsx`, `src/lib/arrival.test.ts` (on mock data) |
-| A photo Android held goes to whoever signs in next | it is taken only while the session the app started with is still on, asked when the photo arrives (`isStartSession` in `AuthContext`). A log out ends it, also when the same person signs in again | `src/test/signIn.test.tsx` (on mock data) |
-| A new wish still being saved goes on after a log out | each step first asks whether the session Add was opened in is still on (`watchSession`); the same person signing in again does not resume it, so a wish may stay without its photo | `src/test/saveNewWish.test.tsx` (on mock data) |
-| The mock sign-in, which takes any code, reaches a family's phone | every mock request and session write refuses outside a development build | `src/test/mockSignInGuard.test.tsx` |
+| A signed-out person, or the next one to sign in, sees the last one's screens | the signed-in screens exist only for a signed-in person with a name (`src/components/RootStack.tsx`); sign-out, and a switch of person, clear the cache and drop a waiting link and a held photo | `src/test/rules/signedOut.test.tsx`, `src/test/rules/logOut.test.tsx`, `src/test/rules/signOutPhoto.test.tsx`, `src/test/screens/onboardingScreen.test.tsx` (on mock data) |
+| A link opened while signed out is acted on as the wrong person | it waits in memory only, is taken once by whoever signs in next, and is dropped on sign-out. An invite still needs "Accept" | `src/test/rules/linkWhileSignedOut.test.tsx`, `src/lib/afterSignIn.test.ts` (on mock data) |
+| A photo Android held goes to whoever signs in next | it is taken only while the session the app started with is still on, asked when the photo arrives (`isStartSession` in `AuthContext`). A log out ends it, also when the same person signs in again | `src/test/rules/keptPhoto.test.tsx` (on mock data) |
+| A new wish still being saved goes on after a log out | each step first asks whether the session Add was opened in is still on (`watchSession`); the same person signing in again does not resume it, so a wish may stay without its photo | `src/test/rules/saveNewWish.test.tsx` (on mock data) |
+| The mock sign-in, which takes any code, reaches a family's phone | every mock request and session write refuses outside a development build | `src/test/rules/mockSignInGuard.test.tsx` |
 | A blocked person still sees or reaches you | `is_blocked` in every visibility function, in search, invites and links; the block row is hidden from them | check 33 |
 
 ### The owner never learns a wish is reserved
@@ -140,8 +140,8 @@ Each runs past RLS to answer one question about the caller, or to do one control
 | Try to reserve (refused only if taken?) | insert is refused for the owner before the unique key is checked, also with `on conflict do nothing` | check 20 |
 | Delete a reservation and count rows | delete only by the reserver | check 20 |
 | A column or count on `wishes` | there is none | schema review (`/wish-data-safety full`) |
-| A cached query in the app after switching accounts | query keys include the user id; a switch of person and a sign-out clear the cache and remount the screens | `src/test/switchPerson.test.tsx`, `src/test/signIn.test.tsx`, `src/lib/queryKeys.test.ts` (on mock data); WISH-7 AC4, WISH-16 AC4 |
-| The app reads reservations, or offers one, on the owner's own wish, reached by their own list link or own person address | Both addresses lead to the owner's own wishes (`src/app/person/[id].tsx`, `LinkScreen`), which read no reservations; `PersonScreen` renders no reserve control on a wish of the signed-in person | `src/test/peopleScreens.test.tsx` (on mock data) |
+| A cached query in the app after switching accounts | query keys include the user id; a switch of person and a sign-out clear the cache and remount the screens | `src/test/rules/switchPerson.test.tsx`, `src/test/rules/logOut.test.tsx`, `src/lib/queryKeys.test.ts` (on mock data); WISH-7 AC4, WISH-16 AC4 |
+| The app reads reservations, or offers one, on the owner's own wish, reached by their own list link or own person address | Both addresses lead to the owner's own wishes (`src/app/person/[id].tsx`, `ListLinkScreen`), which read no reservations; `PersonScreen` renders no reserve control on a wish of the signed-in person | `src/test/screens/listLinkScreen.test.tsx`, `src/test/screens/personScreen.test.tsx` (on mock data) |
 | A push message or an email | none exist in v1 | — (rule 1 covers future ones) |
 
 ---
@@ -155,7 +155,7 @@ There is no shared transaction between Postgres and Storage, and none across two
 | Add a photo to a wish (WISH-14) | wish row first, then upload, then `image_path` | a wish without a photo (retry offered); or a file in the owner's folder that no wish points at, readable only by the owner |
 | Replace or delete a photo | delete the old file, then update or delete the row | a wish without a photo |
 | Delete an account (WISH-10) | folder first, then the Auth user | a half-deleted folder, and the account still there; running it again finishes |
-| Reserve a wish, or undo (no Storage; `useReservations.ts`, `PersonScreen`) | the write, then the reservations read again; the buttons are off until that read has succeeded, so what was just reserved on a screen is not offered there again (`src/test/reservationPending.test.tsx`, `src/test/peopleScreens.test.tsx`, on mock data). The holder can still be told "Someone got there first" after reserving on another phone, or pressing twice before the screen is drawn again (`TICKETS.md`, WISH-16) | the read fails: the buttons stay off, with "Try again" |
+| Reserve a wish, or undo (no Storage; `useReservations.ts`, `PersonScreen`) | the write, then the reservations read again; the buttons are off until that read has succeeded, so what was just reserved on a screen is not offered there again (`src/test/rules/reservationPending.test.tsx`, `src/test/screens/personScreen.test.tsx`, on mock data). The holder can still be told "Someone got there first" after reserving on another phone, or pressing twice before the screen is drawn again (`TICKETS.md`, WISH-16) | the read fails: the buttons stay off, with "Try again" |
 
 ---
 
