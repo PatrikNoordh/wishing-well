@@ -94,8 +94,10 @@ it('says nothing while a list is being written', async () => {
   const write = holdNextRead(lists, 'createList');
 
   await press('button', 'Save');
+  await act(() => jest.advanceTimersByTimeAsync(1000));
 
-  await waitFor(unsaid);
+  expect(write.started()).toBe(true);
+  unsaid();
   await act(() => write.arrive());
 });
 
@@ -130,5 +132,6 @@ it('claims nothing when the lists cannot be read again', async () => {
 
   await press('button', 'Save');
 
-  await waitFor(() => expect(screen.queryByText(HINT)).toBeNull());
+  await act(() => jest.advanceTimersByTimeAsync(1000));
+  expect(screen.queryByTestId('sharing-hint', { includeHiddenElements: true })).toBeNull();
 });

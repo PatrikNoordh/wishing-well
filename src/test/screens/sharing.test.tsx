@@ -666,6 +666,28 @@ describe('the note about others who see the wishes', () => {
     none(BY_CATEGORY);
   });
 
+  it('counts the people checked and not yet saved', async () => {
+    // Only Bo sees the headphones, by their own choice.
+    file('Headphones', 'Present for Bo');
+    await openShare('Present for Bo');
+    await choose(CHOSEN);
+    expect(screen.getByText(BY_CATEGORY)).toBeOnTheScreen();
+
+    await tick('Bo');
+
+    none(BY_CATEGORY);
+  });
+
+  it('does not say who "they" are while nobody is checked', async () => {
+    await openShare();
+
+    await choose(CHOSEN);
+
+    expect(screen.queryByText(/so they see them all/)).toBeNull();
+    await tick('Bo');
+    expect(screen.getByText(/so they see them all/)).toBeOnTheScreen();
+  });
+
   it('holds "Done" until the wishes have been read too', async () => {
     await openAs(owner, `/?category=${listId('Christmas')}`);
     await screen.findByText('Shared with all your contacts');
