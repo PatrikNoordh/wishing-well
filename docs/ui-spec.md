@@ -66,10 +66,14 @@ The profile avatar in the header of **Wishes** also opens **Me**. Icons come fro
 - On "All", once there is a wish and while no list is shared: "A new wish is private: nobody else sees it until you share “All” or a category it is in. …", with "Share “All”" and "Got it". Either answers it for good on this phone. While the lists are being read again or written, the card keeps its place and says nothing.
 
 ### Who can see this? (one wish)
-- "Same as the lists" (default) — with who that is right now and how: "Via All: all contacts", "Via Christmas: Mum, Bo".
-- "Only chosen people" — checkboxes for my contacts, pre-filled with who sees it now.
+- Opens from the glass label, on the card and on the wish itself, and from "Who can see this?" on the wish. The label on a card is a button of its own, at least 48 dp to touch, named "Who can see “Sofa”: Only me".
+- "Same as the lists" (default) — with who that is right now and how, a line for each shared list: "Via All: all your contacts", "Via Christmas: Mum, Bo", "Via Birthday: anyone with the link", or that its lists are not shared.
+- "Only chosen people" — checkboxes for my contacts, pre-filled with the contacts who see it now, also those who came by link. Someone who came by link and is not a contact cannot be checked, and the sheet says so. With nobody checked it cannot be saved.
 - "Only me".
 - Says: "Your choice here wins over the lists."
+- A choice applies on "Done"; closing changes nothing. When what the sheet said is no longer so, nothing is closed: "This has changed since you looked. Check who sees it, then press “Done” again."
+- A wish someone has reserved looks and behaves like any other here.
+- On a new wish that is not saved yet, "Done" answers the question, "Only me" included: "Save" then says "Saving does not change who can see it." and leaves it.
 
 ### A wish (mine)
 - Photo, title, price and shop, link ("Open in shop"), note, categories (chips, editable), the glass label.
@@ -169,6 +173,8 @@ The same words for the same things, in both languages. Docs, tickets, PRs and co
 | Chosen people | Utvalda personer |
 | Only chosen people | Bara utvalda |
 | Same as the lists | Som listorna |
+| Your choice here wins over the lists. | Ditt val här gäller före listorna. |
+| Saving does not change who can see it. | Att spara ändrar inte vem som ser den. |
 | Anyone with the link | Alla med länken |
 | Link + everyone (glass label) | Länk + alla |
 | Copy link / Copied | Kopiera länk / Kopierad |
