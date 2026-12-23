@@ -34,6 +34,6 @@ The app never swaps a picture on its own; the owner chooses.
 ## Consequences
 
 - WISH-3 builds `src/theme/` from the design system's `tokens.json` and adds `expo-linear-gradient` and the two font packages.
-- WISH-14, WISH-20 and WISH-24 gain screenshots, shared images and "Change picture" with the shop's image.
+- WISH-35, WISH-20 and WISH-24 gain screenshots, shared images and "Change picture" with the shop's image.
 - A shop's image stored in the owner's folder is a copy of someone else's picture, shown only to the people the wish is shared with, as GoWish does. Check before a public launch.
 - Background removal and AI illustrations are in "Later"; the illustration needs the "AI image" tag and a cost check in `/wish-ai-eval`.

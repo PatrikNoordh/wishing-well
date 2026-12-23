@@ -20,7 +20,7 @@ export type GlassLabelProps = {
   blurTarget: ComponentProps<typeof BlurView>['blurTarget'];
 };
 
-// Who sees a wish, on its photo. For the owner only, and not a button yet (WISH-13). The fill
+// Who sees a wish, on its photo. For the owner only, and not a button yet (WISH-33). The fill
 // alone is readable where the phone cannot blur.
 export function GlassLabel({ icon, text, accessibilityLabel, blurTarget }: GlassLabelProps) {
   const { colors, isDark } = useAppTheme();

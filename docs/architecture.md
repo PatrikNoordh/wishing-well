@@ -65,6 +65,8 @@ src/
     screens/             One file per screen
     rules/               Privacy, sessions and old data, across screens
     helpers/             Jest setup and what the tests share
+    appStart.test.tsx    How the app starts. It and appConfig.test.ts lie directly in test/
+    appConfig.test.ts    The permissions app.json asks for
   theme/                 Colours (light/dark), spacing, radii, sizes, shadows, type, icons
 assets/                  App icon and splash pictures
 scripts/                 check-english.sh
