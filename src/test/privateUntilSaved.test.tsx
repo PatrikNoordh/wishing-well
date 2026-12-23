@@ -41,6 +41,8 @@ const UNKNOWN = 'Who will see it when you save is not known right now.';
 const { owner, contact, otherContact } = PEOPLE;
 const newWish = () => mock.db.wishes.at(-1)!;
 const form = () => screen.findByText('Saved. What is it?');
+const shownPhotos = () =>
+  screen.container.queryAll(({ type }) => type === 'Image').map(({ props }) => props.source.uri);
 
 /** What a contact is given of the wish just added: the row, its place in a list and its photo. */
 async function seenBy(person: { id: string }) {
@@ -103,6 +105,26 @@ describe('a new wish', () => {
       [newWish().id, { title: 'Kite', note: null, audience: 'lists' }],
     ]);
     expect(await seenBy(person)).toEqual({ title: 'Kite', items, photo: 'file:///small.jpg' });
+  });
+
+  it('shows the photo from the phone, also while its wish is read', async () => {
+    const { fetchWish } = wishes;
+    let answer = () => {};
+    const read = jest.spyOn(wishes, 'fetchWish').mockImplementation(async (id) => {
+      await new Promise<void>((resolve) => (answer = resolve));
+      return fetchWish(id);
+    });
+    const url = jest.spyOn(photos, 'fetchPhotoUrl').mockImplementation(never);
+    await openApp('/add');
+
+    await waitFor(() => expect(read).toHaveBeenCalled());
+    expect(await screen.findByRole('progressbar', { name: 'Loading' })).toBeOnTheScreen();
+    expect(shownPhotos()).toEqual(['file:///camera.jpg']);
+
+    await act(async () => answer());
+    await form();
+    expect(shownPhotos()).toEqual(['file:///camera.jpg']);
+    expect(url).not.toHaveBeenCalled();
   });
 
   it('stays "Only me" when the form is left', async () => {
@@ -292,7 +314,7 @@ describe('a new wish', () => {
     expect(newWish().audience).toBe('people');
   });
 
-  it('closes the form when the save is answered, though the reads after it are not', async () => {
+  it('shows its new name when the save is answered, though the reads after it are not', async () => {
     await openApp();
     await press('button', 'Add a wish');
     await form();
@@ -300,12 +322,14 @@ describe('a new wish', () => {
     await waitFor(() => expect(saveButton()).toBeEnabled());
     jest.spyOn(wishes, 'fetchWish').mockImplementation(never);
     jest.spyOn(wishes, 'fetchWishes').mockImplementation(never);
+    // The grid is being read when "Save" is pressed: that answer has the old name.
+    await reread();
 
     await press('button', 'Save');
 
-    expect(
-      await screen.findByRole('button', { name: /^New wish, .*Checking…$/ }),
-    ).toBeOnTheScreen();
+    // Who sees it is not said before the new read is in.
+    expect(await screen.findByRole('button', { name: /^Kite, .*Checking…$/ })).toBeOnTheScreen();
+    expect(screen.queryByText('New wish')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
   });
 

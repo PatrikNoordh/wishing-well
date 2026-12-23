@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 
 import { useAuth } from '@/contexts/AuthContext';
 import {
@@ -9,6 +9,7 @@ import {
   type NewWish,
   type WishChanges,
 } from '@/lib/api/wishes';
+import type { Wish } from '@/lib/api/types';
 import { queryKeys } from '@/lib/queryKeys';
 import { readAgain } from '@/lib/readAgain';
 
@@ -36,6 +37,18 @@ export function useCreateWish() {
   });
 }
 
+/**
+ * Shows what a write answered in the lists already read, until they are read again. Reads on
+ * their way are stopped first: they would put the old wish back.
+ */
+function showWritten(queryClient: QueryClient, userId: string, written: Wish) {
+  const list = queryKeys.wishes(userId, userId);
+  void queryClient.cancelQueries({ queryKey: list });
+  queryClient.setQueryData<Wish[]>(list, (wishes) =>
+    wishes?.map((wish) => (wish.id === written.id ? written : wish)),
+  );
+}
+
 export function useUpdateWish() {
   const { userId } = useAuth();
   const queryClient = useQueryClient();
@@ -46,7 +59,9 @@ export function useUpdateWish() {
       updateWish(wishId, changes),
     // Also after a failure, as above. The reads start before the write counts as done, so
     // nothing shows old data as known.
-    onSettled: (_wish, _error, { wishId }) =>
-      readAgain(queryClient, queryKeys.wishes(userId, userId), queryKeys.wish(userId, wishId)),
+    onSettled: (written, _error, { wishId }) => {
+      if (written) showWritten(queryClient, userId, written);
+      readAgain(queryClient, queryKeys.wishes(userId, userId), queryKeys.wish(userId, wishId));
+    },
   });
 }
