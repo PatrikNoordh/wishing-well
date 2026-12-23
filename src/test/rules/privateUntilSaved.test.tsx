@@ -601,6 +601,28 @@ describe('a new wish', () => {
       },
     );
 
+    // "Save" goes on, but the sheet waits: a tap now would be answered with "has changed".
+    it('takes no choice in its sheet while its photo is written', async () => {
+      share(null, 'contacts');
+      const write = wishes.updateWish;
+      let release = () => {};
+      const written = jest.spyOn(wishes, 'updateWish').mockImplementationOnce(async (...args) => {
+        await new Promise<void>((resolve) => (release = resolve));
+        return write(...args);
+      });
+      await openApp('/add');
+      await form();
+      await waitFor(() => expect(written).toHaveBeenCalledTimes(1));
+      await fireEvent.press(await screen.findByLabelText(/^Who can see this: /));
+      await act(() => jest.advanceTimersByTimeAsync(1000));
+      const lists = () => screen.getByRole('radio', { name: /^Same as the lists,/ });
+      expect(lists()).toBeDisabled();
+
+      await act(async () => release());
+
+      await waitFor(() => expect(lists()).toBeEnabled());
+    });
+
     // The limit: the phone cannot tell that write from another phone's.
     it('stays private when the answer to the write of its photo was lost', async () => {
       share(null, 'contacts');
