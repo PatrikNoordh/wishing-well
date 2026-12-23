@@ -1,10 +1,5 @@
-import { useTranslation } from 'react-i18next';
+import { ReservedScreen } from '@/components/reserved/ReservedScreen';
 
-import { ComingSoon } from '@/components/ComingSoon';
-
-// Replaced by WISH-31.
 export default function ReservedRoute() {
-  const { t } = useTranslation();
-
-  return <ComingSoon title={t('tabs.reserved')} />;
+  return <ReservedScreen />;
 }

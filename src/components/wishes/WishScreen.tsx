@@ -1,17 +1,14 @@
-import { useRouter } from 'expo-router';
-import ExternalLink from 'lucide-react-native/icons/external-link';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Linking, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { Empty, ErrorState, Loading } from '@/components/States';
-import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Notice } from '@/components/ui/Notice';
 import { Screen } from '@/components/ui/Screen';
 import { WishPhoto } from '@/components/ui/WishPhoto';
 import { useAuth } from '@/contexts/AuthContext';
 import { useFormatPrice } from '@/hooks/useFormatPrice';
+import { useGoBack } from '@/hooks/useGoBack';
 import { useMyAudiences } from '@/hooks/useMyAudiences';
 import { usePhotoUrl } from '@/hooks/usePhotos';
 import { useWish } from '@/hooks/useWishes';
@@ -21,6 +18,7 @@ import { spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
 import { useAppTheme } from '@/theme/useAppTheme';
 
+import { ShopLink } from './ShopLink';
 import { useAudienceText } from './useAudienceText';
 
 type DetailsProps = { wish: Wish; read: ReturnType<typeof useWish> };
@@ -32,7 +30,6 @@ function Details({ wish, read }: DetailsProps) {
   const audienceText = useAudienceText();
   const photo = usePhotoUrl(wish.image_path);
   const audiences = useMyAudiences([wish], read);
-  const [linkFailed, setLinkFailed] = useState(false);
 
   const audience = audiences.wishOf(wish);
   const categories = (audiences.lists.data ?? [])
@@ -43,11 +40,6 @@ function Details({ wish, read }: DetailsProps) {
   const { url } = wish;
   const error = read.error ?? audiences.error;
   const retry = () => void Promise.all([read.refetch(), audiences.refetch()]);
-
-  const openShop = (address: string) => {
-    setLinkFailed(false);
-    Linking.openURL(address).catch(() => setLinkFailed(true));
-  };
 
   return (
     <>
@@ -82,15 +74,7 @@ function Details({ wish, read }: DetailsProps) {
           action={{ label: t('actions.retry'), onPress: retry }}
         />
       )}
-      {url && (
-        <Button
-          label={t('wish.openInShop')}
-          icon={ExternalLink}
-          variant="secondary"
-          onPress={() => openShop(url)}
-        />
-      )}
-      {linkFailed && <Notice kind="error" text={t('wish.openFailed')} />}
+      {url && <ShopLink url={url} />}
     </>
   );
 }
@@ -98,7 +82,7 @@ function Details({ wish, read }: DetailsProps) {
 // One of the signed-in person's own wishes. Someone else's is as gone as a removed one.
 export function WishScreen({ wishId }: { wishId?: string }) {
   const { t } = useTranslation();
-  const router = useRouter();
+  const goBack = useGoBack();
   const { userId } = useAuth();
   // No wish has an empty id, so a broken address finds nothing.
   const wish = useWish(wishId ?? '');
@@ -115,11 +99,7 @@ export function WishScreen({ wishId }: { wishId?: string }) {
     return <Loading shape="rows" />;
   };
 
-  return (
-    <Screen onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))}>
-      {body()}
-    </Screen>
-  );
+  return <Screen onBack={goBack}>{body()}</Screen>;
 }
 
 const styles = StyleSheet.create({

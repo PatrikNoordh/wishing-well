@@ -1,16 +1,18 @@
 import { useQueryClient } from '@tanstack/react-query';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Empty, ErrorState, Loading } from '@/components/States';
+import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Chip } from '@/components/ui/Chip';
 import { ListRow } from '@/components/ui/ListRow';
 import { useAuth } from '@/contexts/AuthContext';
 import { useWishes } from '@/hooks/useWishes';
 import { errorKey } from '@/lib/api/errors';
-import { PEOPLE } from '@/lib/api/mock/seed';
+import { PEOPLE, SEED_CODES } from '@/lib/api/mock/seed';
 import { mock, setMockNetwork, type MockNetwork } from '@/lib/api/mock/server';
 import { spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
@@ -22,12 +24,24 @@ const NETWORKS = [
   { network: 'offline', label: 'developer.networkOffline' },
 ] as const;
 
+// Links that would come in a message. The codes are the seed's.
+const LINKS = [
+  { label: 'developer.inviteOwner', pathname: '/invite/[code]', code: SEED_CODES.inviteFromOwner },
+  {
+    label: 'developer.inviteStranger',
+    pathname: '/invite/[code]',
+    code: SEED_CODES.inviteFromStranger,
+  },
+  { label: 'developer.listLink', pathname: '/l/[code]', code: SEED_CODES.birthdayLink },
+] as const;
+
 // Views the app as each made-up person, and makes the mock data slow, broken or unreachable.
 export function MockDataSection() {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
   const { userId, switchUser } = useAuth();
   const queryClient = useQueryClient();
+  const router = useRouter();
   const [network, setNetwork] = useState<MockNetwork>(mock.network);
   const [ownerId, setOwnerId] = useState(userId);
   const wishes = useWishes(ownerId);
@@ -60,6 +74,19 @@ export function MockDataSection() {
             label={t(option.label)}
             selected={network === option.network}
             onPress={() => changeNetwork(option.network)}
+          />
+        ))}
+      </View>
+
+      {label(t('developer.links'))}
+      <View style={styles.wrap}>
+        {LINKS.map((link) => (
+          <Button
+            key={link.label}
+            label={t(link.label)}
+            variant="secondary"
+            size="small"
+            onPress={() => router.push({ pathname: link.pathname, params: { code: link.code } })}
           />
         ))}
       </View>

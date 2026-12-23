@@ -5,12 +5,17 @@
   },
   "person": {
     "birthdayInDays_one": "Fyller år om {{count}} dag",
-    "birthdayInDays_other": "Fyller år om {{count}} dagar"
+    "birthdayInDays_other": "Fyller år om {{count}} dagar",
+    "birthdayToday": "Fyller år i dag",
+    "allICanSee": "Allt jag kan se",
+    "goneText": "Den här personen går inte att visa.",
+    "empty": "Inget här än."
   },
   "actions": {
     "back": "Tillbaka",
     "close": "Stäng",
-    "retry": "Försök igen"
+    "retry": "Försök igen",
+    "done": "Klar"
   },
   "field": {
     "count": "{{length}}/{{max}}",
@@ -18,7 +23,8 @@
     "characters_other": "{{length}} av {{count}} tecken"
   },
   "states": {
-    "loading": "Laddar"
+    "loading": "Laddar",
+    "offline": "Inget nät. Visar det som hämtades förut."
   },
   "tabs": {
     "wishes": "Önskningar",
@@ -69,14 +75,17 @@
     "networkOffline": "Inget nät",
     "wishesOf": "Vems önskningar",
     "noWishes": "Inga önskningar att visa.",
-    "ownerWishes": "{{name}}s önskningar"
+    "ownerWishes": "{{name}}s önskningar",
+    "links": "Länkar",
+    "inviteOwner": "Öppna Annas inbjudan",
+    "inviteStranger": "Öppna Dans inbjudan",
+    "listLink": "Öppna länken till Annas Födelsedag"
   },
   "wishes": {
     "main": "Allt",
     "snap": "Fota något",
     "firstTitle": "Din första önskan",
-    "emptyCategory": "Inget i den här kategorin än.",
-    "offline": "Inget nät. Visar det som hämtades förut."
+    "emptyCategory": "Inget i den här kategorin än."
   },
   "wish": {
     "untitled": "Ny önskan",
@@ -144,5 +153,34 @@
     "invalid_input": "Något är för långt eller fel ifyllt.",
     "network": "Inget nät. Kontrollera anslutningen och försök igen.",
     "unknown": "Något gick fel. Försök igen."
+  },
+  "people": {
+    "empty": "Inga kontakter än.",
+    "emptyHint": "När någon skickar en inbjudningslänk till dig öppnar du den för att lägga till dem.",
+    "openInvites": "Väntande inbjudningar",
+    "inviteLink": "Inbjudningslänk",
+    "validUntil": "Gäller till {{date}}"
+  },
+  "reserve": {
+    "reserve": "Jag köper den",
+    "reserveNamed": "Jag köper den: {{title}}",
+    "reserved": "Reserverad",
+    "mine": "Du köper den",
+    "undo": "Ångra",
+    "undoNamed": "Ångra: {{title}}"
+  },
+  "reserved": {
+    "empty": "Inget reserverat än.",
+    "emptyHint": "Välj ”Jag köper den” på någons önskan så visas den här.",
+    "openInShopNamed": "Öppna i butiken: {{title}}"
+  },
+  "invite": {
+    "title": "Inbjudan",
+    "question": "{{name}} vill lägga till dig som kontakt.",
+    "accept": "Godkänn",
+    "notNow": "Inte nu",
+    "accepted": "Nu är ni kontakter.",
+    "acceptedText": "{{name}} väljer vad du får se.",
+    "dead": "Inbjudan fungerar inte längre. Be om en ny."
   }
 }

@@ -2,6 +2,7 @@
 export const sizes = {
   controlSmall: 40, // small buttons and chips; their touch target is still space12
   avatar: 40,
+  thumbnail: 72, // a wish's photo in a row
   checkbox: 26,
   emptyDisc: 96,
   emptyTextWidth: 280,

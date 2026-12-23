@@ -50,12 +50,12 @@ describe('app start', () => {
     expect(screen.getAllByRole('tab')).toHaveLength(4);
   });
 
-  it.each(['People', 'Reserved', 'Me'])('has an honest %s tab until it is built', async (tab) => {
+  it('has an honest Me tab until it is built', async () => {
     setPhoneLanguage('en');
     await start();
     await waitFor(() => expect(i18n.language).toBe('en'));
 
-    await fireEvent.press(screen.getByRole('tab', { name: tab }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'Me' }));
 
     expect(screen.getByText('This screen is not built yet.')).toBeOnTheScreen();
   });

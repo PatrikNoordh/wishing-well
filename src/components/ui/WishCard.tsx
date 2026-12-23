@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { spacing } from '@/theme/spacing';
@@ -12,17 +13,20 @@ export type WishCardProps = WishPhotoProps & {
   // Already formatted. A missing price or shop leaves no gap.
   price?: string;
   shop?: string;
-  onPress: () => void;
-};
+} & (
+    | { onPress: () => void; footer?: undefined }
+    // Not a button: what can be done with it stands below, as its own controls.
+    | { onPress?: undefined; footer?: ReactNode }
+  );
 
-// A wish in the grid. The card is read as one control, so its name says all of it.
-export function WishCard({ title, price, shop, uri, label, onPress }: WishCardProps) {
+// A wish in the grid. What is on the card is read as one, so its name says all of it.
+export function WishCard({ title, price, shop, uri, label, onPress, footer }: WishCardProps) {
   const { colors } = useAppTheme();
   const name = [title, price, shop, label?.accessibilityLabel].filter(Boolean).join(', ');
 
-  return (
-    <Card onPress={onPress} accessibilityLabel={name}>
-      {/* The card's name says it all, so nothing in the photo is read on its own. */}
+  const content = (
+    <>
+      {/* The name says it all, so nothing in the photo is read on its own. */}
       <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <WishPhoto uri={uri} label={label} />
       </View>
@@ -37,11 +41,29 @@ export function WishCard({ title, price, shop, uri, label, onPress }: WishCardPr
           </View>
         )}
       </View>
+    </>
+  );
+
+  if (onPress) {
+    return (
+      <Card onPress={onPress} accessibilityLabel={name}>
+        {content}
+      </Card>
+    );
+  }
+
+  return (
+    <Card>
+      <View accessible accessibilityLabel={name}>
+        {content}
+      </View>
+      {footer && <View style={styles.footer}>{footer}</View>}
     </Card>
   );
 }
 
 const styles = StyleSheet.create({
+  footer: { paddingHorizontal: spacing.space3, paddingBottom: spacing.space3 },
   body: { padding: spacing.space3, gap: spacing.space1 },
   title: typography.bodyStrong,
   meta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: spacing.space2 },

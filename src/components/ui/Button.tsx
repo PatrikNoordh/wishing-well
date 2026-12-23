@@ -12,6 +12,8 @@ import { Icon } from './Icon';
 
 export type ButtonProps = {
   label: string;
+  // What a screen reader says, when the label alone does not tell which one this is.
+  accessibilityLabel?: string;
   onPress: () => void;
   // One primary button per screen or sheet. Ghost is text only: never on the gradient's sage.
   variant?: keyof typeof VARIANTS;
@@ -38,6 +40,7 @@ const VARIANTS = {
 
 export function Button({
   label,
+  accessibilityLabel = label,
   onPress,
   variant = 'primary',
   size = 'default',
@@ -53,7 +56,7 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled: disabled || loading, busy: loading }}
       disabled={disabled || loading}
       onPress={onPress}

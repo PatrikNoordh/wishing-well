@@ -1,16 +1,12 @@
 import { BottomTabBarHeightContext } from 'expo-router/js-tabs';
-import ChevronLeft from 'lucide-react-native/icons/chevron-left';
 import { useContext, type PropsWithChildren, type ReactNode } from 'react';
-import { useTranslation } from 'react-i18next';
-import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
 import { spacing } from '@/theme/spacing';
-import { typography } from '@/theme/typography';
-import { useAppTheme } from '@/theme/useAppTheme';
 
-import { IconButton } from './IconButton';
 import { ScreenBackground } from './ScreenBackground';
+import { ScreenHeader } from './ScreenHeader';
 
 const EDGES: readonly Edge[] = ['top', 'right', 'bottom', 'left'];
 // A tab bar pads for the bottom of the phone itself; padding it here too leaves a gap.
@@ -37,21 +33,10 @@ export function Screen({
   overlay,
   children,
 }: ScreenProps) {
-  const { colors } = useAppTheme();
-  const { t } = useTranslation();
   const hasTabBar = useContext(BottomTabBarHeightContext) !== undefined;
   const content = (
     <>
-      {(title || onBack) && (
-        <View style={styles.header}>
-          {onBack && <IconButton icon={ChevronLeft} label={t('actions.back')} onPress={onBack} />}
-          {title ? (
-            <Text accessibilityRole="header" style={[styles.title, { color: colors.ink }]}>
-              {title}
-            </Text>
-          ) : null}
-        </View>
-      )}
+      <ScreenHeader title={title} onBack={onBack} />
       {children}
     </>
   );
@@ -84,6 +69,4 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   // The extra room below keeps the last line clear of the tab bar's camera button.
   content: { padding: spacing.space4, paddingBottom: spacing.space8, gap: spacing.space4 },
-  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.space2 },
-  title: { ...typography.title, flexShrink: 1 },
 });
