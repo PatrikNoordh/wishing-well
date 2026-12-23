@@ -59,12 +59,24 @@ The profile avatar in the header of **Wishes** also opens **Me**. Icons come fro
 - Photo, title, price and shop, link ("Open in shop"), note, categories (chips, editable), the glass label.
 - From epic 5: offers, cheapest first ("Cheapest" on the first), each with shop, price and "price checked <time>".
 - Actions: edit, categories, "Who can see this?", delete.
+- "Edit" opens the form below. "Delete wish" asks first ("Delete “Sofa”?", "The wish and its photo are removed from All and from your categories. This cannot be undone."), with the same question and the same steps whether or not anyone has reserved it, and then goes back.
+
+### The wish form (in "Add" and "Edit wish")
+- Title (required), link, price, currency, shop and note, with the database's limits.
+- A link without "https://" gets it added; only web addresses are taken.
+- A price is written "1 299,50" or "1299.50", with at most two decimals. The currency is three letters, "SEK" until changed, and is kept only with a price.
+- A field that cannot be read says what to write, and nothing is saved until it is right.
+- Leaving with unsaved changes asks first ("Discard your changes?", "Cancel" or "Discard").
+- "Edit wish" changes nothing about who sees the wish, and writes only the fields that were changed (a price together with its currency).
+- While a form is being saved its fields cannot be changed.
+- A save or a delete closes only its own screen. Answered while another screen lies on top, it closes when its screen is seen again.
+- A save or a delete that fails after its screen is left or covered is told in a toast ("Your changes to “Sofa” could not be saved.", "“Sofa” could not be deleted."), to the person who made it only.
 
 ### Add
 1. Camera opens at once; switch to gallery, or "Paste link" (epic 4).
 2. After the photo: the wish is saved at once as "Only me", in "All" (and in the category chip that was selected, if any), and the edit form opens with the photo. Title is required.
    - The form says "Only you can see it now." and who will see it once saved, or that it stays private because the lists are not shared, or that this is not known right now.
-   - "Save" writes the title, the note and "Same as the lists" in one go. It waits while who will see the wish is being checked; when that is not known, the form says so and offers "Try again". If the owner has chosen who sees the wish meanwhile, "Save" writes only the title and the note. Leaving the form is always possible and keeps the wish as it is, "Only me" unless chosen otherwise.
+   - "Save" writes the form and "Same as the lists" in one go. It waits while who will see the wish is being checked; when that is not known, the form says so and offers "Try again". If the owner has chosen who sees the wish meanwhile, "Save" writes only the form. Leaving the form is always possible (it asks first when something is typed) and keeps the wish as it is, "Only me" unless chosen otherwise.
 3. From epic 5: "Looking for prices…" while the AI works; then a sheet **"Is this right?"** with the suggested name and offers. One tap accepts; everything can be edited; "Search yourself" opens the browser.
 
 ### People
@@ -204,6 +216,11 @@ The same words for the same things, in both languages. Docs, tickets, PRs and co
 | Take a photo / Choose a photo | Ta en bild / Välj en bild |
 | Open settings | Öppna inställningar |
 | Title / Note | Titel / Anteckning |
+| Link / Price / Currency / Shop | Länk / Pris / Valuta / Butik |
+| Edit / Edit wish | Ändra / Ändra önskan |
+| Delete wish / Delete | Ta bort önskan / Ta bort |
+| Deleting… | Tar bort… |
+| Discard / Discard your changes? | Kasta / Kasta dina ändringar? |
 | Save | Spara |
 | Checking… / Not known (glass label) | Kollar… / Okänt |
 | Checking who can see this… | Kollar vem som ser… |

@@ -1,5 +1,6 @@
 // The private bucket `wish-images`. Until the backend exists the file stays on the phone and
 // only its path is remembered.
+import { ApiError } from './errors';
 import { newId } from './mock/db';
 import { canViewImage } from './mock/rules';
 import { request } from './mock/server';
@@ -10,6 +11,14 @@ export function uploadPhoto(uri: string): Promise<string> {
     const path = `${me}/${newId()}.jpg`;
     db.photos[path] = uri;
     return path;
+  });
+}
+
+/** Removes the file from the caller's own folder. A file that is already gone is no error. */
+export function deletePhoto(path: string): Promise<void> {
+  return request((db, me) => {
+    if (path.split('/')[0] !== me) throw new ApiError('not_allowed');
+    delete db.photos[path];
   });
 }
 

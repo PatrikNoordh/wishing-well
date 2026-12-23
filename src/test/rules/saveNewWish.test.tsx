@@ -2,6 +2,7 @@ import { act, renderHook } from '@testing-library/react-native';
 
 import { AppProviders } from '@/components/AppProviders';
 import { useSaveNewWish } from '@/hooks/useSaveNewWish';
+import { ApiError } from '@/lib/api/errors';
 import * as listItems from '@/lib/api/listItems';
 import { PEOPLE } from '@/lib/api/mock/seed';
 import { mock, resetMock } from '@/lib/api/mock/server';
@@ -35,6 +36,51 @@ describe('useSaveNewWish', () => {
     expect(mock.db.wishes).toHaveLength(before + 1);
     expect(result.current.state.status).toBe('saved');
   });
+
+  it('leaves no file when the wish was deleted while its photo uploaded', async () => {
+    const real = photos.uploadPhoto;
+    jest.spyOn(photos, 'uploadPhoto').mockImplementationOnce(async (uri) => {
+      const path = await real(uri);
+      await wishes.deleteWish(mock.db.wishes.at(-1)!.id);
+      return path;
+    });
+    const { result } = await renderHook(() => useSaveNewWish(), { wrapper: AppProviders });
+
+    await act(() => result.current.save(PHOTO));
+
+    expect(mock.db.photos).toEqual({});
+    expect(result.current.state.status).toBe('failed');
+  });
+
+  it('removes no file once the session it was sent in is over', async () => {
+    jest.spyOn(wishes, 'updateWish').mockImplementationOnce(async () => {
+      setSessionUserId(null);
+      setSessionUserId(PEOPLE.owner.id);
+      throw new ApiError('not_allowed');
+    });
+    const remove = jest.spyOn(photos, 'deletePhoto');
+    const { result } = await renderHook(() => useSaveNewWish(), { wrapper: AppProviders });
+
+    await act(() => result.current.save(PHOTO));
+
+    expect(remove).not.toHaveBeenCalled();
+  });
+
+  it.each(['network', 'unknown'] as const)(
+    'keeps the file for a retry when the last write fails with %s',
+    async (code) => {
+      jest.spyOn(wishes, 'updateWish').mockRejectedValueOnce(new ApiError(code));
+      const { result } = await renderHook(() => useSaveNewWish(), { wrapper: AppProviders });
+
+      await act(() => result.current.save(PHOTO));
+      expect(result.current.state.status).toBe('failed');
+      expect(Object.keys(mock.db.photos)).toHaveLength(1);
+      await act(async () => void (await result.current.retry()));
+
+      expect(result.current.state.status).toBe('saved');
+      expect(mock.db.wishes.at(-1)!.image_path).toBe(Object.keys(mock.db.photos)[0]);
+    },
+  );
 
   // Every step is made as whoever is signed in, so none may start for someone else.
   const STEPS = ['the picker', 'the wish', 'its category', 'the photo', 'the upload'] as const;

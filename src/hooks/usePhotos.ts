@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 
 import { useAuth } from '@/contexts/AuthContext';
-import { fetchPhotoUrl, uploadPhoto } from '@/lib/api/photos';
+import { deletePhoto, fetchPhotoUrl, uploadPhoto } from '@/lib/api/photos';
 import { queryKeys } from '@/lib/queryKeys';
 
 /** Where to show a wish's photo from. Pass the wish's `image_path`, which may be null. */
@@ -16,4 +16,8 @@ export function usePhotoUrl(path: string | null) {
 
 export function useUploadPhoto() {
   return useMutation({ mutationFn: (uri: string) => uploadPhoto(uri) });
+}
+
+export function useDeletePhoto() {
+  return useMutation({ mutationFn: (path: string) => deletePhoto(path) });
 }

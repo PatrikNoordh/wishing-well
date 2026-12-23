@@ -99,7 +99,16 @@
     "goneText": "It has been removed.",
     "openInShop": "Open in shop",
     "openFailed": "The link could not be opened.",
-    "categories": "Categories: {{names}}"
+    "categories": "Categories: {{names}}",
+    "edit": "Edit",
+    "editTitle": "Edit wish",
+    "delete": "Delete wish",
+    "deleting": "Deleting…",
+    "deleteTitle": "Delete “{{title}}”?",
+    "deleteText": "The wish and its photo are removed from All and from your categories. This cannot be undone.",
+    "deleteConfirm": "Delete",
+    "notSaved": "Your changes to “{{title}}” could not be saved.",
+    "notDeleted": "“{{title}}” could not be deleted."
   },
   "audience": {
     "onlyMe": "Only me",
@@ -127,10 +136,6 @@
     "openSettings": "Open settings",
     "saving": "Saving your wish…",
     "saved": "Saved. What is it?",
-    "titleLabel": "Title",
-    "titleRequired": "Write a title.",
-    "noteLabel": "Note",
-    "save": "Save",
     "onlyYouNow": "Only you can see it now.",
     "whenSaved": {
       "onlyMe": "It stays private when you save, because its lists are not shared.",
@@ -140,6 +145,22 @@
       "checking": "Checking who will see it when you save…",
       "unknown": "Who will see it when you save is not known right now."
     }
+  },
+  "wishForm": {
+    "titleLabel": "Title",
+    "titleRequired": "Write a title.",
+    "linkLabel": "Link",
+    "linkInvalid": "Write a web address, such as example.com/lamp.",
+    "priceLabel": "Price",
+    "priceInvalid": "Write the price in figures, such as 1 299,50.",
+    "currencyLabel": "Currency",
+    "currencyInvalid": "Write three letters, such as SEK.",
+    "shopLabel": "Shop",
+    "noteLabel": "Note",
+    "save": "Save",
+    "discardTitle": "Discard your changes?",
+    "discardText": "What you have typed is not saved. The wish stays as it was.",
+    "discard": "Discard"
   },
   "errors": {
     "not_signed_in": "You need to sign in first.",

@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -25,6 +26,16 @@ export type DialogProps = {
 export function Dialog({ visible, title, text, confirmLabel, onConfirm, onCancel }: DialogProps) {
   const { colors, shadows } = useAppTheme();
   const { t } = useTranslation();
+  // One answer each time it asks: a second press can land before it has closed.
+  const confirmed = useRef(false);
+  useEffect(() => {
+    if (visible) confirmed.current = false;
+  }, [visible]);
+  const confirm = () => {
+    if (confirmed.current) return;
+    confirmed.current = true;
+    onConfirm();
+  };
 
   return (
     <Modal
@@ -59,7 +70,7 @@ export function Dialog({ visible, title, text, confirmLabel, onConfirm, onCancel
             <Text style={[styles.text, { color: colors.ink }]}>{text}</Text>
             <View style={styles.buttons}>
               <Button label={t('actions.cancel')} variant="ghost" onPress={onCancel} />
-              <Button label={confirmLabel} variant="destructive" onPress={onConfirm} />
+              <Button label={confirmLabel} variant="destructive" onPress={confirm} />
             </View>
           </ScrollView>
         </View>

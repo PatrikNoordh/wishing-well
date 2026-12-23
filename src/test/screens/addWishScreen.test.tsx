@@ -108,6 +108,42 @@ describe('adding a wish', () => {
     expect(await screen.findByRole('button', { name: /^Kite/ })).toBeOnTheScreen();
   });
 
+  it('saves a link, price, currency and shop with the new wish', async () => {
+    await openApp();
+    await press('button', 'Add a wish');
+    await form();
+
+    await fireEvent.changeText(screen.getByLabelText('Title'), 'Kite');
+    await fireEvent.changeText(screen.getByLabelText('Link'), 'example.com/kite');
+    await fireEvent.changeText(screen.getByLabelText('Price'), '1 299,50');
+    await fireEvent.changeText(screen.getByLabelText('Shop'), 'Example Toys');
+    await pressSave();
+
+    await waitFor(() => expect(screen).toHavePathname('/'));
+    expect(mock.db.wishes.at(-1)).toMatchObject({
+      url: 'https://example.com/kite',
+      price: 1299.5,
+      currency: 'SEK',
+      store_name: 'Example Toys',
+      audience: 'lists',
+    });
+  });
+
+  it('asks before what is typed in the new form is lost', async () => {
+    await openApp();
+    await press('button', 'Add a wish');
+    await form();
+    await fireEvent.changeText(screen.getByLabelText('Price'), '100');
+
+    await press('button', 'Back');
+    expect(screen.getByRole('header', { name: 'Discard your changes?' })).toBeOnTheScreen();
+    expect(screen).toHavePathname('/add');
+    await press('button', 'Discard');
+
+    expect(screen).toHavePathname('/');
+    expect(myWishes()).toEqual([expect.objectContaining({ audience: 'only_me', price: null })]);
+  });
+
   it('asks for a title, and keeps the wish when the form is left', async () => {
     await openApp();
     await press('button', 'Add a wish');

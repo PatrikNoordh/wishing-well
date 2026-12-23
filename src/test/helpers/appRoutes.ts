@@ -8,6 +8,7 @@ import PeopleRoute from '@/app/(tabs)/people';
 import ReservedRoute from '@/app/(tabs)/reserved';
 import AddRoute from '@/app/add';
 import DeveloperRoute from '@/app/developer';
+import EditWishRoute from '@/app/edit/[id]';
 import InviteRoute from '@/app/invite/[code]';
 import ListLinkRoute from '@/app/l/[code]';
 import OnboardingRoute from '@/app/onboarding';
@@ -28,6 +29,7 @@ export const appRoutes = {
   add: AddRoute,
   developer: DeveloperRoute,
   'wish/[id]': WishRoute,
+  'edit/[id]': EditWishRoute,
   'person/[id]': PersonRoute,
   'l/[code]': ListLinkRoute,
   'invite/[code]': InviteRoute,

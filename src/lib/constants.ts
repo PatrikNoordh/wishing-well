@@ -8,6 +8,10 @@ export const STORE_NAME_MAX_LENGTH = 120;
 export const IMAGE_PATH_MAX_LENGTH = 300;
 // What numeric(12, 2) cannot hold.
 export const WISH_PRICE_LIMIT = 1e10;
+// Room to type the largest price with spaces between the thousands.
+export const WISH_PRICE_INPUT_MAX_LENGTH = 20;
+// An ISO 4217 code.
+export const CURRENCY_CODE_LENGTH = 3;
 export const IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 
 // Photos are resized and re-encoded to JPEG on the phone before upload.

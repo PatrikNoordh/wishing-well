@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useAddListItem } from '@/hooks/useListItems';
-import { useUploadPhoto } from '@/hooks/usePhotos';
+import { useDeletePhoto, useUploadPhoto } from '@/hooks/usePhotos';
 import { useCreateWish, useUpdateWish } from '@/hooks/useWishes';
 import { ApiError, type ErrorCode } from '@/lib/api/errors';
 import { watchSession } from '@/lib/api/session';
@@ -30,6 +30,7 @@ export function useSaveNewWish(categoryId?: string) {
   // The session Add was opened in, and so whose wish and photo this is.
   const [stillSignedIn] = useState(watchSession);
   const { mutateAsync: upload } = useUploadPhoto();
+  const { mutateAsync: removeFile } = useDeletePhoto();
   const { mutateAsync: create } = useCreateWish();
   const { mutateAsync: update } = useUpdateWish();
   const { mutateAsync: addToCategory } = useAddListItem();
@@ -63,7 +64,14 @@ export function useSaveNewWish(categoryId?: string) {
       const prepared = current.prepared;
       current.path ??= await step(() => upload(prepared));
       const path = current.path;
-      await step(() => update({ wishId, changes: { image_path: path } }));
+      await step(() => update({ wishId, changes: { image_path: path } })).catch(async (error) => {
+        // Refused: the wish was deleted while its photo was on the way, so nothing would ever
+        // point at the file. Any other failure keeps it for the retry.
+        if (error instanceof ApiError && error.code === 'not_allowed') {
+          await step(() => removeFile(path)).catch(() => {});
+        }
+        throw error;
+      });
       setState({ status: 'saved', uri: current.photo.uri, wishId });
     } catch (error) {
       setState({ status: 'failed', uri: current.photo.uri, error });

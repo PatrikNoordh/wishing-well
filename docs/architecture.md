@@ -42,7 +42,7 @@ src/
     <feature>/           Screen parts, one component per file:
                          developer, me, onboarding, people, reserved, signIn, wishes
     ui/                  Building blocks that follow the theme and the design system
-  contexts/              AuthContext: who is signed in
+  contexts/              AuthContext: who is signed in. NoticeContext: a message over any screen
   hooks/                 TanStack Query hooks and other shared hooks
   lib/                   Logic without UI
     api/                 Data functions, one file per table or function
@@ -54,6 +54,7 @@ src/
     readAgain.ts         What is read again after a change
     afterSignIn.ts       Where to go once someone is signed in
     audience.ts          Who sees a wish or a list, worked out for the labels
+    wishForm.ts          What is typed in a wish's form, and what is written from it
     preparePhoto.ts      Makes a photo smaller and drops its location
     recoveredPhoto.ts    The photo Android kept after closing the app
     settings.ts          The theme and language the phone remembers
@@ -93,6 +94,7 @@ Not there yet: `src/lib/supabase/` (client and generated types, when Supabase is
 | The made-up people and their wishes | `src/lib/api/mock/seed.ts` |
 | Signing in and out | `src/contexts/AuthContext.tsx`, `src/components/signIn/`, `src/components/onboarding/` |
 | Links opened from outside the app | `src/app/+native-intent.ts`, `src/lib/afterSignIn.ts`, `src/hooks/useAfterSignIn.ts` |
+| Changing or deleting a wish | `src/components/wishes/EditWishScreen.tsx`, `WishFields.tsx`, `WishActions.tsx`, `src/hooks/useWishes.ts` |
 | Adding a wish and its photo | `src/components/wishes/AddWishScreen.tsx`, `src/hooks/useSaveNewWish.ts`, `src/lib/preparePhoto.ts` |
 | A UI text | `src/locales/en.json`, then `sv.json` |
 | A colour, size or font | `src/theme/` |

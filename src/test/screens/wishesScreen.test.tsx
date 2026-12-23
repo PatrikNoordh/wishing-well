@@ -47,6 +47,15 @@ describe('my wishes', () => {
     expect(screen.queryByText('Running shoes')).toBeNull();
   });
 
+  it('puts the newest wish first', async () => {
+    mock.db.wishes.find((w) => w.title === 'Sofa')!.created_at = '2026-12-20T12:00:00.000Z';
+    await openApp();
+    await card(/^Sofa,/);
+
+    const cards = screen.getAllByRole('button', { name: /, Who can see this: / });
+    expect(cards[0].props.accessibilityLabel).toMatch(/^Sofa,/);
+  });
+
   it('filters by a category chip, with the sharing of that category', async () => {
     await openApp();
     await fireEvent.press(await card(/^Home decor$/));
