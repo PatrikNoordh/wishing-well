@@ -8,6 +8,7 @@ import { Notice } from '@/components/ui/Notice';
 import { Screen } from '@/components/ui/Screen';
 import { TextField } from '@/components/ui/TextField';
 import { useAuth } from '@/contexts/AuthContext';
+import { useColumns } from '@/hooks/useColumns';
 import { useUpdateProfile } from '@/hooks/useProfile';
 import { errorKey } from '@/lib/api/errors';
 import { hasArrival, keepArrival } from '@/lib/arrival';
@@ -29,6 +30,8 @@ export function OnboardingScreen() {
   const { colors } = useAppTheme();
   const { signOut, finishOnboarding } = useAuth();
   const update = useUpdateProfile();
+  // Three narrow fields would cut a year off when the text is large.
+  const stacked = useColumns() === 1;
   const [name, setName] = useState('');
   const [date, setDate] = useState({ day: '', month: '', year: '' });
   // Errors wait for a press of "Continue", and then follow the typing.
@@ -68,9 +71,9 @@ export function OnboardingScreen() {
         <Text accessibilityRole="header" style={[styles.heading, { color: colors.ink }]}>
           {t('onboarding.birthday')}
         </Text>
-        <View style={styles.date}>
+        <View testID="birthday" style={stacked ? styles.stacked : styles.date}>
           {PARTS.map(({ part, label, length }) => (
-            <View key={part} style={styles.part}>
+            <View key={part} style={!stacked && styles.part}>
               <TextField
                 label={t(label)}
                 value={date[part]}
@@ -103,9 +106,9 @@ export function OnboardingScreen() {
 
 const styles = StyleSheet.create({
   heading: typography.label,
-  // The three wrap onto more lines when large text no longer fits side by side.
   // Aligned at the bottom, so the fields stay level when one label takes two lines.
-  date: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', gap: spacing.space2 },
+  date: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.space2 },
   part: { flexGrow: 1, flexBasis: spacing.space16 },
+  stacked: { flexDirection: 'column', gap: spacing.space2 },
   text: typography.body,
 });

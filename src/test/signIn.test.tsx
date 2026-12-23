@@ -3,7 +3,7 @@ import { act, waitFor } from '@testing-library/react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { router, type Href } from 'expo-router';
 import { fireEvent, screen } from 'expo-router/testing-library';
-import { Platform } from 'react-native';
+import { Platform, StyleSheet, type ScaledSize, type ViewStyle } from 'react-native';
 
 import { redirectSystemPath } from '@/app/+native-intent';
 import * as auth from '@/lib/api/auth';
@@ -25,6 +25,11 @@ jest.mock('expo-image-picker', () => ({
   launchCameraAsync: jest.fn(async () => ({ canceled: true, assets: null })),
   launchImageLibraryAsync: jest.fn(),
 }));
+
+// The module behind `useWindowDimensions`, to stand in for a small screen.
+const dimensions = jest.requireActual<{ default: () => ScaledSize }>(
+  'react-native/Libraries/Utilities/useWindowDimensions',
+);
 
 const picker = jest.mocked(ImagePicker);
 // What React Native's Jest setup gives every input.
@@ -404,6 +409,22 @@ describe('the first sign-in', () => {
     expect(screen.getByText(shown)).toBeOnTheScreen();
     expect(screen.queryByText(hidden)).toBeNull();
     expect(screen).toHavePathname('/onboarding');
+  });
+
+  it.each([
+    [1, 'row'],
+    [2, 'column'],
+  ])('puts the birthday fields so they fit at font scale %i', async (fontScale, direction) => {
+    const size = jest
+      .spyOn(dimensions, 'default')
+      .mockReturnValue({ width: 360, height: 800, scale: 1, fontScale });
+    await openApp();
+    await signIn(NEW_ADDRESS);
+    await onboarding();
+
+    const style: ViewStyle = StyleSheet.flatten(screen.getByTestId('birthday').props.style);
+    size.mockRestore();
+    expect(style.flexDirection).toBe(direction);
   });
 
   it.each([
