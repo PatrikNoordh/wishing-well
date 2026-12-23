@@ -10,6 +10,7 @@ import * as listShares from '@/lib/api/listShares';
 import { addManyWishes, PEOPLE, SEED_CODES } from '@/lib/api/mock/seed';
 import * as reservations from '@/lib/api/reservations';
 import { mock } from '@/lib/api/mock/server';
+import * as wishesApi from '@/lib/api/wishes';
 import { i18n } from '@/lib/i18n';
 
 import { button, openAs, words } from '../helpers/screenQueries';
@@ -874,6 +875,43 @@ describe('something deleted on another phone while a sheet is open', () => {
     await press('button', 'Done');
     await gone('Categories for “Sofa”');
     expect(filedIn('Home decor')).toContain('Sofa');
+  });
+
+  // A second try before the gone row has left the sheet would only fail again.
+  it.each([
+    ['wishes', wishesApi, 'fetchWishes'],
+    ['categories', lists, 'fetchLists'],
+  ])('holds "Done" until the %s are read again', async (_what, api, name) => {
+    await openChooser('Present for Bo');
+    await tick(/^Sofa/);
+    await doneEnabled();
+    deleteWishElsewhere('Sofa');
+    const read = holdNextRead(api, name);
+
+    await press('button', 'Done');
+    await screen.findByText(GONE);
+    await act(() => jest.advanceTimersByTimeAsync(1000));
+
+    expect(button('Done')).toBeDisabled();
+    await act(() => read.arrive());
+    await doneEnabled();
+  });
+
+  it('holds "Done" on a wish until the categories are read again', async () => {
+    await openPicker('Reading lamp');
+    // A removal only: nothing else waits for who would see it.
+    await tick(/^Christmas/);
+    await doneEnabled();
+    jest.spyOn(listItems, 'removeListItem').mockRejectedValueOnce(new ApiError('network'));
+    const read = holdNextRead(lists, 'fetchLists');
+
+    await press('button', 'Done');
+    await screen.findByText(/could not all be saved/);
+    await act(() => jest.advanceTimersByTimeAsync(1000));
+
+    expect(button('Done')).toBeDisabled();
+    await act(() => read.arrive());
+    await doneEnabled();
   });
 
   it('says that the category itself is gone, and offers no "Done"', async () => {

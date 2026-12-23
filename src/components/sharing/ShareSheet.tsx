@@ -1,4 +1,3 @@
-import { useIsMutating } from '@tanstack/react-query';
 import { useIsFocused } from 'expo-router';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -16,17 +15,19 @@ import { useNotice } from '@/contexts/NoticeContext';
 import { useContacts } from '@/hooks/useContacts';
 import { useIsInFront } from '@/hooks/useIsInFront';
 import { useLeaveWhen } from '@/hooks/useLeaveWhen';
-import { useLists, useMyListShares } from '@/hooks/useLists';
+import { useMyListShares } from '@/hooks/useLists';
+import { useMyAudiences } from '@/hooks/useMyAudiences';
 import { LinkStillOnError, useShareList } from '@/hooks/useShareList';
+import { useWishes } from '@/hooks/useWishes';
 import { errorKey } from '@/lib/api/errors';
-import { listAudience } from '@/lib/audience';
-import { queryKeys } from '@/lib/queryKeys';
 import { choiceOf, type ShareChoice } from '@/lib/sharing';
 import { spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
 import { useAppTheme } from '@/theme/useAppTheme';
 
 import { ChoosePeople } from './ChoosePeople';
+
+const SHARES = { onlyMe: 'private', contacts: 'contacts', people: 'people' } as const;
 
 type ShareSheetProps = { listId: string; onClose: () => void };
 
@@ -39,11 +40,13 @@ export function ShareSheet({ listId, onClose }: ShareSheetProps) {
   const isInFront = useIsInFront();
   const tell = useNotice();
   const audienceText = useAudienceText();
-  const lists = useLists(userId);
+  const wishes = useWishes(userId);
+  // What it says about others is read from all my wishes, their lists and their own choices.
+  const audiences = useMyAudiences(wishes.data ?? [], wishes);
+  const { lists } = audiences;
   const shares = useMyListShares();
   const contacts = useContacts();
   const save = useShareList();
-  const writing = useIsMutating({ mutationKey: queryKeys.lists(userId, userId) }) > 0;
   // Only what was tapped is held, so the rest follows what is read.
   const [picked, setPicked] = useState<ShareChoice>();
   const [ticks, setTicks] = useState<ReadonlyMap<string, boolean>>(new Map());
@@ -53,12 +56,8 @@ export function ShareSheet({ listId, onClose }: ShareSheetProps) {
   const sending = useRef(false);
   useLeaveWhen(saved, onClose);
 
-  const reads = [lists, shares, contacts];
-  // What the sheet says is as old as its reads, and a write on its way changes it.
-  const known =
-    !writing && reads.every((read) => read.status === 'success' && read.fetchStatus === 'idle');
-  const readError = reads.find((read) => read.isError)?.error;
-  const retry = () => void Promise.all(reads.map((read) => read.refetch()));
+  const readError = wishes.error ?? audiences.error;
+  const retry = () => void Promise.all([wishes.refetch(), audiences.refetch()]);
 
   const list = lists.data?.find((l) => l.id === listId);
   // Deleted on another phone.
@@ -81,6 +80,9 @@ export function ShareSheet({ listId, onClose }: ShareSheetProps) {
       return readError ? <ErrorState text={t(errorKey(readError))} onRetry={retry} /> : <Loading />;
     }
 
+    // Everything the sheet says is as old as its reads, and a write on its way changes it.
+    const state = audiences.listOf(list).kind;
+    const known = state !== 'checking' && state !== 'unknown';
     const current = choiceOf(list.share);
     // Without a tap, the choice is what is read, and none while that is not known. The link is
     // offered only while there is one: none is made here.
@@ -97,10 +99,15 @@ export function ShareSheet({ listId, onClose }: ShareSheetProps) {
     const nobody = selected === 'people' && chosen.length === 0;
     const held = touched && (!known || (dirty && nobody));
     const main = lists.data?.find((l) => l.is_main);
-    const mainAudience =
-      main && shares.data && known
-        ? listAudience(main, shares.data, people)
-        : { kind: readError ? ('unknown' as const) : ('checking' as const) };
+    const mainAudience = main && audiences.listOf(main);
+    // Said of whichever choice is made, when it is so.
+    const beyond =
+      selected &&
+      audiences.othersSee(
+        list,
+        selected === 'link' ? list.share : SHARES[selected],
+        chosen.map(({ id }) => id),
+      );
 
     const pick = (choice: ShareChoice) => {
       // Nothing is chosen while the choice is on its way: it would be lost.
@@ -160,7 +167,7 @@ export function ShareSheet({ listId, onClose }: ShareSheetProps) {
           <ChoosePeople contacts={people} isChosen={isChosen} onToggle={toggle} />
         )}
         {current === 'link' && option('link', t('share.byLink'))}
-        {!selected && !readError && note(t('sharing.checking'))}
+        {!known && !readError && (list.is_main || !selected) && note(t('sharing.checking'))}
         {readError && (
           <Notice
             kind="error"
@@ -170,19 +177,15 @@ export function ShareSheet({ listId, onClose }: ShareSheetProps) {
         )}
         {/* "All" holds every wish, and a category's wishes are all in "All": neither choice
             stands alone, and the words never claim fewer than can see. */}
-        {list.is_main && selected && selected !== 'onlyMe' && note(t('share.allHolds'))}
-        {list.is_main &&
-          (selected === 'onlyMe' || selected === 'people') &&
-          note(t('share.othersMaySee'))}
-        {!list.is_main && mainAudience.kind !== 'onlyMe' && (
+        {list.is_main && selected && selected !== 'onlyMe' && !nobody && note(t('share.allHolds'))}
+        {list.is_main && beyond && note(t('share.othersMaySee'))}
+        {!list.is_main && mainAudience && mainAudience.kind !== 'onlyMe' && (
           <>
             {note(t(`share.alsoInAll.${mainAudience.kind}`, audienceText.values(mainAudience)))}
             {note(t('category.ownChoiceExcept'))}
           </>
         )}
-        {!list.is_main &&
-          (selected === 'onlyMe' || selected === 'people') &&
-          note(t('share.otherCategories'))}
+        {!list.is_main && beyond && note(t('share.otherCategories'))}
         {nobody && note(t('share.chooseSomeone'))}
         {save.error && (
           <Notice

@@ -189,7 +189,8 @@
     "checking": "Checking who can see this…",
     "unknown": "Who can see this is not known right now",
     "share": "Share",
-    "open": "Share “{{name}}”. {{who}}"
+    "open": "Share “{{name}}”. {{who}}",
+    "notShared": "Not shared, but others can see some wishes"
   },
   "share": {
     "title": "Share “{{name}}”",
@@ -206,8 +207,8 @@
     "checked": "Checked: {{names}}.",
     "byLink": "Whoever has opened its link can see it. Your contacts need to open the link too.",
     "allHolds": "“All” holds every wish, so they see them all. A wish with its own choice follows that instead.",
-    "othersMaySee": "Wishes in a shared category, or with their own choice, can still be seen by others.",
-    "otherCategories": "Wishes that are also in another shared category, or have their own choice, can still be seen by others.",
+    "othersMaySee": "Others can also see some wishes, through a shared category or a wish’s own choice.",
+    "otherCategories": "Others can also see some of these wishes, through another shared category or a wish’s own choice.",
     "alsoInAll": {
       "contacts": "“All” is shared with all your contacts, so they see these wishes whatever you choose here.",
       "people": "“All” is shared with {{names}}, so they see these wishes whatever you choose here.",

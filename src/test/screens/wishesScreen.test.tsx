@@ -43,7 +43,7 @@ describe('my wishes', () => {
     expect(await card(/^Ceramic vase, .*Who can see this: Cleo$/)).toBeOnTheScreen();
     expect(await card(/^Coffee grinder, .*Anyone with the link$/)).toBeOnTheScreen();
     expect(await card(/^Journal, Who can see this: Only me$/)).toBeOnTheScreen();
-    expect(screen.getByText('Only you can see this')).toBeOnTheScreen();
+    expect(screen.getByText('Not shared, but others can see some wishes')).toBeOnTheScreen();
     expect(screen.queryByText('Running shoes')).toBeNull();
   });
 

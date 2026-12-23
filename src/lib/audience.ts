@@ -87,10 +87,80 @@ export function wishAudienceOf(wish: Wish, sharing: Sharing): Audience {
       sharing.contacts,
     );
   }
-  const inLists = sharing.lists.filter(
-    (list) =>
-      list.is_main ||
-      sharing.items.some((item) => item.wish_id === wish.id && item.list_id === list.id),
-  );
+  const inLists = sharing.lists.filter((list) => isIn(wish, list, sharing.items));
   return listsAudience(inLists, sharing.shares, sharing.contacts);
+}
+
+// Everyone a list or a wish reaches: contacts, and whoever opens a link. Each link has its own
+// openers, so links are told apart.
+type Reach = { people: string[]; links: string[] };
+
+function reachOf(lists: readonly List[], { shares, contacts }: Sharing): Reach {
+  const everyContact = lists.some((list) => list.share === 'contacts');
+  return {
+    people: contacts
+      .map((contact) => contact.id)
+      .filter(
+        (id) =>
+          everyContact ||
+          lists.some(
+            (list) =>
+              list.share === 'people' &&
+              shares.some((share) => share.list_id === list.id && share.person_id === id),
+          ),
+      ),
+    links: lists.filter((list) => reachesAnyone(list.share)).map((list) => list.id),
+  };
+}
+
+const isIn = (wish: Wish, list: List, items: readonly ListItem[]) =>
+  list.is_main || items.some((item) => item.wish_id === wish.id && item.list_id === list.id);
+
+/**
+ * Whether someone who is not reached by `list` can see one of its wishes: through another list,
+ * "All" included, or the wish's own choice. `besidesAll` leaves "All" out, for a category,
+ * whose sheet says on its own who sees "All".
+ */
+export function othersSee(
+  list: List,
+  wishes: readonly Wish[],
+  sharing: Sharing,
+  { besidesAll = false } = {},
+): boolean {
+  const own = reachOf([list], sharing);
+  const through = sharing.lists.filter((other) => !(besidesAll && other.is_main));
+  return wishes
+    .filter((wish) => isIn(wish, list, sharing.items))
+    .some((wish) => {
+      if (wish.audience === 'only_me') return false;
+      const reach =
+        wish.audience === 'people'
+          ? {
+              people: sharing.contacts
+                .map((contact) => contact.id)
+                .filter((id) =>
+                  sharing.audiences.some((row) => row.wish_id === wish.id && row.person_id === id),
+                ),
+              links: [],
+            }
+          : reachOf(
+              through.filter((other) => isIn(wish, other, sharing.items)),
+              sharing,
+            );
+      return (
+        reach.people.some((id) => !own.people.includes(id)) ||
+        reach.links.some((id) => !own.links.includes(id))
+      );
+    });
+}
+
+// The line under one of my lists. It is about the list, but never says "Only you" while someone
+// else can see a wish in it.
+export type ListLine = ListAudience | { kind: 'notShared' };
+
+export function listLine(list: List, wishes: readonly Wish[], sharing: Sharing): ListLine {
+  const audience = listAudience(list, sharing.shares, sharing.contacts);
+  return audience.kind === 'onlyMe' && othersSee(list, wishes, sharing)
+    ? { kind: 'notShared' }
+    : audience;
 }

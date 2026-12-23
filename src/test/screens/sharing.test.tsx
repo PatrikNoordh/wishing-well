@@ -7,15 +7,16 @@ import { fireEvent, screen, waitFor, within } from 'expo-router/testing-library'
 import { ApiError } from '@/lib/api/errors';
 import * as listShares from '@/lib/api/listShares';
 import * as lists from '@/lib/api/lists';
-import { canViewList } from '@/lib/api/mock/rules';
+import { canViewList, canViewWish } from '@/lib/api/mock/rules';
 import { PEOPLE, SEED_CODES } from '@/lib/api/mock/seed';
 import { mock } from '@/lib/api/mock/server';
 import * as reservations from '@/lib/api/reservations';
+import * as wishesApi from '@/lib/api/wishes';
 import type { ListShareMode } from '@/lib/api/types';
 import { i18n } from '@/lib/i18n';
 
 import { button, openAs, words } from '../helpers/screenQueries';
-import { freshApp, listId, openApp, press } from '../helpers/setupScreens';
+import { freshApp, listId, openApp, press, seededId } from '../helpers/setupScreens';
 import { holdNextRead } from '../helpers/slowReads';
 
 jest.mock('expo-font', () => ({ useFonts: () => [true, null] }));
@@ -70,7 +71,7 @@ describe('the sharing sheet', () => {
     await openApp('/');
     await screen.findByText('Sofa');
 
-    await press('button', 'Share “All”. Only you can see this');
+    await press('button', 'Share “All”. Not shared, but others can see some wishes');
 
     expect(await screen.findByRole('header', { name: 'Share “All”' })).toBeOnTheScreen();
   });
@@ -220,9 +221,6 @@ describe('the sharing sheet', () => {
 
   it('says that "All" holds every wish', async () => {
     await openShare();
-    expect(words()).toContain(
-      'Wishes in a shared category, or with their own choice, can still be seen by others.',
-    );
 
     await choose(EVERYONE);
 
@@ -529,7 +527,9 @@ describe('a save that stops half way', () => {
     if (share === 'link') return 'Shared with anyone who has the link';
     if (share === 'contacts') return 'Shared with all your contacts';
     if (share === 'people' && viewers.length) return `Shared with ${viewers.join(', ')}`;
-    return 'Only you can see this';
+    // "All" is private here, and no wish of "Christmas" is in another shared category
+    // but "Reading lamp", in "Home decor".
+    return 'Not shared, but others can see some wishes';
   };
 
   const cases = Object.keys(starts).flatMap((from) =>
@@ -587,6 +587,136 @@ describe('a save that stops half way', () => {
     expect(seenBy(id)).toEqual(after);
     expect(list('Christmas').share).toBe(target.share);
   });
+});
+
+const FILED = 'Not shared, but others can see some wishes';
+const BY_ALL = 'Others can also see some wishes, through a shared category or a wish’s own choice.';
+const BY_CATEGORY =
+  'Others can also see some of these wishes, through another shared category or a wish’s own choice.';
+
+const main = () => mock.db.lists.find((l) => l.is_main && l.owner_id === owner.id)!;
+const file = (wish: string, category: string) =>
+  mock.db.list_items.push({ list_id: listId(category), wish_id: seededId(wish), created_at: '' });
+/** Who sees at least one of the wishes in a list, Dan having opened no link. */
+const seeingWishes = (id: string) =>
+  [bo, cleo, dan]
+    .filter((p) =>
+      mock.db.wishes
+        .filter((w) => w.owner_id === owner.id)
+        .filter(
+          (w) =>
+            main().id === id ||
+            mock.db.list_items.some((i) => i.list_id === id && i.wish_id === w.id),
+        )
+        .some((w) => canViewWish(mock.db, p.id, w.id)),
+    )
+    .map((p) => p.name);
+
+describe('the note about others who see the wishes', () => {
+  const none = (text: string) => expect(screen.queryByText(text)).toBeNull();
+
+  it.each([ONLY_ME, EVERYONE, CHOSEN])('is under "All" for %s', async (option) => {
+    await openShare();
+
+    await choose(option);
+
+    // "Birthday" is shared by link, which reaches more than any of these.
+    expect(screen.getByText(BY_ALL)).toBeOnTheScreen();
+  });
+
+  it('is not under "All" when nobody else sees anything', async () => {
+    list('Birthday').share = 'private';
+    await openShare();
+
+    await choose(EVERYONE);
+
+    none(BY_ALL);
+    await choose(ONLY_ME);
+    expect(screen.getByText(BY_ALL)).toBeOnTheScreen();
+  });
+
+  it.each([ONLY_ME, EVERYONE, CHOSEN])('is under a category for %s', async (option) => {
+    file('Coffee grinder', 'Christmas');
+    await openShare('Christmas');
+
+    await choose(option);
+
+    expect(screen.getByText(BY_CATEGORY)).toBeOnTheScreen();
+  });
+
+  it('is under a category that keeps its link', async () => {
+    file('Coffee grinder', 'Christmas');
+    await openShare('Birthday');
+
+    expect(screen.getByText(BY_CATEGORY)).toBeOnTheScreen();
+  });
+
+  it('is under a category for a wish’s own choice', async () => {
+    file('Headphones', 'Present for Bo');
+    await openShare('Present for Bo');
+
+    expect(screen.getByText(BY_CATEGORY)).toBeOnTheScreen();
+  });
+
+  it('is not under a category that says it all itself', async () => {
+    await openShare('Present for Bo');
+
+    none(BY_CATEGORY);
+    await choose(EVERYONE);
+    none(BY_CATEGORY);
+  });
+
+  it('holds "Done" until the wishes have been read too', async () => {
+    await openAs(owner, `/?category=${listId('Christmas')}`);
+    await screen.findByText('Shared with all your contacts');
+    const read = holdNextRead(wishesApi, 'fetchWishes');
+
+    await pressShare();
+    await choose(ONLY_ME);
+
+    expect(button('Done')).toBeDisabled();
+    await act(() => read.arrive());
+    await doneEnabled();
+  });
+});
+
+describe('the line under a list that is not shared', () => {
+  it.each([
+    ['All', 'its categories', () => {}, ['Bo', 'Cleo']],
+    [
+      'All',
+      'a wish’s own choice',
+      () => mock.db.lists.forEach((l) => (l.share = 'private')),
+      ['Bo'],
+    ],
+    ['Present for Bo', '"All"', () => (main().share = 'contacts'), ['Bo', 'Cleo']],
+    ['Present for Bo', 'another category', () => file('Wool socks', 'Home decor'), ['Cleo']],
+    ['Present for Bo', 'a wish’s own choice', () => file('Headphones', 'Present for Bo'), ['Bo']],
+  ])('of %s says that others see wishes, through %s', async (title, _by, arrange, who) => {
+    arrange();
+    const id = title === 'All' ? main().id : listId(title);
+    expect(seenBy(id)).toEqual([]);
+    expect(seeingWishes(id)).toEqual(who);
+
+    await openAs(owner, title === 'All' ? '/' : `/?category=${id}`);
+
+    expect(await screen.findByText(FILED)).toBeOnTheScreen();
+    expect(screen.queryByText('Only you can see this')).toBeNull();
+  });
+
+  it.each(['All', 'Present for Bo'])(
+    'of %s says "Only you" when Bo, Cleo and Dan see nothing in it',
+    async (title) => {
+      mock.db.lists.forEach((l) => (l.share = 'private'));
+      mock.db.wishes.forEach((w) => (w.audience = 'lists'));
+      const id = title === 'All' ? main().id : listId(title);
+      expect([...seenBy(id), ...seeingWishes(id)]).toEqual([]);
+
+      await openAs(owner, title === 'All' ? '/' : `/?category=${id}`);
+
+      expect(await screen.findByText('Only you can see this')).toBeOnTheScreen();
+    },
+  );
 });
 
 describe('what others see', () => {

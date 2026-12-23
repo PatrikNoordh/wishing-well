@@ -57,16 +57,14 @@ export function WishesScreen({ categoryId }: { categoryId?: string }) {
           )
       : undefined;
   const error = wishes.error ?? audiences.error;
-  const sharing = selected && audiences.listOf(selected);
+  const sharing = selected && audiences.lineOf(selected);
   const category = selected && !selected.is_main ? selected : undefined;
 
   const main = lists.data?.find((list) => list.is_main);
-  // Said of new wishes only while no list shares anything, and only on a fresh read.
-  const sharesNothing =
-    !audiences.writing &&
-    lists.isSuccess &&
-    lists.fetchStatus === 'idle' &&
-    lists.data.every((list) => list.share === 'private');
+  // Said of new wishes only while no list shares anything. While that is being read again or
+  // written the card keeps its place and says nothing, so the wishes under it do not move.
+  const sharesNothing = lists.data?.every((list) => list.share === 'private') && !lists.isError;
+  const fresh = !audiences.writing && lists.fetchStatus === 'idle';
 
   const retry = () => void Promise.all([wishes.refetch(), audiences.refetch()]);
   const addWish = () =>
@@ -134,7 +132,7 @@ export function WishesScreen({ categoryId }: { categoryId?: string }) {
         </View>
       )}
       {main && sharesNothing && !category && !!loaded?.length && (
-        <SharingHint onShare={() => setShared(main.id)} />
+        <SharingHint unsaid={!fresh} onShare={() => setShared(main.id)} />
       )}
       {loaded && error && <ReadNotice error={error} onRetry={retry} />}
     </View>

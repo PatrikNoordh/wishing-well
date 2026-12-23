@@ -5,8 +5,8 @@ import { useContacts } from '@/hooks/useContacts';
 import { useListItems } from '@/hooks/useListItems';
 import { useLists, useMyListShares } from '@/hooks/useLists';
 import { useMyWishAudiences } from '@/hooks/useWishAudience';
-import type { List, Wish } from '@/lib/api/types';
-import { listAudience, wishAudienceOf } from '@/lib/audience';
+import type { List, ListShareMode, Wish } from '@/lib/api/types';
+import { listAudience, listLine, othersSee, wishAudienceOf } from '@/lib/audience';
 import { queryKeys } from '@/lib/queryKeys';
 
 type Read = Pick<QueryObserverResult, 'status' | 'fetchStatus' | 'error'>;
@@ -64,5 +64,28 @@ export function useMyAudiences(wishes: readonly Wish[], source: Read) {
         items: listIds.map((list_id) => ({ list_id, wish_id: wish.id, created_at: '' })),
       }),
     listOf: (list: List) => notKnown ?? listAudience(list, sharing.shares, sharing.contacts),
+    /** The line under a list. `wishes` must be all of mine. */
+    lineOf: (list: List) => notKnown ?? listLine(list, wishes, sharing),
+    /**
+     * Whether others would see wishes of a list once it is shared as `share` with `chosen`.
+     * Undefined while that is not known.
+     */
+    othersSee: (list: List, share: ListShareMode, chosen: readonly string[]) => {
+      if (notKnown) return undefined;
+      const draft = { ...list, share };
+      return othersSee(
+        draft,
+        wishes,
+        {
+          ...sharing,
+          lists: sharing.lists.map((other) => (other.id === list.id ? draft : other)),
+          shares: [
+            ...sharing.shares.filter((row) => row.list_id !== list.id),
+            ...chosen.map((person_id) => ({ list_id: list.id, person_id })),
+          ],
+        },
+        { besidesAll: !list.is_main },
+      );
+    },
   };
 }
