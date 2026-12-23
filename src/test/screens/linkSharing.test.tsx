@@ -211,7 +211,10 @@ describe('the link', () => {
   it('is shared with the phone’s share sheet, once for a double tap', async () => {
     await openShare();
     // Both before the screen is drawn again, so the button cannot be what stops the second.
+    const read = holdNextRead(links, 'fetchListLink');
     await pressTwice(button(SEND));
+    expect(read.calls()).toBe(1);
+    await act(async () => read.arrive());
     await settle();
 
     expect(Share.share).toHaveBeenCalledTimes(1);
@@ -351,6 +354,55 @@ describe('the link', () => {
     expect(screen.queryByText(/was not copied/)).toBeNull();
   });
 
+  it('takes back that it was not copied once it is tried again', async () => {
+    copy.mockRejectedValueOnce(new Error('no clipboard'));
+    await openShare();
+    await press('button', 'Copy link');
+    await settle();
+    expect(screen.getByText(/was not copied/)).toBeOnTheScreen();
+
+    await press('button', 'Copy link');
+    await settle();
+
+    expect(screen.queryByText(/was not copied/)).toBeNull();
+  });
+
+  it('says why, when another phone replaced the link while this one read it', async () => {
+    await openShare();
+    const read = holdNextRead(links, 'fetchListLink');
+    await press('button', 'Copy link');
+    await act(async () => read.answer());
+    await act(() => regenerateListLink(listId('Birthday')));
+    await reconnect();
+
+    await act(async () => read.arrive());
+    await settle();
+
+    expect(copy).not.toHaveBeenCalled();
+    expect(
+      screen.getByText(
+        'The link to “Birthday” was not copied. It has changed since you pressed. Check it and try again.',
+      ),
+    ).toBeOnTheScreen();
+  });
+
+  // Only the lists' read tells: the link's own read fails.
+  it('is not handed out once another phone has ended it, though the link reads fail', async () => {
+    await openShare();
+    const read = holdNextRead(links, 'fetchListLink');
+    await press('button', 'Copy link');
+    await act(async () => read.answer());
+    await act(() => lists.updateListShare(listId('Birthday'), 'private'));
+    read.fail(new ApiError('network'));
+    await reconnect();
+
+    await act(async () => read.arrive());
+    await settle();
+
+    expect(copy).not.toHaveBeenCalled();
+    expect(screen.getByText(/It has changed since you pressed/)).toBeOnTheScreen();
+  });
+
   it('says nothing was not copied once the phone has been given the link', async () => {
     let done = (_: boolean) => {};
     copy.mockImplementationOnce(() => new Promise<boolean>((resolve) => (done = resolve)));
@@ -408,6 +460,9 @@ describe('the link', () => {
 
       await act(async () => (how === 'fails' ? first.fail() : first.answer()));
       await settle();
+
+      // What became of the first one has been said, and the press after it cleared that.
+      expect(screen.queryByText(/was not copied/)).toBeNull();
 
       expect(button('Copy link')).toBeDisabled();
       expect(button(SEND)).toBeDisabled();
@@ -554,6 +609,20 @@ describe('"New link"', () => {
     await newLink();
 
     expect(screen.getByText(/so no new one was made/)).toBeOnTheScreen();
+  });
+
+  it('takes back that it could not be confirmed once it is tried again', async () => {
+    jest.spyOn(regenerate, 'regenerateListLink').mockRejectedValueOnce(new ApiError('network'));
+    await openShare();
+    await newLink();
+    await settle();
+    expect(screen.getByText(/could not be confirmed/)).toBeOnTheScreen();
+
+    await newLink();
+    await settle();
+
+    expect(code('Birthday')).not.toBe(SEED_CODES.birthdayLink);
+    expect(screen.queryByText(/could not be confirmed/)).toBeNull();
   });
 
   it('asks first, and "Cancel" keeps the old one', async () => {

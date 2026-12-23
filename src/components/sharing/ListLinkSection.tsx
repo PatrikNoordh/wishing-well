@@ -1,4 +1,3 @@
-import { useIsFocused } from 'expo-router';
 import Copy from 'lucide-react-native/icons/copy';
 import RefreshCw from 'lucide-react-native/icons/refresh-cw';
 import Share2 from 'lucide-react-native/icons/share-2';
@@ -34,7 +33,6 @@ type ListLinkSectionProps = {
 export function ListLinkSection({ listId, name, known, actions }: ListLinkSectionProps) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
-  const focused = useIsFocused();
   const link = useListLink(listId);
   const openers = useListOpeners(listId);
   const { handOut, replace, renewing, handing, copied } = actions;
@@ -106,7 +104,7 @@ export function ListLinkSection({ listId, name, known, actions }: ListLinkSectio
       )}
       {asking && (
         <Dialog
-          visible={focused}
+          visible
           title={t('listLink.newTitle')}
           text={t('listLink.newText')}
           confirmLabel={t('listLink.new')}
