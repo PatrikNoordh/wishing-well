@@ -550,6 +550,56 @@ describe('a new wish', () => {
       expect(newWish().audience).toBe('only_me');
     });
 
+    // "Save" while this phone writes the photo to the wish, before the row is written or before
+    // the phone has the answer. "Only me" chosen on another phone at any point still stands.
+    const HOLDS = ['the row is not written yet', 'the answer to the photo is not back'] as const;
+    const THERE = [
+      'nothing',
+      '"Only me" before the photo is written',
+      '"Only me" between the photo and "Save"',
+    ] as const;
+    it.each(HOLDS.flatMap((held) => THERE.map((there) => ({ held, there }))))(
+      'can be saved while $held, with $there chosen elsewhere',
+      async ({ held, there }) => {
+        share(null, 'contacts');
+        const write = wishes.updateWish;
+        let release = () => {};
+        const gate = new Promise<void>((resolve) => (release = resolve));
+        const chooseThere = (id: string) => write(id, { audience: 'only_me' });
+        const written = jest.spyOn(wishes, 'updateWish').mockImplementationOnce(async (...args) => {
+          if (there === THERE[1]) await chooseThere(args[0]);
+          if (held === HOLDS[0]) await gate;
+          const answer = write(...args);
+          // A refusal is handed on once the gate opens, as the answer is.
+          answer.catch(() => {});
+          if (held === HOLDS[1]) await gate;
+          return answer;
+        });
+        await openApp('/add');
+        await form();
+        await screen.findByText('Only you can see it now.');
+        await waitFor(() => expect(written).toHaveBeenCalledTimes(1));
+        await act(() => jest.advanceTimersByTimeAsync(1000));
+        if (there === THERE[2]) await act(async () => void (await chooseThere(newWish().id)));
+        expect(saveButton()).toBeEnabled();
+
+        await save();
+        await act(() => jest.advanceTimersByTimeAsync(1000));
+        await act(async () => release());
+        await act(() => jest.advanceTimersByTimeAsync(1000));
+
+        await waitFor(() => expect(newWish().image_path).not.toBeNull());
+        if (there === THERE[0]) {
+          await waitFor(() =>
+            expect(newWish()).toMatchObject({ title: 'Kite', audience: 'lists' }),
+          );
+        } else {
+          expect(await screen.findByText(CHANGED)).toBeOnTheScreen();
+          expect(newWish()).toMatchObject({ title: 'New wish', audience: 'only_me' });
+        }
+      },
+    );
+
     // The limit: the phone cannot tell that write from another phone's.
     it('stays private when the answer to the write of its photo was lost', async () => {
       share(null, 'contacts');

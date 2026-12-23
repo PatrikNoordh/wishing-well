@@ -31,7 +31,7 @@ export function usePhotoUploads() {
   const tell = useNotice();
   const { mutateAsync: upload } = useUploadPhoto();
   const { mutateAsync: removeFile } = useDeletePhoto();
-  const { mutateAsync: update } = useUpdateWish();
+  const { mutateAsync: update } = useUpdateWish({ ofPhoto: true });
   // The session this screen was opened in, and so whose wish and photo this is.
   const [stillSignedIn] = useState(watchSession);
 

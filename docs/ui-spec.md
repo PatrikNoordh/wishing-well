@@ -99,7 +99,7 @@ The profile avatar in the header of **Wishes** also opens **Me**. Icons come fro
 
 ### Add
 1. Camera opens at once; switch to gallery, or "Paste link" (epic 4).
-2. After the photo: the wish is saved at once as "Only me", in "All" (and in the category chip that was selected, if any), and the edit form opens with the photo, which says "Uploading…" until it is saved. Nothing waits for it: the form can be filled in, saved and left. A failed upload can be retried or replaced on the form, or later on the wish. Title is required.
+2. After the photo: the wish is saved at once as "Only me", in "All" (and in the category chip that was selected, if any), and the edit form opens with the photo, which says "Uploading…" until it is saved. Nothing waits for it: the form can be filled in, saved and left. Only once the photo is saved on the wish, the wish is read again, and "Save" waits that moment until the form can say who will see it. A failed upload can be retried or replaced on the form, or later on the wish. Title is required.
    - "Choose a photo" opens the system's picker, which shows the latest images first; a screenshot works like any photo.
    - Android may close the app while the camera is open. The photo it kept then goes to the category that was selected, or to the wish that was getting a new photo.
    - A wish that cannot be saved after "Add" is left is told in a toast ("Your new wish could not be saved. Add it again.").

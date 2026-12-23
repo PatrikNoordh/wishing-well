@@ -25,4 +25,6 @@ export const queryKeys = {
     [...user(userId), 'reservations', ownerId] as const,
   myReservations: (userId: string) => [...user(userId), 'myReservations'] as const,
   photoUrl: (userId: string, path: string) => [...user(userId), 'photoUrl', path] as const,
+  // Not a read: the key of a photo's write to its wish.
+  photoWrite: (userId: string) => [...user(userId), 'photoWrite'] as const,
 };

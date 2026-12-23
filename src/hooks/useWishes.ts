@@ -60,15 +60,29 @@ type Update = {
   wishId: string;
   changes: WishChanges;
   was?: WishAsRead;
+  // After a refusal: what to require instead, when what was written meanwhile was this phone's.
+  again?: () => Promise<WishAsRead | undefined>;
 };
 
-export function useUpdateWish() {
+/** `ofPhoto` gives a photo's write a key of its own, so that "Save" on a new wish can tell it. */
+export function useUpdateWish({ ofPhoto = false } = {}) {
   const { userId } = useAuth();
   const queryClient = useQueryClient();
   return useMutation({
     // Lets useMyAudiences see that a write is on its way.
-    mutationKey: queryKeys.wishes(userId, userId),
-    mutationFn: ({ wishId, changes, was }: Update) => updateWish(wishId, changes, was),
+    mutationKey: ofPhoto ? queryKeys.photoWrite(userId) : queryKeys.wishes(userId, userId),
+    mutationFn: async ({ wishId, changes, was, again }: Update) => {
+      const stillSignedIn = watchSession();
+      try {
+        return await updateWish(wishId, changes, was);
+      } catch (error) {
+        const next = error instanceof SharingChangedError ? await again?.() : undefined;
+        if (!next) throw error;
+        // Not as whoever has signed in while that was found out.
+        if (!stillSignedIn()) throw new ApiError('not_signed_in');
+        return updateWish(wishId, changes, next);
+      }
+    },
     // Also after a failure, as above. The reads start before the write counts as done, so
     // nothing shows old data as known.
     onSettled: (written, error, { wishId }) => {

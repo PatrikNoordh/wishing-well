@@ -40,7 +40,8 @@ function Fields({ wish, read, onSaved }: FieldsProps) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
   const audienceText = useAudienceText();
-  const audiences = useMyAudiences([wish], read);
+  // The form does not wait for the photo's write: it cannot change who sees the wish.
+  const audiences = useMyAudiences([wish], read, { besidesPhoto: true });
   const photo = useWishPhoto(wish);
   const { save, saving, settled, error } = useSaveWish(wish, onSaved);
   // Empty, not the placeholder title, so the name can be typed right away.
