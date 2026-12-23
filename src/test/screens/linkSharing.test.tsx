@@ -354,6 +354,17 @@ describe('the link', () => {
     expect(screen.queryByText(/was not copied/)).toBeNull();
   });
 
+  it('is read again on the screen after the read at the press fails', async () => {
+    await openShare();
+    await act(() => regenerateListLink(listId('Birthday')));
+    jest.spyOn(links, 'fetchListLink').mockRejectedValueOnce(new ApiError('network'));
+
+    await press('button', 'Copy link');
+    await settle();
+
+    expect(screen.getByText(url(code('Birthday')!))).toBeOnTheScreen();
+  });
+
   it('takes back that it was not copied once it is tried again', async () => {
     copy.mockRejectedValueOnce(new Error('no clipboard'));
     await openShare();
