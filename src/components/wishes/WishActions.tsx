@@ -17,8 +17,8 @@ import type { Wish } from '@/lib/api/types';
 
 type WishActionsProps = { wish: Wish; read: ReturnType<typeof useWish>; onDeleted: () => void };
 
-// "Edit", "Categories" and "Delete wish". The question before deleting is the same for every wish: the owner
-// must not be able to tell a reserved one from any other.
+// "Edit", "Categories" and "Delete wish". The question before deleting is the same for every
+// wish: the owner must not be able to tell a reserved one from any other.
 export function WishActions({ wish, read, onDeleted }: WishActionsProps) {
   const { t } = useTranslation();
   const router = useRouter();

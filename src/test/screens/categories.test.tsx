@@ -13,6 +13,7 @@ import { i18n } from '@/lib/i18n';
 
 import { button, openAs, words } from '../helpers/screenQueries';
 import { freshApp, listId, openApp, press, seededId } from '../helpers/setupScreens';
+import { holdNextRead } from '../helpers/slowReads';
 
 jest.mock('expo-font', () => ({ useFonts: () => [true, null] }));
 jest.mock('expo-image-picker', () => ({ getPendingResultAsync: jest.fn(async () => null) }));
@@ -125,6 +126,21 @@ describe('a new category', () => {
     expect(titles().filter((title) => title === 'Kitchen')).toHaveLength(1);
   });
 
+  it('is made once by two presses of the keyboard’s "done" before anything is drawn', async () => {
+    await openWishes();
+    await press('button', 'New category');
+    await type('Name', 'Kitchen');
+    const { onSubmitEditing } = screen.getByLabelText('Name').props;
+
+    await act(() => {
+      onSubmitEditing();
+      onSubmitEditing();
+    });
+
+    await screen.findByRole('header', { name: 'Kitchen' });
+    expect(titles().filter((title) => title === 'Kitchen')).toHaveLength(1);
+  });
+
   it('takes no typing while it is on its way, and keeps it after a failure', async () => {
     await openWishes();
     await press('button', 'New category');
@@ -183,6 +199,16 @@ describe('a write to the lists that is on its way', () => {
 
     expect(button('Save')).toBeDisabled();
     expect(await sees('Checking who can see this…')).toBeOnTheScreen();
+  });
+
+  it('holds the keyboard’s "done" too', async () => {
+    const create = jest.spyOn(lists, 'createList');
+    await startCreating();
+    await type('Name', 'Kitchen');
+
+    await fireEvent(screen.getByLabelText('Name'), 'submitEditing');
+
+    expect(create).toHaveBeenCalledTimes(1);
   });
 
   it('closes no sheet but its own when it is answered', async () => {
@@ -443,9 +469,29 @@ describe('the categories of a wish', () => {
     expect(button('Done')).toBeDisabled();
   });
 
-  it('write nothing for a box ticked and unticked', async () => {
-    const add = jest.spyOn(listItems, 'addListItem');
-    await openPicker('Sofa');
+  it('hold "Done" for taking away too while an earlier change is on its way', async () => {
+    await openPicker('Reading lamp');
+    await tick(/^Christmas/);
+    await doneEnabled();
+    // Only the write is slow: what the next sheet reads arrives at once.
+    const write = holdNextRead(listItems, 'removeListItem');
+    await press('button', 'Done');
+    await press('button', 'Close');
+
+    await press('button', 'Categories');
+    await tick(/^Home decor/);
+    await act(() => jest.advanceTimersByTimeAsync(1000));
+
+    expect(button('Done')).toBeDisabled();
+    await act(() => write.arrive());
+    await doneEnabled();
+  });
+
+  it('write nothing for a box ticked and unticked, whatever is read afterwards', async () => {
+    const remove = jest.spyOn(listItems, 'removeListItem');
+    await openWish('Sofa');
+    const read = holdNextRead(listItems, 'fetchListItems');
+    await press('button', 'Categories');
     await tick(/^Christmas/);
     await tick(/^Christmas/);
     // Meanwhile it is filed from somewhere else.
@@ -454,11 +500,14 @@ describe('the categories of a wish', () => {
       wish_id: seededId('Sofa'),
       created_at: '',
     });
-    await press('button', 'Close');
-    await press('button', 'Categories');
+
+    await act(() => read.arrive());
 
     await waitFor(() => expect(box(/^Christmas/)).toBeChecked());
-    expect(add).not.toHaveBeenCalled();
+    await doneEnabled();
+    await press('button', 'Done');
+    await gone('Categories for “Sofa”');
+    expect(remove).not.toHaveBeenCalled();
   });
 
   it('tell of a failure that lands under another screen', async () => {
@@ -550,6 +599,18 @@ describe('the wishes of a category', () => {
     expect(words()).not.toContain('Wishes with their own choice keep it.');
   });
 
+  it('hold "Done" while who would see them is not known', async () => {
+    jest.spyOn(listShares, 'fetchListShares').mockRejectedValue(new Error('boom'));
+    await openChooser('Home decor');
+
+    await tick(/^Sofa/);
+
+    expect(
+      await sees('Who will see the wishes you check is not known right now.'),
+    ).toBeOnTheScreen();
+    expect(button('Done')).toBeDisabled();
+  });
+
   it('say how far saving got when it stops half way', async () => {
     await openChooser('Home decor');
     await tick(/^Sofa/);
@@ -564,6 +625,20 @@ describe('the wishes of a category', () => {
     expect(
       within(screen.getByTestId('choose-wishes')).getByRole('checkbox', { name: /^Sofa/ }),
     ).toBeChecked();
+  });
+});
+
+describe('a wish that the screen turns to', () => {
+  it('gets its own questions and sheets, not those of the one before', async () => {
+    await openWish('Cookbook');
+    await act(() => router.replace({ pathname: '/wish/[id]', params: { id: seededId('Sofa') } }));
+    await screen.findByRole('header', { name: 'Sofa' });
+    await press('button', 'Categories');
+
+    await act(() => router.setParams({ id: seededId('Cookbook') }));
+
+    await screen.findByRole('header', { name: 'Cookbook' });
+    expect(screen.queryByRole('header', { name: /^Categories for/ })).toBeNull();
   });
 });
 
