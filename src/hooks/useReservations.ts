@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useAuth } from '@/contexts/AuthContext';
 import {
@@ -22,6 +22,12 @@ export function useReservations(ownerId: string) {
 export function useMyReservations() {
   const { userId } = useAuth();
   return useQuery({ queryKey: queryKeys.myReservations(userId), queryFn: fetchMyReservations });
+}
+
+/** Whether a reservation or an undo is on its way, from whichever screen. */
+export function useIsReserving() {
+  const { userId } = useAuth();
+  return useIsMutating({ mutationKey: queryKeys.allReservations(userId) }) > 0;
 }
 
 // Unlike other writes, this one is not done before the reservations are read again: a second

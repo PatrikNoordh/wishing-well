@@ -1,10 +1,5 @@
-import { useTranslation } from 'react-i18next';
+import { PeopleScreen } from '@/components/people/PeopleScreen';
 
-import { ComingSoon } from '@/components/ComingSoon';
-
-// Replaced by WISH-31.
 export default function PeopleRoute() {
-  const { t } = useTranslation();
-
-  return <ComingSoon title={t('tabs.people')} />;
+  return <PeopleScreen />;
 }

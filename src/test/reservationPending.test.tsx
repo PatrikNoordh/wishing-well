@@ -11,6 +11,7 @@ import * as reservations from '@/lib/api/reservations';
 import { holdNextRead } from './slowReads';
 
 const { owner, contact } = PEOPLE;
+const FLUSH_MS = 20;
 
 const seeded = (title: string) => mock.db.wishes.find((w) => w.title === title)!.id;
 const held = (wishId: string) => mock.db.reservations.some((row) => row.wish_id === wishId);
@@ -47,6 +48,8 @@ describe('a reservation on its way', () => {
 
     // The server has answered the write, and only the read is left.
     expect(held(wishId)).toBe(name !== 'undoing');
+    // Long enough for a finished write to be reported as such.
+    await act(() => new Promise((resolve) => setTimeout(resolve, FLUSH_MS)));
     expect(result.current.write.isPending).toBe(true);
 
     await act(() => read.arrive());
