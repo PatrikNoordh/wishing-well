@@ -427,6 +427,8 @@ Small problems and improvements noticed while working on a ticket but outside it
 
 Format: `- [ ] <What is wrong or could be better> — <file or screen> (found in WISH-<N>)`
 
+- [ ] A write of `image_path` that lands after the phone gave up on its answer could point a wish at a file removed meanwhile: the real upload needs a write that is refused when the row has changed, or a later sweep instead of deleting at once — `src/hooks/usePhotoUploads.ts`, WISH-14 (found in WISH-35)
+- [ ] WISH-14 AC5 says "photo first, then the row". WISH-35 changes a photo the other way round (new file, row, then old file), so a failure keeps the old photo; build the real upload that way, and reword the AC — issue #14, `docs/data-safety.md` § 4 (found in WISH-35)
 - [ ] `fetchMyListShares` and `fetchMyWishAudiences` are read in one go; Supabase answers at most 1000 rows, and a cut answer would name too few, so the real reads must page through — `src/lib/api/`, WISH-36 (found in WISH-13)
 - [ ] `npm audit` reports 40 advisories (23 moderate, 16 high, 1 critical), none in the seven packages from WISH-29: `glob`/`minimatch` in Jest, `cross-spawn` (the critical one, Windows only), `plist` and `parse5` in build and test tooling, and `css-what` under `react-native-svg`. npm's fix for the Expo ones is downgrading the SDK; try `npm audit fix` for the rest and recheck on each SDK patch — `package.json` (found in WISH-1, updated in WISH-29)
 - [ ] The splash screen is still the template's blue (`#208AEF`) with the Expo logo, then the app opens in cream — `app.json` (found in WISH-3)
@@ -454,6 +456,7 @@ Findings from `/wish-review-pr`. Blockers and real bugs are fixed on the branch 
 
 Format: `- [ ] <What could be better> — <file> (PR #<n>, WISH-<N>)`
 
+- [ ] An upload that fails while "Add" still shows the category's error is not told in a toast when "Add" is then left; only the card says "Not saved" — `src/hooks/useSaveNewWish.ts`, `src/components/wishes/AddWishScreen.tsx` (found in WISH-35's self-review)
 - [ ] Android Auto Backup is on by default (`android.allowBackup`), so the Supabase session WISH-6 stores could be copied to the user's Google Drive backup; decide in WISH-6 whether to turn it off or exclude the session — `app.json` (PR #29, WISH-1)
 - [ ] `extra.router.asyncRoutes.web` is a template leftover for a web build the app does not have — `app.json` (PR #29, WISH-1)
 - [x] The PR template opens with a `## [WISH-<N>] <Title>` heading that repeats the PR title in the squash commit body, and its Validation list lacks `check-english.sh` — `.github/pull_request_template.md` (PR #30, WISH-2)

@@ -12,7 +12,7 @@ import { fetchList, fetchLists, updateListShare } from './lists';
 import { addUser, emptyDb, newId } from './mock/db';
 import { mock, resetMock } from './mock/server';
 import { openListLink } from './openListLink';
-import { fetchPhotoUrl, uploadPhoto } from './photos';
+import { fetchPhotoUrl, newPhotoPath, uploadPhoto } from './photos';
 import { previewInvite } from './previewInvite';
 import { fetchProfile, updateProfile } from './profiles';
 import { regenerateListLink } from './regenerateListLink';
@@ -21,6 +21,13 @@ import { addWishAudience, fetchWishAudience, removeWishAudience } from './wishAu
 import { createWish, fetchWish, fetchWishes, updateWish } from './wishes';
 
 // A owns the wishes. B, C and E are A's contacts, D is a stranger to A (a contact of E).
+/** A file in the caller's own folder, as the app sends one. */
+async function upload(uri: string) {
+  const path = newPhotoPath(mock.userId!);
+  await uploadPhoto(uri, path);
+  return path;
+}
+
 const A = 'a';
 const B = 'b';
 const C = 'c';
@@ -73,9 +80,9 @@ async function world() {
   const present = category('Present for Bo');
   const main = (await fetchLists(A))[0].id;
 
-  const lampPhoto = await uploadPhoto('file:///lamp.jpg');
-  const intimatePhoto = await uploadPhoto('file:///intimate.jpg');
-  const unusedPhoto = await uploadPhoto('file:///unused.jpg');
+  const lampPhoto = await upload('file:///lamp.jpg');
+  const intimatePhoto = await upload('file:///intimate.jpg');
+  const unusedPhoto = await upload('file:///unused.jpg');
   const lamp = (await createWish({ title: 'Lamp', image_path: lampPhoto })).id;
   const book = (await createWish({ title: 'Book' })).id;
   const sofa = (await createWish({ title: 'Sofa' })).id;

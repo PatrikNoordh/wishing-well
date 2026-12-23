@@ -47,6 +47,8 @@ export const INVITE_MAX_DAYS = 7;
 
 // How long the mock data takes to answer, so loading states can be seen. Gone with the mock.
 export const MOCK_DELAY_MS = 600;
+// A "slow" upload on the developer screen: long enough to leave the screen and come back.
+export const MOCK_SLOW_UPLOAD_MS = 8000;
 
 // A wish added from the camera is only its owner's until the form is saved, which writes the
 // name and lets it follow its lists in one go (docs/decisions/0007-sharing-model.md).

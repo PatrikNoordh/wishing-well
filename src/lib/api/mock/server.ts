@@ -10,6 +10,8 @@ export type MockNetwork = 'online' | 'failing' | 'offline';
 
 export type MockSignInCode = 'works' | 'wrong' | 'expired';
 
+export type MockUpload = 'works' | 'slow' | 'failing';
+
 export const mock = {
   db: createSeed(),
   // Who the session belongs to, or null when signed out. In the real app the client holds it.
@@ -17,11 +19,17 @@ export const mock = {
   // What the next check of a sign-in code answers. Any code works unless changed.
   signInCode: 'works' as MockSignInCode,
   network: 'online' as MockNetwork,
+  // How photo uploads go, apart from the network, so the rest of the app can be used meanwhile.
+  upload: 'works' as MockUpload,
   delayMs: MOCK_DELAY_MS,
 };
 
 export function setMockNetwork(network: MockNetwork) {
   mock.network = network;
+}
+
+export function setMockUpload(upload: MockUpload) {
+  mock.upload = upload;
 }
 
 export function setMockSignInCode(outcome: MockSignInCode) {
@@ -41,6 +49,7 @@ export function resetMock(db: Db = createSeed()) {
   mock.db = db;
   mock.userId = PEOPLE.owner.id;
   mock.network = 'online';
+  mock.upload = 'works';
   mock.signInCode = 'works';
 }
 

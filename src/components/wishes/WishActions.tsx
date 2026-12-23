@@ -9,6 +9,7 @@ import { ChooseCategoriesSheet } from '@/components/categories/ChooseCategoriesS
 import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
 import { Notice } from '@/components/ui/Notice';
+import { usePhotoUploads } from '@/hooks/usePhotoUploads';
 import { useDeleteWish, type useWish } from '@/hooks/useWishes';
 import { useNotice } from '@/contexts/NoticeContext';
 import { useIsInFront } from '@/hooks/useIsInFront';
@@ -23,6 +24,7 @@ export function WishActions({ wish, read, onDeleted }: WishActionsProps) {
   const { t } = useTranslation();
   const router = useRouter();
   const remove = useDeleteWish();
+  const photos = usePhotoUploads();
   const tell = useNotice();
   const isInFront = useIsInFront();
   const [asking, setAsking] = useState(false);
@@ -62,9 +64,16 @@ export function WishActions({ wish, read, onDeleted }: WishActionsProps) {
         onConfirm={() => {
           setAsking(false);
           // Not mutate(): its callbacks are dropped with the screen.
-          remove.mutateAsync(wish).then(onDeleted, () => {
-            if (!isInFront()) tell(t('wish.notDeleted', { title: wish.title }));
-          });
+          remove.mutateAsync(wish).then(
+            () => {
+              // A photo still on its way has nowhere to go.
+              void photos.drop(wish.id);
+              onDeleted();
+            },
+            () => {
+              if (!isInFront()) tell(t('wish.notDeleted', { title: wish.title }));
+            },
+          );
         }}
       />
     </>

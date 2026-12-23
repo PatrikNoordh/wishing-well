@@ -1,16 +1,27 @@
 // The private bucket `wish-images`. Until the backend exists the file stays on the phone and
 // only its path is remembered.
-import { ApiError } from './errors';
-import { newId } from './mock/db';
-import { canViewImage } from './mock/rules';
-import { request } from './mock/server';
+import { MOCK_SLOW_UPLOAD_MS } from '@/lib/constants';
 
-/** Puts a photo in the caller's own folder. Returns the `image_path` for the wish. */
-export function uploadPhoto(uri: string): Promise<string> {
+import { ApiError } from './errors';
+import { canViewImage } from './mock/rules';
+import { mock, request } from './mock/server';
+
+/**
+ * A name for a new file in `ownerId`'s folder. Chosen before the upload, so that one whose
+ * answer was lost can be sent again to the same place, and can be removed.
+ */
+export const newPhotoPath = (ownerId: string) =>
+  `${ownerId}/${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}.jpg`;
+
+/** Puts a photo at `path`, in the caller's own folder. A file already there is written over. */
+export async function uploadPhoto(uri: string, path: string): Promise<void> {
+  // As set when the upload starts.
+  const { upload } = mock;
+  if (upload === 'slow') await new Promise((resolve) => setTimeout(resolve, MOCK_SLOW_UPLOAD_MS));
   return request((db, me) => {
-    const path = `${me}/${newId()}.jpg`;
+    if (upload === 'failing') throw new ApiError('network');
+    if (path.split('/')[0] !== me) throw new ApiError('not_allowed');
     db.photos[path] = uri;
-    return path;
   });
 }
 

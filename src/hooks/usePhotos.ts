@@ -15,7 +15,9 @@ export function usePhotoUrl(path: string | null) {
 }
 
 export function useUploadPhoto() {
-  return useMutation({ mutationFn: (uri: string) => uploadPhoto(uri) });
+  return useMutation({
+    mutationFn: ({ uri, path }: { uri: string; path: string }) => uploadPhoto(uri, path),
+  });
 }
 
 export function useDeletePhoto() {

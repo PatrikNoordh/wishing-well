@@ -95,6 +95,16 @@ describe('adding a wish', () => {
     expect(picker.requestMediaLibraryPermissionsAsync).not.toHaveBeenCalled();
   });
 
+  it('opens the form at once while the photo says "Uploading…"', async () => {
+    jest.spyOn(photos, 'uploadPhoto').mockReturnValue(new Promise(() => {}));
+    await openApp();
+
+    await press('button', 'Add a wish');
+
+    expect(await form()).toBeOnTheScreen();
+    expect(screen.getByText('Uploading…')).toBeOnTheScreen();
+  });
+
   it('saves the title and note, and goes back to my wishes', async () => {
     await openApp();
     await press('button', 'Add a wish');
@@ -285,11 +295,13 @@ describe('adding a wish', () => {
     jest.mocked(preparePhoto).mockRejectedValueOnce(new Error('broken'));
     await openApp();
     await press('button', 'Add a wish');
-    expect(await screen.findByText('Something went wrong. Try again.')).toBeOnTheScreen();
+    expect(
+      await screen.findByText('This photo is not saved yet. Something went wrong. Try again.'),
+    ).toBeOnTheScreen();
 
     await press('button', 'Try again');
 
-    expect(await form()).toBeOnTheScreen();
+    await waitFor(() => expect(Object.values(mock.db.photos)).toEqual(['file:///small.jpg']));
     expect(preparePhoto).toHaveBeenLastCalledWith(photo);
     expect(myWishes()).toHaveLength(1);
   });
