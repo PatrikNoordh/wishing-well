@@ -9,7 +9,7 @@ import { useUpdateWish } from '@/hooks/useWishes';
 import type { Wish } from '@/lib/api/types';
 import { SharingChangedError } from '@/lib/api/errors';
 import type { WishAsRead, WishChanges } from '@/lib/api/wishes';
-import { markChosen, wasChosen, writtenAt } from '@/lib/chosenWishes';
+import { markChosen, writtenAt } from '@/lib/chosenWishes';
 
 /**
  * The write behind a wish's form, one at a time. `onSaved` runs after the screen has drawn the
@@ -36,7 +36,7 @@ export function useSaveWish(wish: Wish, onSaved: () => void) {
   const after = async (was: WishAsRead) => {
     await uploads.written(wish.id);
     const at = writtenAt(wish.id);
-    if (!at || at === was.updated_at || wasChosen(wish.id)) return undefined;
+    if (!at || at === was.updated_at) return undefined;
     return { ...was, updated_at: at };
   };
   return {
