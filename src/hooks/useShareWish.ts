@@ -11,7 +11,7 @@ import { watchSession } from '@/lib/api/session';
 import type { WishAudienceMode } from '@/lib/api/types';
 import { addWishAudience, fetchWishAudience, removeWishAudience } from '@/lib/api/wishAudience';
 import { fetchWish, updateWish } from '@/lib/api/wishes';
-import { queryKeys } from '@/lib/queryKeys';
+import { queryKeys, wishWriteScope } from '@/lib/queryKeys';
 import { readAgain } from '@/lib/readAgain';
 import { ownChoice, standsOn, ticked, type Ticks } from '@/lib/sharing';
 import { contactsSeeing, outcomeOf, wishWrites } from '@/lib/wishChoice';
@@ -53,12 +53,15 @@ async function readNow(userId: string, wishId: string) {
 }
 
 /** Saves who sees one of my wishes: several writes, one at a time, stopping at the first that fails. */
-export function useShareWish() {
+export function useShareWish(wishId: string) {
   const { userId } = useAuth();
   const queryClient = useQueryClient();
   return useMutation({
     // Lets useMyAudiences see that a write is on its way.
     mutationKey: queryKeys.wishes(userId, userId),
+    scope: wishWriteScope(userId, wishId),
+    // Without network it fails at once and says so, and is not sent later on its own.
+    networkMode: 'always',
     mutationFn: async ({ wishId, choice, ticks, shown, seen }: Choice) => {
       // Nothing more is written once the session that asked is over, as whoever is in now.
       const stillSignedIn = watchSession();

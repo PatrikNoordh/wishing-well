@@ -22,6 +22,7 @@ import { holdNextRead } from '../helpers/slowReads';
 
 jest.mock('expo-font', () => ({ useFonts: () => [true, null] }));
 jest.mock('expo-image-picker', () => ({ getPendingResultAsync: jest.fn(async () => null) }));
+jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn(async () => true) }));
 
 const { owner, contact: bo, otherContact: cleo, stranger: dan } = PEOPLE;
 
@@ -107,12 +108,6 @@ describe('the sharing sheet', () => {
     await openShare(title);
 
     expect(radio(name)).toBeChecked();
-  });
-
-  it('offers the link only for a list that is shared by it', async () => {
-    await openShare('Christmas');
-
-    expect(screen.queryByRole('radio', { name: LINK })).toBeNull();
   });
 
   it('writes nothing before "Done", and nothing when it is closed', async () => {
@@ -566,6 +561,7 @@ describe('a save that stops half way', () => {
     contacts: { option: EVERYONE, share: 'contacts' },
     'chosen Cleo': { option: CHOSEN, people: ['Cleo'], share: 'people' },
     'chosen Bo and Cleo': { option: CHOSEN, people: ['Bo', 'Cleo'], share: 'people' },
+    'a link': { option: LINK, share: 'link' },
   };
   const WRITES = [
     [listShares, 'removeListShare'],
@@ -615,7 +611,15 @@ describe('a save that stops half way', () => {
     if (start.share === 'link')
       mock.db.list_link_access.push({ list_id: id, user_id: dan.id, created_at: '' });
     const before = seenBy(id);
-    const after = target.share === 'private' ? [] : (target.people ?? [bo.name, cleo.name]);
+    // A link reaches nobody new until it is opened, and a list that has one keeps who has.
+    const after =
+      target.share === 'private'
+        ? []
+        : target.share === 'link'
+          ? start.share === 'link'
+            ? before
+            : []
+          : (target.people ?? [bo.name, cleo.name]);
 
     await openShare('Christmas');
     await choose(target.option);
@@ -649,6 +653,11 @@ describe('a save that stops half way', () => {
         if (ends()) await press('button', 'Stop the link');
         await settle();
       }
+    }
+    // A new link is shown before the sheet is left.
+    if (target.share === 'link' && screen.queryByRole('button', { name: 'Done' })) {
+      await doneEnabled();
+      await press('button', 'Done');
     }
     await closed('Christmas');
     expect(seenBy(id)).toEqual(after);
@@ -1010,24 +1019,25 @@ describe('a sheet that something has changed under', () => {
     await press('button', 'Done');
 
     expect(await changed()).toBeOnTheScreen();
-    await waitFor(() => expect(radio(ONLY_ME)).toBeChecked());
-    expect(screen.queryByRole('radio', { name: LINK })).toBeNull();
+    // What was tapped stays, and no link has been made.
+    expect(radio(LINK)).toBeChecked();
+    expect(mock.db.list_links).toHaveLength(1);
+    expect(list('Birthday').share).toBe('private');
   });
 
-  it('ignores a tap on a link that is gone', async () => {
+  it('makes a new link on the next "Done", which answers the message', async () => {
     await openShare('Birthday');
     await choose(EVERYONE);
     await choose(LINK);
     list('Birthday').share = 'private';
     await press('button', 'Done');
     await changed();
-    await waitFor(() => expect(radio(ONLY_ME)).toBeChecked());
     await doneEnabled();
 
     await press('button', 'Done');
+    await settle();
 
-    await closed('Birthday');
-    expect(list('Birthday').share).toBe('private');
+    expect(list('Birthday').share).toBe('link');
   });
 
   it('does not close when someone is added while it is being saved', async () => {

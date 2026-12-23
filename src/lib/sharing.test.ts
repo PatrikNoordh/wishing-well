@@ -14,7 +14,10 @@ describe('choiceOf', () => {
 });
 
 describe('shareWrites', () => {
-  const now = (share: 'private' | 'contacts' | 'people' | 'link', chosen: string[] = []) => ({
+  const now = (
+    share: 'private' | 'contacts' | 'people' | 'link' | 'public',
+    chosen: string[] = [],
+  ) => ({
     share,
     chosen,
   });
@@ -46,9 +49,15 @@ describe('shareWrites', () => {
     expect(shareWrites(now('people', ['bo']), 'people', ['bo'])).toEqual([]);
   });
 
-  it('never writes a link', () => {
+  it('switches to a link in one write, whoever was chosen', () => {
+    expect(shareWrites(now('people', ['bo']), 'link', [])).toEqual([
+      { kind: 'share', share: 'link' },
+    ]);
+  });
+
+  it('writes nothing to a list that has its link, so the link stays', () => {
     expect(shareWrites(now('link'), 'link', [])).toEqual([]);
-    expect(shareWrites(now('private'), 'link', [])).toEqual([]);
+    expect(shareWrites(now('public'), 'link', [])).toEqual([]);
   });
 });
 

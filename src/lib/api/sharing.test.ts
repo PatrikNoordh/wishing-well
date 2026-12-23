@@ -7,6 +7,7 @@ import { createInvite, fetchInvites, revokeInvite } from './invites';
 import { addListItem, fetchListItems } from './listItems';
 import { fetchListLinkAccess } from './listLinkAccess';
 import { fetchListLink } from './listLinks';
+import { fetchListOpeners } from './listOpeners';
 import { addListShare, fetchListShares, removeListShare } from './listShares';
 import { fetchList, fetchLists, updateListShare } from './lists';
 import { addUser, emptyDb, newId } from './mock/db';
@@ -517,6 +518,21 @@ describe('shared by link', () => {
     expect(await fetchListLinkAccess(link)).toMatchObject([{ user_id: D }]);
     as(B);
     expect(await fetchListLinkAccess(link)).toEqual([]);
+  });
+
+  it('gives the owner the name, never the birthday, of each who opened the link', async () => {
+    const { link, code: linkCode } = await linked();
+    mock.db.profiles.find((p) => p.id === D)!.birthday = '1985-07-30';
+
+    as(D);
+    await openListLink(linkCode);
+
+    // Dan is told nothing, not even about himself.
+    await expect(fetchListOpeners(link)).resolves.toEqual([]);
+    as(A);
+    await expect(fetchListOpeners(link)).resolves.toEqual([{ user_id: D, display_name: 'Dan' }]);
+    await blockPerson(D);
+    await expect(fetchListOpeners(link)).resolves.toEqual([]);
   });
 
   it('29: a new link shuts out everyone who came through the old one', async () => {

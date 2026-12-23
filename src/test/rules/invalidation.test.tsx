@@ -133,7 +133,7 @@ describe('after a change, what is on screen is read again', () => {
       wishes: useWishes(owner.id),
       sofa: useWish(sofa),
       create: useCreateWish(),
-      update: useUpdateWish(),
+      update: useUpdateWish({ wishId: sofa }),
     }));
     await waitFor(() => expect(screen.current.wishes.data).toHaveLength(8));
     await waitFor(() => expect(screen.current.sofa.data).toBeDefined());
@@ -233,9 +233,9 @@ const CHANGES: Record<string, Change> = {
     write: [wishesApi, 'updateWish'],
     use: () => {
       const read = useWishes(owner.id);
-      const { mutateAsync } = useUpdateWish();
       // Looked up once, as the change renames it.
       const [sofa] = useState(() => seeded('Sofa'));
+      const { mutateAsync } = useUpdateWish({ wishId: sofa });
       return {
         read,
         run: () => mutateAsync({ wishId: sofa, changes: { title: 'Armchair' } }),
@@ -248,9 +248,9 @@ const CHANGES: Record<string, Change> = {
     use: () => {
       const [id] = useState(() => seeded('Sofa'));
       const read = useWish(id);
-      const { mutateAsync } = useUpdateWish();
       // Looked up once, as the change renames it.
       const [sofa] = useState(() => seeded('Sofa'));
+      const { mutateAsync } = useUpdateWish({ wishId: sofa });
       return {
         read,
         run: () => mutateAsync({ wishId: sofa, changes: { title: 'Armchair' } }),

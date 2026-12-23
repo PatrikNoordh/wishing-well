@@ -20,7 +20,7 @@ export function useSaveWish(wish: Wish, onSaved: () => void) {
   const { t } = useTranslation();
   const tell = useNotice();
   const isInFront = useIsInFront();
-  const update = useUpdateWish();
+  const update = useUpdateWish({ wishId: wish.id });
   // Set in the press itself: the mutation's own state comes a moment later, and "Back" in that
   // moment would ask about changes that are on their way.
   const [sent, setSent] = useState(false);

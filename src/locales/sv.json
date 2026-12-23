@@ -232,6 +232,24 @@
     "shareMain": "Dela ”{{name}}”",
     "gotIt": "Jag förstår"
   },
+  "listLink": {
+    "copy": "Kopiera länk",
+    "copied": "Kopierad",
+    "new": "Ny länk",
+    "newTitle": "Skapa en ny länk?",
+    "newText": "Den gamla länken slutar fungera, också för dem som redan har öppnat den.",
+    "openedBy": "Har öppnat",
+    "nobody": "Ingen har öppnat den än.",
+    "checking": "Kollar länken…",
+    "warning": "Alla som har länken och loggar in kan se listan. Skicka den bara till dem du vill ska se den.",
+    "changed": "Länken till ”{{name}}” har ändrats sedan du tittade, så ingen ny skapades.",
+    "newNotConfirmed": "Det gick inte att bekräfta en ny länk för ”{{name}}”. Kontrollera länken innan du skickar den.",
+    "notCopied": "Länken till ”{{name}}” kopierades inte.",
+    "notSent": "Länken till ”{{name}}” delades inte.",
+    "send": "Dela länken till ”{{name}}”",
+    "moved": "Den har ändrats sedan du tryckte. Kontrollera den och försök igen.",
+    "newNotMade": "Ingen ny länk skapades för ”{{name}}”."
+  },
   "add": {
     "takePhoto": "Ta en bild",
     "choosePhoto": "Välj en bild",

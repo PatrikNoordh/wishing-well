@@ -122,7 +122,7 @@ export const listSheet = (() => {
     await lists.updateListShare(id(), share);
   };
 
-  const SHOWN = ['private', 'contacts', 'people:Bo'];
+  const SHOWN = ['private', 'contacts', 'people:Bo', 'link'];
   const THERE = ['private', 'contacts', 'people:Bo', 'people:Cleo', 'link'];
   const TAPS: {
     tap: string;
@@ -132,6 +132,11 @@ export const listSheet = (() => {
     { tap: 'nothing', press: () => {}, asks: (shown) => shown },
     { tap: '"Only me"', press: () => choose(/^Only me,/), asks: () => 'private' },
     { tap: '"All my contacts"', press: () => choose(/^All my contacts,/), asks: () => 'contacts' },
+    {
+      tap: '"Anyone with the link"',
+      press: () => choose(/^Anyone with the link,/),
+      asks: () => 'link',
+    },
     {
       tap: '"Chosen people"',
       press: () => choose(/^Chosen people,/),

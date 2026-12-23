@@ -71,3 +71,6 @@ export const TAB_LABEL_MAX_SCALE = 1.2;
 
 // How many wishes the developer screen adds, to try the app with a long list.
 export const MANY_WISHES = 300;
+
+/** Before the code of a list link. The scheme is the one in app.json. */
+export const LIST_LINK_PREFIX = 'wishingwell://l/';

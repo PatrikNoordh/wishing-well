@@ -23,6 +23,7 @@ import {
 
 jest.mock('expo-font', () => ({ useFonts: () => [true, null] }));
 jest.mock('expo-image-picker', () => ({ getPendingResultAsync: jest.fn(async () => null) }));
+jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn(async () => true) }));
 
 beforeAll(() => i18n.changeLanguage('en'));
 beforeEach(freshApp);
@@ -78,6 +79,8 @@ async function tapBeforeANewRead(
   { render, open, held }: Sheet,
   elsewhere: () => Promise<void>,
   tap: () => unknown,
+  // Started on a link: leaving it is asked about, and answered.
+  { endsLink = false } = {},
 ) {
   await render();
   await open();
@@ -93,6 +96,9 @@ async function tapBeforeANewRead(
   await settle();
   const enabled = !button('Done').props.accessibilityState?.disabled;
   if (enabled) await press('button', 'Done');
+  if (endsLink && screen.queryByRole('button', { name: 'Stop the link' })) {
+    await press('button', 'Stop the link');
+  }
   await settle();
   return enabled;
 }
@@ -231,7 +237,9 @@ describe('the sheet of a list', () => {
       const asked = asks(shown)!;
       await act(() => save(shown));
 
-      const done = await tapBeforeANewRead(sheet, () => save(there), tapIt);
+      const done = await tapBeforeANewRead(sheet, () => save(there), tapIt, {
+        endsLink: shown === 'link',
+      });
 
       expect(now()).toBe(there === shown ? asked : there);
       // The boxes saved there are in the sheet by "Done", so a tap among people asks for them too.

@@ -81,8 +81,11 @@ export function useShareList() {
       if (!after || choiceOf(after.share) !== choice) throw new SharingChangedError();
       if (choice === 'people' && !sameIds(left, people)) throw new SharingChangedError();
     },
+    // Without network it fails at once and says so, and is not sent later on its own.
+    networkMode: 'always',
     // Also after a failure. The contacts too: a write is refused for one removed on another
-    // phone, and they have to leave the sheet before the next try.
+    // phone, and they have to leave the sheet before the next try. The link, and those who have
+    // opened it, are made and removed by the write.
     onSettled: (_data, _error, { listId }) =>
       readAgain(
         queryClient,
@@ -91,6 +94,9 @@ export function useShareList() {
         queryKeys.listShares(userId),
         queryKeys.contacts(userId),
         queryKeys.listItems(userId, userId),
+        queryKeys.listLink(userId, listId),
+        queryKeys.listOpeners(userId, listId),
+        queryKeys.linkAccess(userId),
       ),
   });
 }

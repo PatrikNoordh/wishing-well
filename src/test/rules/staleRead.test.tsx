@@ -198,9 +198,12 @@ describe('who sees a wish, after a write and a slow read', () => {
           wishScreen: one.data ? single.wishOf(one.data).kind : undefined,
         };
       };
-      const writer = await renderHook(() => ({ save: useUpdateWish(), file: useAddListItem() }), {
-        wrapper,
-      });
+      const writer = await renderHook(
+        () => ({ save: useUpdateWish({ wishId }), file: useAddListItem() }),
+        {
+          wrapper,
+        },
+      );
       let reader: { current: ReturnType<typeof useReads> } | undefined;
       const mount = async () => (reader = (await renderHook(useReads, { wrapper })).result);
 
