@@ -57,10 +57,11 @@ describe('switching person', () => {
     const { result } = await renderScreen();
     await waitFor(() => expect(result.current.wishes.data).toHaveLength(8));
 
+    // Nothing could be read again in time, so what is shown was never thrown away.
+    mock.delayMs = DELAY_MS;
     await act(() => result.current.switchUser(owner.id));
 
-    const cache = result.current.client.getQueryCache();
-    expect(cache.findAll({ queryKey: queryKeys.all(owner.id) })).not.toEqual([]);
+    expect(result.current.wishes.data).toHaveLength(8);
   });
 
   it('drops an answer that was still on its way', async () => {
