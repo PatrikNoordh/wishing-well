@@ -21,7 +21,6 @@ function Fields({ wish, onSaved }: { wish: Wish; onSaved: () => void }) {
   const { save, saving, settled, error } = useSaveWish(wish, onSaved);
 
   const submit = () => {
-    if (saving) return;
     const fields = form.read();
     // Only what was changed: the form may have opened on a wish that has moved on since.
     if (fields) save(changedFields(form.start, form.values, fields));
@@ -29,7 +28,7 @@ function Fields({ wish, onSaved }: { wish: Wish; onSaved: () => void }) {
 
   return (
     <>
-      <WishFields form={form} onSubmit={submit} />
+      <WishFields form={form} disabled={settled} onSubmit={submit} />
       {error && <Notice kind="error" text={t(errorKey(error))} />}
       <Button label={t('wishForm.save')} loading={saving} onPress={submit} />
       <DiscardGuard active={form.changed && !settled} />

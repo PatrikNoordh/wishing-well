@@ -49,7 +49,7 @@ function Fields({ wish, read, photoUri, onSaved }: FieldsProps) {
   const retry = () => void Promise.all([read.refetch(), audiences.refetch()]);
 
   const submit = () => {
-    if (saving || held) return;
+    if (held) return;
     const fields = form.read();
     if (!fields) return;
     save({
@@ -84,7 +84,7 @@ function Fields({ wish, read, photoUri, onSaved }: FieldsProps) {
           )}
         </View>
       )}
-      <WishFields form={form} onSubmit={submit} />
+      <WishFields form={form} disabled={settled} onSubmit={submit} />
       {error && <Notice kind="error" text={t(errorKey(error))} />}
       <Button label={t('wishForm.save')} loading={saving} disabled={held} onPress={submit} />
       <DiscardGuard active={form.changed && !settled} />

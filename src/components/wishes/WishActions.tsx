@@ -9,7 +9,7 @@ import { Dialog } from '@/components/ui/Dialog';
 import { Notice } from '@/components/ui/Notice';
 import { useDeleteWish } from '@/hooks/useWishes';
 import { useNotice } from '@/contexts/NoticeContext';
-import { useIsHere } from '@/hooks/useIsHere';
+import { useIsInFront } from '@/hooks/useIsInFront';
 import { errorKey } from '@/lib/api/errors';
 import type { Wish } from '@/lib/api/types';
 
@@ -20,7 +20,7 @@ export function WishActions({ wish, onDeleted }: { wish: Wish; onDeleted: () => 
   const router = useRouter();
   const remove = useDeleteWish();
   const tell = useNotice();
-  const isHere = useIsHere();
+  const isInFront = useIsInFront();
   const [asking, setAsking] = useState(false);
 
   return (
@@ -49,14 +49,9 @@ export function WishActions({ wish, onDeleted }: { wish: Wish; onDeleted: () => 
         onConfirm={() => {
           setAsking(false);
           // Not mutate(): its callbacks are dropped with the screen.
-          remove.mutateAsync(wish).then(
-            () => {
-              if (isHere()) onDeleted();
-            },
-            () => {
-              if (!isHere()) tell(t('wish.notDeleted', { title: wish.title }));
-            },
-          );
+          remove.mutateAsync(wish).then(onDeleted, () => {
+            if (!isInFront()) tell(t('wish.notDeleted', { title: wish.title }));
+          });
         }}
       />
     </>

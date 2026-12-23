@@ -14,16 +14,20 @@ import type { useWishForm } from './useWishForm';
 
 type WishFieldsProps = {
   form: ReturnType<typeof useWishForm>;
+  // While the form is saved: what was typed then would be lost when it closes.
+  disabled: boolean;
   onSubmit: () => void;
 };
 
-export function WishFields({ form, onSubmit }: WishFieldsProps) {
+export function WishFields({ form, disabled, onSubmit }: WishFieldsProps) {
   const { t } = useTranslation();
   const { values, errors, set } = form;
+  const editable = !disabled;
 
   return (
     <>
       <TextField
+        editable={editable}
         label={t('wishForm.titleLabel')}
         value={values.title}
         onChangeText={(value) => set('title', value)}
@@ -33,6 +37,7 @@ export function WishFields({ form, onSubmit }: WishFieldsProps) {
         onSubmitEditing={onSubmit}
       />
       <TextField
+        editable={editable}
         label={t('wishForm.linkLabel')}
         value={values.url}
         onChangeText={(value) => set('url', value)}
@@ -43,6 +48,7 @@ export function WishFields({ form, onSubmit }: WishFieldsProps) {
         autoCapitalize="none"
       />
       <TextField
+        editable={editable}
         label={t('wishForm.priceLabel')}
         value={values.price}
         onChangeText={(value) => set('price', value)}
@@ -52,6 +58,7 @@ export function WishFields({ form, onSubmit }: WishFieldsProps) {
         keyboardType="decimal-pad"
       />
       <TextField
+        editable={editable}
         label={t('wishForm.currencyLabel')}
         value={values.currency}
         onChangeText={(value) => set('currency', value)}
@@ -61,12 +68,14 @@ export function WishFields({ form, onSubmit }: WishFieldsProps) {
         autoCapitalize="characters"
       />
       <TextField
+        editable={editable}
         label={t('wishForm.shopLabel')}
         value={values.store}
         onChangeText={(value) => set('store', value)}
         maxLength={STORE_NAME_MAX_LENGTH}
       />
       <TextField
+        editable={editable}
         label={t('wishForm.noteLabel')}
         value={values.note}
         onChangeText={(value) => set('note', value)}

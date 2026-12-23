@@ -10,7 +10,9 @@ import {
   type NewWish,
   type WishChanges,
 } from '@/lib/api/wishes';
+import { ApiError } from '@/lib/api/errors';
 import { deletePhoto } from '@/lib/api/photos';
+import { watchSession } from '@/lib/api/session';
 import type { Wish } from '@/lib/api/types';
 import { queryKeys } from '@/lib/queryKeys';
 import { readAgain } from '@/lib/readAgain';
@@ -78,7 +80,10 @@ export function useDeleteWish() {
     // The file first: if it cannot be removed the wish stays, and no file is left that no wish
     // points at. Removing it again is no error, so a retry finishes the job.
     mutationFn: async ({ id, image_path }: Pick<Wish, 'id' | 'image_path'>) => {
+      // The row is not deleted once the session that asked is over, as whoever is in now.
+      const stillSignedIn = watchSession();
       if (image_path) await deletePhoto(image_path);
+      if (!stillSignedIn()) throw new ApiError('not_signed_in');
       await deleteWish(id);
     },
     onSettled: (_data, error, { id, image_path }) => {

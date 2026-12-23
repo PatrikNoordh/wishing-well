@@ -7,7 +7,7 @@ import { spacing } from '@/theme/spacing';
 
 const NoticeContext = createContext<((message: string) => void) | null>(null);
 
-// A toast over whatever screen is up, for what fails after its own screen is gone. It lies
+// A toast over whatever screen is up, for what fails when its own screen is not in front. It lies
 // inside AuthProvider, so it lasts as long as the session: a message from an old one has
 // nowhere to go.
 export function NoticeProvider({ children }: PropsWithChildren) {

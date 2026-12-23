@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -7,6 +8,7 @@ import { Screen } from '@/components/ui/Screen';
 import { WishPhoto } from '@/components/ui/WishPhoto';
 import { useFormatPrice } from '@/hooks/useFormatPrice';
 import { useGoBack } from '@/hooks/useGoBack';
+import { useLeaveWhen } from '@/hooks/useLeaveWhen';
 import { useMyAudiences } from '@/hooks/useMyAudiences';
 import { usePhotoUrl } from '@/hooks/usePhotos';
 import type { useWish } from '@/hooks/useWishes';
@@ -82,11 +84,16 @@ function Details({ wish, read, onDeleted }: DetailsProps) {
 
 export function WishScreen({ wishId }: { wishId?: string }) {
   const goBack = useGoBack();
+  // Kept here, above the wish: its own parts are gone as soon as it is deleted.
+  const [deletedId, setDeletedId] = useState<string>();
+  useLeaveWhen(deletedId !== undefined && deletedId === wishId, goBack);
 
   return (
     <Screen onBack={goBack}>
       <OwnWish wishId={wishId}>
-        {(wish, read) => <Details wish={wish} read={read} onDeleted={goBack} />}
+        {(wish, read) => (
+          <Details wish={wish} read={read} onDeleted={() => setDeletedId(wish.id)} />
+        )}
       </OwnWish>
     </Screen>
   );
