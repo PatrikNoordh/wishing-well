@@ -1,8 +1,8 @@
-import { Redirect } from 'expo-router';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Empty, ErrorState, Loading } from '@/components/States';
+import { DismissTo } from '@/components/ui/DismissTo';
 import { Screen } from '@/components/ui/Screen';
 import { useAuth } from '@/contexts/AuthContext';
 import { useGoBack } from '@/hooks/useGoBack';
@@ -23,7 +23,7 @@ export function LinkScreen({ code }: { code: string }) {
   if (data) {
     // My own link leads to my own list, where no reservation is ever shown.
     return data.owner_id === userId ? (
-      <Redirect href={{ pathname: '/', params: { category: data.list_id } }} />
+      <DismissTo href={{ pathname: '/', params: { category: data.list_id } }} />
     ) : (
       <PersonScreen personId={data.owner_id} listId={data.list_id} />
     );

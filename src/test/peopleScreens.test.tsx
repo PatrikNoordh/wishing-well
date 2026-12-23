@@ -3,11 +3,14 @@
 // the rest.
 import { act, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
-import { fireEvent, screen } from 'expo-router/testing-library';
+import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 import { Linking } from 'react-native';
 
+import RootLayout from '@/app/_layout';
+import { PersonScreen } from '@/components/people/PersonScreen';
 import * as connections from '@/lib/api/connections';
 import { ApiError } from '@/lib/api/errors';
+import * as listsApi from '@/lib/api/lists';
 import { canViewList, canViewWish } from '@/lib/api/mock/rules';
 import { PEOPLE, SEED_CODES } from '@/lib/api/mock/seed';
 import { mock } from '@/lib/api/mock/server';
@@ -217,6 +220,54 @@ describe("a person's wishes", () => {
     expect(screen.queryByText('Someone got there first')).toBeNull();
   });
 
+  it('keeps the buttons off while the reservation itself is slow to be written', async () => {
+    const write = holdNextRead(reservations, 'reserveWish');
+    await openAs(contact, `/person/${owner.id}`);
+    await screen.findByRole('button', { name: "I'll buy it: Reading lamp" });
+
+    await press('button', "I'll buy it: Reading lamp");
+
+    await waitFor(() => expect(reserveButton('Reading lamp')).toBeDisabled());
+    expect(reserveButton('Headphones')).toBeDisabled();
+    expect(button('Undo: Cookbook')).toBeDisabled();
+    await press('button', "I'll buy it: Reading lamp");
+    expect(write.calls()).toBe(1);
+
+    await act(() => write.arrive());
+    expect(await screen.findByRole('button', { name: 'Undo: Reading lamp' })).toBeEnabled();
+  });
+
+  it('keeps the buttons off while what is taken is being read again for any reason', async () => {
+    const read = holdNextRead(reservations, 'fetchReservations');
+    await openAs(contact, `/person/${owner.id}`);
+    await waitFor(() => expect(read.started()).toBe(true));
+    await act(() => read.arrive());
+    await screen.findByRole('button', { name: "I'll buy it: Reading lamp" });
+
+    // Leaving and coming back reads again, with the last answer still on screen.
+    await act(() => router.replace('/people'));
+    read.holdAgain();
+    await act(() => router.push({ pathname: '/person/[id]', params: { id: owner.id } }));
+    await waitFor(() => expect(read.started()).toBe(true));
+
+    expect(reserveButton('Reading lamp')).toBeDisabled();
+    await act(() => read.arrive());
+    await waitFor(() => expect(reserveButton('Reading lamp')).toBeEnabled());
+  });
+
+  it('offers nothing on a wish of my own, even if this screen is shown for me', async () => {
+    // The routes never do this. It is the last guard if one of them forgets.
+    mock.userId = owner.id;
+    await renderRouter(
+      { _layout: RootLayout, index: () => <PersonScreen personId={owner.id} /> },
+      { initialUrl: '/' },
+    );
+
+    expect(await screen.findByText('Cookbook')).toBeOnTheScreen();
+    await waitFor(() => expect(screen.queryByRole('progressbar')).toBeNull());
+    expect(words()).not.toMatch(/buying|I'll buy|Undo|Reserved/);
+  });
+
   it('keeps the buttons off when the new read fails, until "Try again" works', async () => {
     const read = holdNextRead(reservations, 'fetchReservations');
     await openAs(contact, `/person/${owner.id}`);
@@ -321,6 +372,41 @@ describe('a list link', () => {
       await screen.findByText('This link no longer works. Ask for a new one.'),
     ).toBeOnTheScreen();
     expect(words()).not.toMatch(/Anna|Coffee/);
+  });
+
+  it('shows nothing else of theirs to a contact when the link is replaced', async () => {
+    await openAs(contact, link);
+    await screen.findByText('Coffee grinder');
+    await waitFor(() => expect(reserveButton('Coffee grinder')).toBeEnabled());
+    mock.db.list_link_access.length = 0;
+
+    // Bo still sees Anna and what she shares with him, only not this list.
+    await press('button', "I'll buy it: Coffee grinder");
+
+    expect(
+      await screen.findByText('This link no longer works. Ask for a new one.'),
+    ).toBeOnTheScreen();
+    expect(words()).not.toMatch(/Anna|Coffee|Cookbook|Christmas|All I can see/);
+  });
+
+  it('keeps loading while what was read before the link was opened is replaced', async () => {
+    const read = holdNextRead(listsApi, 'fetchLists');
+    await openAs(contact, `/person/${owner.id}`);
+    await waitFor(() => expect(read.started()).toBe(true));
+    await act(() => read.arrive());
+    await screen.findByText('Cookbook');
+
+    // The lists read before the link was opened do not hold its list.
+    read.holdAgain();
+    await act(() =>
+      router.replace({ pathname: '/l/[code]', params: { code: SEED_CODES.birthdayLink } }),
+    );
+    await waitFor(() => expect(read.started()).toBe(true));
+
+    expect(screen.getByRole('progressbar')).toBeOnTheScreen();
+    expect(screen.queryByText(/no longer works/)).toBeNull();
+    await act(() => read.arrive());
+    expect(await screen.findByText('Coffee grinder')).toBeOnTheScreen();
   });
 
   it('offers "Try again" without network', async () => {
@@ -503,5 +589,29 @@ describe('the developer screen', () => {
     await fireEvent.press(await screen.findByRole('button', { name }));
 
     expect(await screen.findByText(shown)).toBeOnTheScreen();
+  });
+});
+
+// With the app open, a link lands on top of the tabs. Leading to my own pages must go back to
+// them, not lay a second set on the first.
+describe('my own list link and my own page, with the app open', () => {
+  it.each([
+    [
+      'my list link',
+      { pathname: '/l/[code]', params: { code: SEED_CODES.birthdayLink } },
+      'Birthday',
+    ],
+    ['my own page', { pathname: '/person/[id]', params: { id: owner.id } }, 'All'],
+  ] as const)('leads back to the one set of tabs from %s', async (_name, href, title) => {
+    const app = await openAs(owner, '/people');
+    await screen.findByRole('button', { name: 'Cleo' });
+
+    await act(() => router.push(href));
+
+    expect(await screen.findByRole('header', { name: title })).toBeOnTheScreen();
+    const stack = app.getRouterState()!.routes[0].state!.routes;
+    expect(stack.map((route) => route.name)).toEqual(['(tabs)']);
+    // The start screen, as after a tap on "Wishes": Back leaves the app.
+    expect(router.canGoBack()).toBe(false);
   });
 });
