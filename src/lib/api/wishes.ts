@@ -14,6 +14,7 @@ import { parseInput, text } from './input';
 import { newId, now } from './mock/db';
 import { canViewWish } from './mock/rules';
 import { request } from './mock/server';
+import { remove } from './mock/triggers';
 import type { Wish } from './types';
 
 // The columns a client may write. Anything else, `owner_id` above all, is dropped.
@@ -103,5 +104,20 @@ export async function updateWish(wishId: string, changes: WishChanges): Promise<
     assertOwnPhoto(fields.image_path, me);
     Object.assign(wish, fields, { updated_at: now() });
     return wish;
+  });
+}
+
+/**
+ * Its categories, chosen people and reservation go with it, in the same statement (cascade).
+ * Another person's wish is left alone without a word, as by the policy. The photo's file is not
+ * touched: see deletePhoto().
+ */
+export function deleteWish(wishId: string): Promise<void> {
+  return request((db, me) => {
+    if (!db.wishes.some((w) => w.id === wishId && w.owner_id === me)) return;
+    remove(db.wishes, (wish) => wish.id === wishId);
+    remove(db.list_items, (row) => row.wish_id === wishId);
+    remove(db.wish_audience, (row) => row.wish_id === wishId);
+    remove(db.reservations, (row) => row.wish_id === wishId);
   });
 }

@@ -3,12 +3,14 @@ import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tansta
 import { useAuth } from '@/contexts/AuthContext';
 import {
   createWish,
+  deleteWish,
   fetchWish,
   fetchWishes,
   updateWish,
   type NewWish,
   type WishChanges,
 } from '@/lib/api/wishes';
+import { deletePhoto } from '@/lib/api/photos';
 import type { Wish } from '@/lib/api/types';
 import { queryKeys } from '@/lib/queryKeys';
 import { readAgain } from '@/lib/readAgain';
@@ -63,6 +65,35 @@ export function useUpdateWish() {
     onSettled: (written, _error, { wishId }) => {
       if (written) showWritten(queryClient, userId, written);
       readAgain(queryClient, queryKeys.wishes(userId, userId), queryKeys.wish(userId, wishId));
+    },
+  });
+}
+
+export function useDeleteWish() {
+  const { userId } = useAuth();
+  const queryClient = useQueryClient();
+  return useMutation({
+    // Lets useMyAudiences see that a write is on its way.
+    mutationKey: queryKeys.wishes(userId, userId),
+    // The file first: if it cannot be removed the wish stays, and no file is left that no wish
+    // points at. Removing it again is no error, so a retry finishes the job.
+    mutationFn: async ({ id, image_path }: Pick<Wish, 'id' | 'image_path'>) => {
+      if (image_path) await deletePhoto(image_path);
+      await deleteWish(id);
+    },
+    onSettled: (_data, error, { id, image_path }) => {
+      if (!error) {
+        queryClient.setQueryData<Wish[]>(queryKeys.wishes(userId, userId), (wishes) =>
+          wishes?.filter((wish) => wish.id !== id),
+        );
+      }
+      readAgain(
+        queryClient,
+        queryKeys.wishes(userId, userId),
+        queryKeys.wish(userId, id),
+        queryKeys.listItems(userId, userId),
+        ...(image_path ? [queryKeys.photoUrl(userId, image_path)] : []),
+      );
     },
   });
 }
