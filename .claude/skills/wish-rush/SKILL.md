@@ -100,7 +100,7 @@ git switch -c wish/WISH-<N>-short-description <base> --no-track
 
 Write the full commit it started from in `.wish/rush.md` as its **Base**. § Ship cannot move the branch onto `main` without it.
 
-**Build.** Start a new agent (the Agent tool, `subagent_type: "general-purpose"`), so each ticket gets a clean head and this session stays short:
+**Build.** Start a new agent (the Agent tool, `subagent_type: "general-purpose"`, `model` set to the builder model in `CLAUDE.md` § Stages), so each ticket gets a clean head and this session stays short:
 
 ```
 You are building one ticket in the repository at <repo root>, on the branch <branch>, which is already
@@ -113,7 +113,7 @@ what only the developer can do, and what stopped you, if anything.
 **Review.** Run the stages for the level (`CLAUDE.md` § Stages):
 
 1. **Normal and risky:** a new agent runs `/wish-review-pr WISH-<N>` (§ Reviewers).
-2. **All:** the build agent runs `/wish-self-review WISH-<N>`, reached with SendMessage because it knows the code. If it is gone, a new agent does it.
+2. **All:** the build agent runs `/wish-self-review WISH-<N>`, reached with SendMessage because it knows the code. If it is gone, a new agent on the builder model does it.
 3. **Risky:** a new agent runs `/wish-prepush-review WISH-<N>`. ❌ FIX FIRST: back to 2 with its findings, then one more round in a **new** agent. At most **two** rounds.
 
 Work out the level from the diff after every step, not from memory. A fix that raises it adds the stages of the new level.
