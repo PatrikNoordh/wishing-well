@@ -349,6 +349,36 @@ describe('a category’s menu', () => {
     expect(titles()).not.toContain('Home decor');
   });
 
+  // The new name is written and the answer is lost: the old one, typed again, has to be too.
+  it.each([
+    ['the names are read again', false],
+    ['they cannot be read', true],
+  ])('renames back after a lost answer, when %s', async (_name, unreadable) => {
+    await openWishes('Christmas');
+    await press('button', 'Options for Christmas');
+    await press('button', 'Rename');
+    await type('Name', 'Yule');
+    await saveEnabled();
+    const real = lists.renameList;
+    let read: jest.SpyInstance | undefined;
+    jest.spyOn(lists, 'renameList').mockImplementationOnce(async (id, title) => {
+      await real(id, title);
+      if (unreadable) read = jest.spyOn(lists, 'fetchLists').mockRejectedValue(new Error('boom'));
+      throw new ApiError('network');
+    });
+    await press('button', 'Save');
+    await sees('No network. Check the connection and try again.');
+
+    await type('Name', 'Christmas');
+    await saveEnabled();
+    await press('button', 'Save');
+    read?.mockRestore();
+    await act(() => jest.advanceTimersByTimeAsync(1000));
+
+    expect(titles()).toContain('Christmas');
+    expect(titles()).not.toContain('Yule');
+  });
+
   it('writes nothing when the name is left as it was', async () => {
     const write = jest.spyOn(lists, 'renameList');
     await openWishes('Home decor');
@@ -792,6 +822,71 @@ describe('the wishes of a category', () => {
     expect(
       within(screen.getByTestId('choose-wishes')).getByRole('checkbox', { name: /^Sofa/ }),
     ).toBeChecked();
+  });
+});
+
+describe('something deleted on another phone while a sheet is open', () => {
+  const deleteWishElsewhere = (title: string) => {
+    const id = seededId(title);
+    mock.db.wishes.splice(
+      mock.db.wishes.findIndex((w) => w.id === id),
+      1,
+    );
+  };
+  const deleteCategoryElsewhere = (title: string) => {
+    const id = listId(title);
+    mock.db.lists.splice(
+      mock.db.lists.findIndex((l) => l.id === id),
+      1,
+    );
+  };
+  const GONE = /A wish or category has been deleted/;
+
+  it('lets the next "Done" file the rest of the wishes', async () => {
+    await openChooser('Present for Bo');
+    await tick(/^Sofa/);
+    await tick(/^Cookbook/);
+    await doneEnabled();
+    // The newest wish is written first.
+    deleteWishElsewhere('Sofa');
+
+    await press('button', 'Done');
+
+    expect(await screen.findByText(GONE)).toBeOnTheScreen();
+    await waitFor(() => expect(screen.queryByRole('checkbox', { name: /^Sofa/ })).toBeNull());
+    await doneEnabled();
+    await press('button', 'Done');
+    await gone('Wishes in “Present for Bo”');
+    expect(filedIn('Present for Bo')).toEqual(['Cookbook', 'Wool socks']);
+  });
+
+  it('lets the next "Done" file a wish in the rest of the categories', async () => {
+    await openPicker('Sofa');
+    await tick(/^Christmas/);
+    await tick(/^Home decor/);
+    await doneEnabled();
+    deleteCategoryElsewhere('Christmas');
+
+    await press('button', 'Done');
+
+    expect(await screen.findByText(GONE)).toBeOnTheScreen();
+    await waitFor(() => expect(screen.queryByRole('checkbox', { name: /^Christmas/ })).toBeNull());
+    await doneEnabled();
+    await press('button', 'Done');
+    await gone('Categories for “Sofa”');
+    expect(filedIn('Home decor')).toContain('Sofa');
+  });
+
+  it('says that the category itself is gone, and offers no "Done"', async () => {
+    await openChooser('Present for Bo');
+    await tick(/^Sofa/);
+    await doneEnabled();
+    deleteCategoryElsewhere('Present for Bo');
+
+    await press('button', 'Done');
+
+    expect(await sees('This category has been deleted.')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Done' })).toBeNull();
   });
 });
 

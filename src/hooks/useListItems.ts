@@ -52,6 +52,15 @@ export function useFileWishes() {
         await write();
       }
     },
-    onSettled: () => readAgain(queryClient, queryKeys.listItems(userId, userId)),
+    // The lists and wishes too: a write is refused for one deleted on another phone, and it
+    // has to leave the sheet before the next try.
+    onSettled: (_data, _error, { add, remove }) =>
+      readAgain(
+        queryClient,
+        queryKeys.listItems(userId, userId),
+        queryKeys.lists(userId, userId),
+        queryKeys.wishes(userId, userId),
+        ...[...add, ...remove].map((item) => queryKeys.wish(userId, item.wish_id)),
+      ),
   });
 }

@@ -49,11 +49,15 @@ export function ChooseWishesSheet({ category, onClose }: ChooseWishesSheetProps)
     (wish) => wish.audience !== 'lists' && filing.isTicked(wish.id, filed(wish.id)),
   );
   const unknown = add.length > 0 && (audience.kind === 'checking' || audience.kind === 'unknown');
-  const held = audiences.writing || items.isFetching || unknown;
+  const held =
+    audiences.writing || items.isFetching || lists.isFetching || wishes.isFetching || unknown;
+  // Deleted on another phone: nothing can be put in it.
+  const gone = lists.isSuccess && !lists.data.some((list) => list.id === category.id);
   const retry = () => void Promise.all([wishes.refetch(), audiences.refetch()]);
   const error = wishes.error ?? audiences.error;
 
   const body = () => {
+    if (gone) return <Empty text={t('category.gone')} />;
     if (!wishes.data || !items.data) {
       return error ? <ErrorState text={t(errorKey(error))} onRetry={retry} /> : <Loading />;
     }
