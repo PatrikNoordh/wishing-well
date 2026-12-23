@@ -49,3 +49,7 @@ export const AUDIENCE_NAMES_SHOWN = 2;
 // The grid has two columns while a screen is at least this wide at the system font size, so it
 // keeps two at 360 dp and falls to one at very large text.
 export const TWO_COLUMN_MIN_WIDTH = 260;
+
+// Four labels share the width of the tab bar, so they grow with the system font size only this
+// far. The icons and the titles of the screens say the same thing.
+export const TAB_LABEL_MAX_SCALE = 1.2;

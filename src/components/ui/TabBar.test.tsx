@@ -2,6 +2,7 @@ import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 import { Tabs } from 'expo-router/js-tabs';
 import { StyleSheet, Text } from 'react-native';
 
+import { TAB_LABEL_MAX_SCALE } from '@/lib/constants';
 import { i18n } from '@/lib/i18n';
 import { spacing } from '@/theme/spacing';
 
@@ -87,6 +88,43 @@ describe('TabBar', () => {
     for (const element of screen.getAllByRole(/^(tab|button)$/)) {
       const style = StyleSheet.flatten(element.props.style);
       expect(style.minHeight ?? style.height).toBeGreaterThanOrEqual(spacing.space12);
+    }
+  });
+
+  // Android draws square corners on a background that is added later.
+  it('gives every tab a background from the start', async () => {
+    await renderRouter(routes);
+
+    const pills = screen.getAllByTestId('tab-pill');
+    expect(pills).toHaveLength(4);
+    for (const pill of pills) {
+      expect(StyleSheet.flatten(pill.props.style).backgroundColor).toBeDefined();
+    }
+  });
+
+  // A long label takes width from the short one beside it, and the camera stays in the middle.
+  it('shares each half of the bar by what its labels need', async () => {
+    await renderRouter(routes);
+
+    for (const tab of screen.getAllByRole('tab')) {
+      const { flexGrow, flexBasis, minWidth } = StyleSheet.flatten(tab.props.style);
+      expect({ flexGrow, flexBasis }).toEqual({ flexGrow: 1, flexBasis: 'auto' });
+      expect(minWidth).toBeGreaterThanOrEqual(spacing.space12);
+    }
+    const halves = screen.getAllByTestId('tab-half');
+    expect(halves).toHaveLength(2);
+    for (const half of halves) {
+      expect(StyleSheet.flatten(half.props.style).flex).toBe(1);
+      // Above the bar the screen behind it takes the touches.
+      expect(half.props.pointerEvents).toBe('box-none');
+    }
+  });
+
+  it('stops the labels from growing into each other', async () => {
+    await renderRouter(routes);
+
+    for (const name of ['Wishes', 'People', 'Reserved', 'Me']) {
+      expect(screen.getByText(name).props.maxFontSizeMultiplier).toBe(TAB_LABEL_MAX_SCALE);
     }
   });
 });

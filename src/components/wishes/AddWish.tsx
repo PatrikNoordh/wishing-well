@@ -79,7 +79,7 @@ export function AddWish({ categoryId }: { categoryId?: string }) {
   const body = () => {
     switch (state.status) {
       case 'saved':
-        return <NewWishForm wishId={state.wishId} onSaved={leave} />;
+        return <NewWishForm wishId={state.wishId} photoUri={state.uri} onSaved={leave} />;
       case 'saving':
       case 'failed':
         return (

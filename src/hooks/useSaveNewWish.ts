@@ -16,7 +16,7 @@ export type SaveState =
   | { status: 'idle' }
   | { status: 'saving'; uri: string }
   | { status: 'failed'; uri: string; error: unknown }
-  | { status: 'saved'; wishId: string };
+  | { status: 'saved'; uri: string; wishId: string };
 
 // What has been done so far, so a retry goes on from there and never makes a second wish.
 type Job = { photo: Photo; wishId?: string; filed?: boolean; prepared?: string; path?: string };
@@ -64,7 +64,7 @@ export function useSaveNewWish(categoryId?: string) {
       current.path ??= await step(() => upload(prepared));
       const path = current.path;
       await step(() => update({ wishId, changes: { image_path: path } }));
-      setState({ status: 'saved', wishId });
+      setState({ status: 'saved', uri: current.photo.uri, wishId });
     } catch (error) {
       setState({ status: 'failed', uri: current.photo.uri, error });
     } finally {

@@ -14,6 +14,8 @@ Four bottom tabs around one big action in the middle (`docs/decisions/0012-tabs-
 | **Reserved** | What I am buying | |
 | **Me** | Profile and settings | |
 
+The tab labels grow with the system font size up to 1.2 times and then stop, so four fit beside the camera at 360 dp in both languages. The icons and each screen's title say the same thing.
+
 The profile avatar in the header of **Wishes** also opens **Me**. Icons come from Lucide.
 
 ## Screens
@@ -28,14 +30,14 @@ The profile avatar in the header of **Wishes** also opens **Me**. Icons come fro
 
 ### Onboarding (first sign-in)
 - "What's your name?" (display name, required), birthday (optional, year optional), then one sentence: "Everything you add is yours alone until you choose to share it." Then "Continue", and straight to the camera (or to the link that was opened). "Log out" leaves it.
-- Birthday is day, month and an optional year. The day must exist. A year has four digits, from 1905, and does not lie ahead; a wrong year gets its own message.
+- Birthday is day, month and an optional year. The day must exist. A year has four digits, from 1905, and does not lie ahead; a wrong year gets its own message. The three fields are side by side, or under each other when the text is large.
 
 ### My wishes ("All")
 - Header: "All", a sharing line under it ("Only you can see this" / "Shared with all your contacts" / "Shared with Bo, Cleo +2"), tap to change.
 - **Category chips** in a horizontal row: "All", "Christmas", "Birthday", "Home decor" …, and "+ New category". A chip filters the grid; a long-press opens the category's menu (rename, share, delete).
 - A grid of wish cards: photo, title, price and shop.
 - **Glass label** in the top-left corner of each photo, on my own cards only: who sees the wish, whichever way. "Everyone", "Bo, Cleo +2", "Only me". Tap opens **Who can see this?**.
-- While who sees a wish or list is being read, the label and the sharing line say "Checking…"; after a failed read, "Not known", with "Try again". Old data is never used to say "Only me".
+- While who sees a wish or list is being read, the label and the sharing line say "Checking…"; after a failed read, "Not known", with "Try again". Old data is never used to say "Only me". A saved name and photo show at once, before that read.
 - **Never** any sign of reservations.
 - Empty: "Your first wish", the slogan under it, and a button to the camera.
 

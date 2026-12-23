@@ -1,8 +1,8 @@
 import type { ReactElement } from 'react';
-import { FlatList, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
 
+import { useColumns } from '@/hooks/useColumns';
 import type { Wish } from '@/lib/api/types';
-import { TWO_COLUMN_MIN_WIDTH } from '@/lib/constants';
 import { spacing } from '@/theme/spacing';
 
 export type WishGridProps = {
@@ -15,8 +15,7 @@ export type WishGridProps = {
 
 // Two columns, or one when the screen is narrow for the system font size. It scrolls itself.
 export function WishGrid({ wishes, renderWish, header, empty }: WishGridProps) {
-  const { width, fontScale } = useWindowDimensions();
-  const columns = width / fontScale >= TWO_COLUMN_MIN_WIDTH ? 2 : 1;
+  const columns = useColumns();
 
   return (
     <FlatList

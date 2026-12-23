@@ -10,7 +10,6 @@ import { Notice } from '@/components/ui/Notice';
 import { TextField } from '@/components/ui/TextField';
 import { WishPhoto } from '@/components/ui/WishPhoto';
 import { useMyAudiences } from '@/hooks/useMyAudiences';
-import { usePhotoUrl } from '@/hooks/usePhotos';
 import { useUpdateWish, useWish } from '@/hooks/useWishes';
 import { errorKey } from '@/lib/api/errors';
 import type { Wish } from '@/lib/api/types';
@@ -33,13 +32,19 @@ const form = z.object({
   note: z.string().trim(),
 });
 
-type FieldsProps = { wish: Wish; read: ReturnType<typeof useWish>; onSaved: () => void };
+type FormProps = {
+  wishId: string;
+  // The photo on the phone, so it never blinks while the saved one is fetched.
+  photoUri: string;
+  onSaved: () => void;
+};
 
-function Fields({ wish, read, onSaved }: FieldsProps) {
+type FieldsProps = Omit<FormProps, 'wishId'> & { wish: Wish; read: ReturnType<typeof useWish> };
+
+function Fields({ wish, read, photoUri, onSaved }: FieldsProps) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
   const audienceText = useAudienceText();
-  const photo = usePhotoUrl(wish.image_path);
   const audiences = useMyAudiences([wish], read);
   const update = useUpdateWish();
   // Empty, not the placeholder title, so the name can be typed right away.
@@ -79,7 +84,7 @@ function Fields({ wish, read, onSaved }: FieldsProps) {
   return (
     <>
       <Card>
-        <WishPhoto uri={photo.data} label={audienceText.label(audience)} />
+        <WishPhoto uri={photoUri} label={audienceText.label(audience)} />
       </Card>
       {readError && (
         <Notice
@@ -127,18 +132,27 @@ function Fields({ wish, read, onSaved }: FieldsProps) {
 }
 
 // The form that opens on a wish just saved from its photo. Leaving it keeps the wish.
-export function NewWishForm({ wishId, onSaved }: { wishId: string; onSaved: () => void }) {
+export function NewWishForm({ wishId, photoUri, onSaved }: FormProps) {
   const { t } = useTranslation();
   const wish = useWish(wishId);
 
-  if (wish.data) return <Fields wish={wish.data} read={wish} onSaved={onSaved} />;
+  if (wish.data) {
+    return <Fields wish={wish.data} read={wish} photoUri={photoUri} onSaved={onSaved} />;
+  }
   if (wish.data === null) {
     return <Empty title={t('wish.goneTitle')} text={t('wish.goneText')} />;
   }
   if (wish.error) {
     return <ErrorState text={t(errorKey(wish.error))} onRetry={() => void wish.refetch()} />;
   }
-  return <Loading shape="rows" />;
+  return (
+    <>
+      <Card>
+        <WishPhoto uri={photoUri} />
+      </Card>
+      <Loading shape="rows" />
+    </>
+  );
 }
 
 const styles = StyleSheet.create({
