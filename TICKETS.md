@@ -433,6 +433,7 @@ Format: `- [ ] <What is wrong or could be better> — <file or screen> (found in
 - [ ] The same person reserving on two phones, or pressing "I'll buy it" twice before the screen is drawn again, is told "Someone got there first" beside "You're buying it": show no message when the reservation read again is one's own — `src/components/people/PersonScreen.tsx`, WISH-16 (found in WISH-31)
 - [ ] With Supabase the session loads after start, but `+native-intent` and `AuthProvider` read it at once, and `restored` (which lets a photo Android held be saved) is set once at start: wait for the session before either decides, and keep a link that arrived meanwhile — `src/app/+native-intent.ts`, `src/contexts/AuthContext.tsx`, WISH-7 (found in WISH-32)
 - [ ] Supabase Auth may answer a wrong and an expired code with the same error (to verify), and the sign-in screen offers "Send a new code" only for an expired one — `src/components/signIn/SignInScreen.tsx`, WISH-7 (found in WISH-32)
+- [ ] "Sign in" pressed twice before the screen is drawn again checks the code twice; a one-time code may answer the second as wrong or expired after the first went through — `src/components/signIn/SignInScreen.tsx`, WISH-7 (found in WISH-32)
 - [ ] "Delete my account" asks, and then only says it is not built — `src/components/me/MeScreen.tsx`, WISH-10 (found in WISH-32)
 
 ## Found while reviewing PRs
