@@ -7,7 +7,7 @@ import { useLists } from '@/hooks/useLists';
 import { fetchListShares } from '@/lib/api/listShares';
 import type { List, Wish } from '@/lib/api/types';
 import { fetchWishAudience } from '@/lib/api/wishAudience';
-import { listsAudience, wishAudienceOf, type Audience } from '@/lib/audience';
+import { listAudience, wishAudienceOf } from '@/lib/audience';
 import { queryKeys } from '@/lib/queryKeys';
 
 type Read = Pick<QueryObserverResult, 'status' | 'fetchStatus' | 'error'>;
@@ -48,7 +48,7 @@ export function useMyAudiences(wishes: readonly Wish[], source: Read) {
 
   const all = [lists, items, contacts, ...shares, ...audiences];
   const reads = [source, ...all];
-  const notKnown: Audience | null =
+  const notKnown: { kind: 'checking' | 'unknown' } | null =
     writing || reads.some((read) => read.fetchStatus === 'fetching')
       ? { kind: 'checking' }
       : reads.some((read) => read.status !== 'success' || read.fetchStatus !== 'idle')
@@ -79,6 +79,6 @@ export function useMyAudiences(wishes: readonly Wish[], source: Read) {
         ...sharing,
         items: listIds.map((list_id) => ({ list_id, wish_id: wish.id, created_at: '' })),
       }),
-    listOf: (list: List) => notKnown ?? listsAudience([list], sharing.shares, sharing.contacts),
+    listOf: (list: List) => notKnown ?? listAudience(list, sharing.shares, sharing.contacts),
   };
 }

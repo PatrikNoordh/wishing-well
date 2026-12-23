@@ -3,6 +3,7 @@ import { act } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
 
+import { ApiError } from '@/lib/api/errors';
 import * as listItems from '@/lib/api/listItems';
 import * as lists from '@/lib/api/lists';
 import * as listShares from '@/lib/api/listShares';
@@ -38,6 +39,7 @@ const tick = (name: RegExp | string) => fireEvent.press(box(name));
 const gone = (name: string) =>
   waitFor(() => expect(screen.queryByRole('header', { name })).toBeNull());
 const sees = (text: string) => screen.findByText(text);
+const saveEnabled = () => waitFor(() => expect(button('Save')).toBeEnabled());
 const doneEnabled = () => waitFor(() => expect(button('Done')).toBeEnabled());
 
 async function openWishes(category?: string) {
@@ -141,6 +143,60 @@ describe('a new category', () => {
     expect(titles().filter((title) => title === 'Kitchen')).toHaveLength(1);
   });
 
+  // The category is made, the answer never comes, and neither may what is read next.
+  it.each([
+    ['is read again at once', false],
+    ['cannot be read again', true],
+  ])('is never made twice by a retry, when the list %s', async (_name, unreadable) => {
+    await openWishes();
+    await press('button', 'New category');
+    await type('Name', 'Kitchen');
+    await saveEnabled();
+    const real = lists.createList;
+    let read: jest.SpyInstance | undefined;
+    jest.spyOn(lists, 'createList').mockImplementationOnce(async (title) => {
+      await real(title);
+      if (unreadable) read = jest.spyOn(lists, 'fetchLists').mockRejectedValue(new Error('boom'));
+      throw new ApiError('network');
+    });
+    await press('button', 'Save');
+    await sees('No network. Check the connection and try again.');
+    read?.mockRestore();
+
+    await saveEnabled();
+    await press('button', 'Save');
+    await act(() => jest.advanceTimersByTimeAsync(1000));
+
+    expect(titles().filter((title) => title === 'Kitchen')).toHaveLength(1);
+  });
+
+  it('waits for the names to be read before "Save"', async () => {
+    await openWishes();
+    mock.delayMs = 50;
+
+    await press('button', 'New category');
+
+    expect(button('Save')).toBeDisabled();
+    await saveEnabled();
+  });
+
+  it('is not made once the session is over', async () => {
+    await openWishes();
+    await press('button', 'New category');
+    await type('Name', 'Kitchen');
+    await saveEnabled();
+    const create = jest.spyOn(lists, 'createList');
+    mock.delayMs = 50;
+
+    await press('button', 'Save');
+    await press('button', 'Close');
+    await act(() => router.navigate('/me'));
+    await press('button', 'Log out');
+    await act(() => jest.advanceTimersByTimeAsync(1000));
+
+    expect(create).not.toHaveBeenCalled();
+  });
+
   it('takes no typing while it is on its way, and keeps it after a failure', async () => {
     await openWishes();
     await press('button', 'New category');
@@ -187,28 +243,43 @@ describe('a write to the lists that is on its way', () => {
     await openWishes();
     await press('button', 'New category');
     await type('Name', 'Kitchen');
+    await saveEnabled();
     mock.delayMs = 50;
     await press('button', 'Save');
     await press('button', 'Close');
     await press('button', 'New category');
   };
 
-  it('holds the next name until the names are settled', async () => {
-    await startCreating();
+  // Only the write is slow: what the second sheet reads arrives at once.
+  const writeAndReopen = async () => {
+    await openWishes();
+    await press('button', 'New category');
     await type('Name', 'Kitchen');
+    const write = holdNextRead(lists, 'createList');
+    await press('button', 'Save');
+    await press('button', 'Close');
+    await press('button', 'New category');
+    await type('Name', 'Kitchen');
+    await act(() => jest.advanceTimersByTimeAsync(1000));
+    return write;
+  };
+
+  it('holds the next name until the names are settled', async () => {
+    const write = await writeAndReopen();
 
     expect(button('Save')).toBeDisabled();
-    expect(await sees('Checking who can see this…')).toBeOnTheScreen();
+    expect(screen.getByText('Checking who can see this…')).toBeOnTheScreen();
+    await act(() => write.arrive());
   });
 
   it('holds the keyboard’s "done" too', async () => {
-    const create = jest.spyOn(lists, 'createList');
-    await startCreating();
-    await type('Name', 'Kitchen');
+    const write = await writeAndReopen();
 
     await fireEvent(screen.getByLabelText('Name'), 'submitEditing');
+    await act(() => jest.advanceTimersByTimeAsync(1000));
 
-    expect(create).toHaveBeenCalledTimes(1);
+    expect(write.calls()).toBe(1);
+    await act(() => write.arrive());
   });
 
   it('closes no sheet but its own when it is answered', async () => {
@@ -269,6 +340,7 @@ describe('a category’s menu', () => {
     await openWishes('Home decor');
     await press('button', 'Options for Home decor');
     await press('button', 'Rename');
+    await saveEnabled();
 
     await press('button', 'Save');
 
@@ -363,11 +435,60 @@ describe('the categories of a wish', () => {
     await tick(/^Christmas/);
     expect(screen.getByText('After “Done”, all your contacts can see it.')).toBeOnTheScreen();
     await tick(/^Birthday/);
-    expect(screen.getByText('After “Done”, anyone with the link can see it.')).toBeOnTheScreen();
+    expect(
+      screen.getByText('After “Done”, all your contacts and anyone with the link can see it.'),
+    ).toBeOnTheScreen();
+  });
+
+  it('name the contacts beside the link, also for a wish already shared by link', async () => {
+    await openPicker('Coffee grinder');
+    expect(await sees('After “Done”, anyone with the link can see it.')).toBeOnTheScreen();
+
+    await tick(/^Home decor/);
+    expect(
+      screen.getByText('After “Done”, Cleo and anyone with the link can see it.'),
+    ).toBeOnTheScreen();
+    await tick(/^Christmas/);
+    expect(
+      screen.getByText('After “Done”, all your contacts and anyone with the link can see it.'),
+    ).toBeOnTheScreen();
+
+    await doneEnabled();
+    await press('button', 'Done');
+    await gone('Categories for “Coffee grinder”');
+    expect(await screen.findByText('Link + everyone')).toBeOnTheScreen();
+    expect(
+      screen.getByLabelText('Who can see this: all your contacts and anyone with the link'),
+    ).toBeOnTheScreen();
+  });
+
+  it('name the chosen people beside the link on the card', async () => {
+    mock.db.list_items.push({
+      list_id: listId('Home decor'),
+      wish_id: seededId('Coffee grinder'),
+      created_at: '',
+    });
+    await openWishes();
+
+    expect(
+      await screen.findByRole('button', {
+        name: /^Coffee grinder.*Who can see this: Cleo and anyone with the link$/,
+      }),
+    ).toBeOnTheScreen();
+    expect(words()).toContain('Link + Cleo');
+  });
+
+  it('claim no own choice while the wish is not read', async () => {
+    jest.spyOn(listShares, 'fetchListShares').mockRejectedValue(new Error('boom'));
+    await openPicker('Journal');
+
+    expect(await sees('Who will see it after “Done” is not known right now.')).toBeOnTheScreen();
+    expect(words()).not.toContain('This wish has its own choice');
   });
 
   it('say that a wish’s own choice stays', async () => {
     await openPicker('Journal');
+    await doneEnabled();
     await tick(/^Birthday/);
 
     expect(
@@ -572,9 +693,9 @@ describe('the wishes of a category', () => {
   });
 
   it.each([
-    ['Christmas', 'After “Done”, all your contacts can see the wishes you check.'],
-    ['Home decor', 'After “Done”, Cleo can see the wishes you check.'],
-    ['Birthday', 'After “Done”, anyone with the link can see the wishes you check.'],
+    ['Christmas', 'After “Done”, this category lets all your contacts see the wishes you check.'],
+    ['Home decor', 'After “Done”, this category lets Cleo see the wishes you check.'],
+    ['Birthday', 'After “Done”, this category lets anyone with the link see the wishes you check.'],
   ])('say who will see them in %s', async (category, line) => {
     await openChooser(category);
 
@@ -586,7 +707,7 @@ describe('the wishes of a category', () => {
     await openChooser('Present for Bo');
     await doneEnabled();
 
-    expect(words()).not.toMatch(/can see the wishes|is not known/);
+    expect(words()).not.toMatch(/see the wishes|is not known/);
   });
 
   it('say that a ticked wish with its own choice keeps it', async () => {
@@ -609,6 +730,38 @@ describe('the wishes of a category', () => {
       await sees('Who will see the wishes you check is not known right now.'),
     ).toBeOnTheScreen();
     expect(button('Done')).toBeDisabled();
+  });
+
+  it('hold "Done" while an earlier change is on its way', async () => {
+    await openChooser('Home decor');
+    await tick(/^Sofa/);
+    await doneEnabled();
+    // Only the write is slow: what the next sheet reads arrives at once.
+    const write = holdNextRead(listItems, 'addListItem');
+    await press('button', 'Done');
+    await press('button', 'Close');
+
+    await press('button', 'Choose wishes');
+    await tick(/^Ceramic vase/);
+    await act(() => jest.advanceTimersByTimeAsync(1000));
+
+    expect(button('Done')).toBeDisabled();
+    await act(() => write.arrive());
+    await doneEnabled();
+  });
+
+  // At the largest font the line and an error may not fit: they scroll, and "Done" stays.
+  it('keep the line and the error where they can be scrolled to, and "Done" outside', async () => {
+    await openChooser('Home decor');
+    await tick(/^Sofa/);
+    await doneEnabled();
+    jest.spyOn(listItems, 'addListItem').mockRejectedValueOnce(new Error('boom'));
+    await press('button', 'Done');
+    const notes = within(await screen.findByTestId('choose-wishes-notes'));
+
+    expect(await notes.findByText(/^Not all wishes in “Home decor”/)).toBeOnTheScreen();
+    expect(notes.getByText(/this category lets Cleo see/)).toBeOnTheScreen();
+    expect(notes.queryByRole('button', { name: 'Done' })).toBeNull();
   });
 
   it('say how far saving got when it stops half way', async () => {

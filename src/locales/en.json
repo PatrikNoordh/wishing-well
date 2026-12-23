@@ -151,13 +151,15 @@
       "contacts": "After “Done”, all your contacts can see it.",
       "people": "After “Done”, {{names}} can see it.",
       "link": "After “Done”, anyone with the link can see it.",
+      "contactsAndLink": "After “Done”, all your contacts and anyone with the link can see it.",
+      "peopleAndLink": "After “Done”, {{names}} and anyone with the link can see it.",
       "checking": "Checking who will see it after “Done”…",
       "unknown": "Who will see it after “Done” is not known right now."
     },
     "sharedWhenDone": {
-      "contacts": "After “Done”, all your contacts can see the wishes you check.",
-      "people": "After “Done”, {{names}} can see the wishes you check.",
-      "link": "After “Done”, anyone with the link can see the wishes you check.",
+      "contacts": "After “Done”, this category lets all your contacts see the wishes you check.",
+      "people": "After “Done”, this category lets {{names}} see the wishes you check.",
+      "link": "After “Done”, this category lets anyone with the link see the wishes you check.",
       "checking": "Checking who will see the wishes you check…",
       "unknown": "Who will see the wishes you check is not known right now."
     }
@@ -167,6 +169,12 @@
     "everyone": "Everyone",
     "link": "Anyone with the link",
     "more": "{{names}} +{{count}}",
+    "linkAndEveryone": "Link + everyone",
+    "linkAndPeople": "Link + {{names}}",
+    "spoken": {
+      "contactsAndLink": "all your contacts and anyone with the link",
+      "peopleAndLink": "{{names}} and anyone with the link"
+    },
     "label": "Who can see this: {{who}}",
     "checking": "Checking…",
     "unknown": "Not known"
@@ -194,6 +202,8 @@
       "contacts": "When you save, all your contacts will see it.",
       "people": "When you save, {{names}} will see it.",
       "link": "When you save, anyone with the link will see it.",
+      "contactsAndLink": "When you save, all your contacts and anyone with the link will see it.",
+      "peopleAndLink": "When you save, {{names}} and anyone with the link will see it.",
       "checking": "Checking who will see it when you save…",
       "unknown": "Who will see it when you save is not known right now."
     }

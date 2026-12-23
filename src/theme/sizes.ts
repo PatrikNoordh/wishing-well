@@ -9,6 +9,7 @@ export const sizes = {
   grabberWidth: 40,
   grabberHeight: 4,
   skeletonLine: 14,
+  sheetListMinHeight: 104, // a list in a sheet keeps two rows, whatever lies under it
   cameraRing: 5,
   cameraLift: 28, // how far the camera button rises above the tab bar
   cameraColumn: 74, // the button with its ring

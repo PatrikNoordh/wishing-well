@@ -58,8 +58,30 @@ describe('who sees a wish', () => {
   it('follows the main list and the categories it is in, the widest winning', () => {
     expect(seenBy('lists', 'contacts', 'private')).toEqual({ kind: 'contacts' });
     expect(seenBy('lists', 'private', 'contacts')).toEqual({ kind: 'contacts' });
-    expect(seenBy('lists', 'contacts', 'link')).toEqual({ kind: 'link' });
     expect(seenBy('lists', 'public', 'private')).toEqual({ kind: 'link' });
+  });
+
+  // Every pair of ways two lists can be shared. A link reaches those who opened it, so it never
+  // stands in for the contacts, who see the wish without it.
+  it.each<[ListShareMode, ListShareMode, object]>([
+    ['private', 'private', { kind: 'onlyMe' }],
+    ['private', 'contacts', { kind: 'contacts' }],
+    ['private', 'people', { kind: 'people', names: ['Cleo'] }],
+    ['private', 'link', { kind: 'link' }],
+    ['contacts', 'private', { kind: 'contacts' }],
+    ['contacts', 'contacts', { kind: 'contacts' }],
+    ['contacts', 'people', { kind: 'contacts' }],
+    ['contacts', 'link', { kind: 'contactsAndLink' }],
+    ['people', 'private', { kind: 'people', names: ['Bo'] }],
+    ['people', 'contacts', { kind: 'contacts' }],
+    ['people', 'people', { kind: 'people', names: ['Bo', 'Cleo'] }],
+    ['people', 'link', { kind: 'peopleAndLink', names: ['Bo'] }],
+    ['link', 'private', { kind: 'link' }],
+    ['link', 'contacts', { kind: 'contactsAndLink' }],
+    ['link', 'people', { kind: 'peopleAndLink', names: ['Cleo'] }],
+    ['link', 'link', { kind: 'link' }],
+  ])('says all who see a wish in a %s "All" and a %s category', (main, category, seen) => {
+    expect(seenBy('lists', main, category)).toEqual(seen);
   });
 
   it('ignores a category it is not in', () => {
@@ -74,6 +96,7 @@ describe('who sees a wish', () => {
   it('lets the choice on the wish win over its lists', () => {
     expect(seenBy('only_me', 'link', 'contacts')).toEqual({ kind: 'onlyMe' });
     expect(seenBy('people', 'contacts', 'link')).toEqual({ kind: 'people', names: ['Bo'] });
+    expect(seenBy('only_me', 'contacts', 'link')).toEqual({ kind: 'onlyMe' });
   });
 
   it('is only me when a list is shared with chosen people and nobody is chosen', () => {

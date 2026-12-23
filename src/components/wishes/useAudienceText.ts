@@ -7,7 +7,7 @@ import RefreshCw from 'lucide-react-native/icons/refresh-cw';
 import Users from 'lucide-react-native/icons/users';
 import { useTranslation } from 'react-i18next';
 
-import type { Audience } from '@/lib/audience';
+import type { Audience, ListAudience } from '@/lib/audience';
 import { AUDIENCE_NAMES_SHOWN } from '@/lib/constants';
 
 // Sharing icons are fixed by the design system.
@@ -16,6 +16,8 @@ const ICONS: Record<Audience['kind'], LucideIcon> = {
   contacts: Eye,
   people: Users,
   link: Link,
+  contactsAndLink: Link,
+  peopleAndLink: Link,
   checking: RefreshCw,
   unknown: CircleAlert,
 };
@@ -30,6 +32,11 @@ export function useAudienceText() {
     return rest > 0 ? t('audience.more', { names: shown, count: rest }) : shown;
   };
 
+  // What a sentence about an audience has to be told.
+  const values = (audience: Audience) => ({
+    names: 'names' in audience ? names(audience.names) : '',
+  });
+
   const short = (audience: Audience) => {
     switch (audience.kind) {
       case 'onlyMe':
@@ -40,6 +47,11 @@ export function useAudienceText() {
         return names(audience.names);
       case 'link':
         return t('audience.link');
+      // The link first: a label that is too long is cut at its end, and names say so there.
+      case 'contactsAndLink':
+        return t('audience.linkAndEveryone');
+      case 'peopleAndLink':
+        return t('audience.linkAndPeople', values(audience));
       case 'checking':
         return t('audience.checking');
       case 'unknown':
@@ -47,26 +59,26 @@ export function useAudienceText() {
     }
   };
 
+  // A screen reader has room for the whole of it.
+  const spoken = (audience: Audience) =>
+    audience.kind === 'contactsAndLink' || audience.kind === 'peopleAndLink'
+      ? t(`audience.spoken.${audience.kind}`, values(audience))
+      : short(audience);
+
   // What saving a new wish will mean, told before it happens.
-  const onSave = (audience: Audience) =>
-    audience.kind === 'people'
-      ? t('add.whenSaved.people', { names: names(audience.names) })
-      : t(`add.whenSaved.${audience.kind}`);
+  const onSave = (audience: Audience) => t(`add.whenSaved.${audience.kind}`, values(audience));
 
   return {
-    names,
+    values,
     onSave,
     label: (audience: Audience) => ({
       icon: ICONS[audience.kind],
       text: short(audience),
-      accessibilityLabel: t('audience.label', { who: short(audience) }),
+      accessibilityLabel: t('audience.label', { who: spoken(audience) }),
     }),
-    sharing: (audience: Audience) => ({
+    sharing: (audience: ListAudience) => ({
       icon: ICONS[audience.kind],
-      text:
-        audience.kind === 'people'
-          ? t('sharing.people', { names: names(audience.names) })
-          : t(`sharing.${audience.kind}`),
+      text: t(`sharing.${audience.kind}`, values(audience)),
     }),
   };
 }

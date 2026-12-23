@@ -2,8 +2,11 @@ import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tansta
 
 import { useAuth } from '@/contexts/AuthContext';
 import { createList, deleteList, fetchList, fetchLists, renameList } from '@/lib/api/lists';
+import { ApiError } from '@/lib/api/errors';
 import { fetchListShares } from '@/lib/api/listShares';
+import { watchSession } from '@/lib/api/session';
 import type { List } from '@/lib/api/types';
+import { isSameCategoryName } from '@/lib/categoryName';
 import { queryKeys } from '@/lib/queryKeys';
 import { readAgain } from '@/lib/readAgain';
 
@@ -50,9 +53,25 @@ export function useCreateList() {
   return useMutation({
     // Lets useMyAudiences see that a write is on its way.
     mutationKey: queryKeys.lists(userId, userId),
-    mutationFn: (title: string) => createList(title),
+    // My lists are read first: a try whose answer was lost may have made it, and a second one
+    // of the same name must not follow.
+    mutationFn: async (title: string) => {
+      // Nothing is written once the session that asked is over, as whoever is in now.
+      const stillSignedIn = watchSession();
+      const mine = await fetchLists(userId);
+      if (!stillSignedIn()) throw new ApiError('not_signed_in');
+      return (
+        mine.find((list) => list.title !== null && isSameCategoryName(list.title, title)) ??
+        createList(title)
+      );
+    },
     onSettled: (made) => {
-      if (made) showLists(queryClient, userId, (lists) => [...lists, made]);
+      if (made) {
+        showLists(queryClient, userId, (lists) => [
+          ...lists.filter((list) => list.id !== made.id),
+          made,
+        ]);
+      }
       readMyLists(queryClient, userId);
     },
   });

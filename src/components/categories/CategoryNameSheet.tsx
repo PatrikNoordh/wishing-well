@@ -43,8 +43,9 @@ export function CategoryNameSheet({ category, onClose, onCreated }: CategoryName
   const [saved, setSaved] = useState<List>();
   // A second press can land before the first is drawn, so the state cannot say it.
   const sending = useRef(false);
-  // Also while another write to the lists is on its way: the names are not settled.
   const writing = useIsMutating({ mutationKey: queryKeys.lists(userId, userId) }) > 0;
+  // While a write is on its way, or what it left is being read, the names are not settled.
+  const held = writing || lists.isFetching;
   const saving = create.isPending || rename.isPending;
   const locked = saving || saved !== undefined;
   const error = create.error ?? rename.error;
@@ -55,7 +56,7 @@ export function CategoryNameSheet({ category, onClose, onCreated }: CategoryName
   });
 
   const submit = () => {
-    if (sending.current || writing) return;
+    if (sending.current || held) return;
     const title = name.trim();
     if (category && title === start.trim()) return onClose();
     const found = categoryNameProblem(title, lists.data ?? [], t('wishes.main'), category?.id);
@@ -116,7 +117,7 @@ export function CategoryNameSheet({ category, onClose, onCreated }: CategoryName
       <Button
         label={t('wishForm.save')}
         loading={saving}
-        disabled={!saving && writing}
+        disabled={!saving && held}
         onPress={submit}
       />
     </Sheet>

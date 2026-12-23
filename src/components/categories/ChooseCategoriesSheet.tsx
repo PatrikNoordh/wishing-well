@@ -77,12 +77,11 @@ export function ChooseCategoriesSheet({ wish, read, onClose }: ChooseCategoriesS
             action={{ label: t('actions.retry'), onPress: retry }}
           />
         )}
+        {/* The wish's own choice is only as good as its read, like the rest. */}
         <Text style={[styles.body, { color: colors.ink }]}>
-          {wish.audience === 'lists'
-            ? t(`category.whenDone.${after.kind}`, {
-                names: after.kind === 'people' ? audienceText.names(after.names) : '',
-              })
-            : t('category.ownChoiceStays')}
+          {wish.audience !== 'lists' && after.kind !== 'checking' && after.kind !== 'unknown'
+            ? t('category.ownChoiceStays')
+            : t(`category.whenDone.${after.kind}`, audienceText.values(after))}
         </Text>
         {filing.error && <Notice kind="error" text={`${notFiled} ${t(errorKey(filing.error))}`} />}
         <Button

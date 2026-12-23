@@ -1,6 +1,6 @@
 import { useIsFocused } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { FlatList, StyleSheet, Text, View } from 'react-native';
+import { FlatList, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Empty, ErrorState, Loading } from '@/components/States';
 import { Button } from '@/components/ui/Button';
@@ -13,6 +13,7 @@ import { useMyAudiences } from '@/hooks/useMyAudiences';
 import { useWishes } from '@/hooks/useWishes';
 import { errorKey } from '@/lib/api/errors';
 import type { List } from '@/lib/api/types';
+import { sizes } from '@/theme/sizes';
 import { spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
 import { useAppTheme } from '@/theme/useAppTheme';
@@ -73,23 +74,30 @@ export function ChooseWishesSheet({ category, onClose }: ChooseWishesSheetProps)
           ListEmptyComponent={<Empty text={t('category.noWishes')} />}
           style={styles.rows}
         />
-        {error && (
-          <Notice
-            kind="error"
-            text={t(errorKey(error))}
-            action={{ label: t('actions.retry'), onPress: retry }}
-          />
-        )}
-        {/* "Only me" here is a category that shares nothing: there is nothing to say. */}
-        {audience.kind !== 'onlyMe' && (
-          <Text style={[styles.text, { color: colors.ink }]}>
-            {t(`category.sharedWhenDone.${audience.kind}`, {
-              names: audience.kind === 'people' ? audienceText.names(audience.names) : '',
-            })}
-            {ownChoiceTicked && ` ${t('category.ownChoiceExcept')}`}
-          </Text>
-        )}
-        {filing.error && <Notice kind="error" text={`${notSaved} ${t(errorKey(filing.error))}`} />}
+        {/* At a large font these may not fit: they scroll, so that "Done" stays in reach. */}
+        <ScrollView
+          testID="choose-wishes-notes"
+          style={styles.notes}
+          contentContainerStyle={styles.notesContent}
+        >
+          {error && (
+            <Notice
+              kind="error"
+              text={t(errorKey(error))}
+              action={{ label: t('actions.retry'), onPress: retry }}
+            />
+          )}
+          {filing.error && (
+            <Notice kind="error" text={`${notSaved} ${t(errorKey(filing.error))}`} />
+          )}
+          {/* "Only me" here is a category that shares nothing: there is nothing to say. */}
+          {audience.kind !== 'onlyMe' && (
+            <Text style={[styles.text, { color: colors.ink }]}>
+              {t(`category.sharedWhenDone.${audience.kind}`, audienceText.values(audience))}
+              {ownChoiceTicked && ` ${t('category.ownChoiceExcept')}`}
+            </Text>
+          )}
+        </ScrollView>
         <Button
           label={t('actions.done')}
           loading={filing.saving}
@@ -114,6 +122,8 @@ export function ChooseWishesSheet({ category, onClose }: ChooseWishesSheetProps)
 
 const styles = StyleSheet.create({
   body: { flexShrink: 1, gap: spacing.space3 },
-  rows: { flexShrink: 1 },
+  rows: { flexShrink: 1, flexGrow: 0, minHeight: sizes.sheetListMinHeight },
+  notes: { flexShrink: 1, flexGrow: 0 },
+  notesContent: { gap: spacing.space3 },
   text: typography.body,
 });

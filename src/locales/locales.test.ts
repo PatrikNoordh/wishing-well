@@ -32,6 +32,11 @@ describe('locales', () => {
     }
   });
 
+  // Swedish closes and opens with the same mark: ”Jul”.
+  it('quotes the Swedish way in sv', () => {
+    expect([...swedish].filter(([, text]) => /[“"]/.test(text))).toEqual([]);
+  });
+
   it('never translates the app name', () => {
     expect(en.app.name).toBe('Wishing Well');
     expect(sv.app.name).toBe('Wishing Well');
