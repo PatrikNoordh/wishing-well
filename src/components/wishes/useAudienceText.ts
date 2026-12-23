@@ -11,7 +11,7 @@ import type { Audience, ListAudience } from '@/lib/audience';
 import { AUDIENCE_NAMES_SHOWN } from '@/lib/constants';
 
 // Sharing icons are fixed by the design system.
-const ICONS: Record<Audience['kind'], LucideIcon> = {
+export const SHARING_ICONS: Record<Audience['kind'], LucideIcon> = {
   onlyMe: Lock,
   contacts: Eye,
   people: Users,
@@ -69,15 +69,16 @@ export function useAudienceText() {
   const onSave = (audience: Audience) => t(`add.whenSaved.${audience.kind}`, values(audience));
 
   return {
+    names,
     values,
     onSave,
     label: (audience: Audience) => ({
-      icon: ICONS[audience.kind],
+      icon: SHARING_ICONS[audience.kind],
       text: short(audience),
       accessibilityLabel: t('audience.label', { who: spoken(audience) }),
     }),
     sharing: (audience: ListAudience) => ({
-      icon: ICONS[audience.kind],
+      icon: SHARING_ICONS[audience.kind],
       text: t(`sharing.${audience.kind}`, values(audience)),
     }),
   };

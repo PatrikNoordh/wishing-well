@@ -1,0 +1,232 @@
+import { useIsMutating } from '@tanstack/react-query';
+import { useIsFocused } from 'expo-router';
+import { useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { StyleSheet, Text, View } from 'react-native';
+
+import { Empty, ErrorState, Loading } from '@/components/States';
+import { Button } from '@/components/ui/Button';
+import { Dialog } from '@/components/ui/Dialog';
+import { Notice } from '@/components/ui/Notice';
+import { OptionRow } from '@/components/ui/OptionRow';
+import { Sheet } from '@/components/ui/Sheet';
+import { SHARING_ICONS, useAudienceText } from '@/components/wishes/useAudienceText';
+import { useAuth } from '@/contexts/AuthContext';
+import { useNotice } from '@/contexts/NoticeContext';
+import { useContacts } from '@/hooks/useContacts';
+import { useIsInFront } from '@/hooks/useIsInFront';
+import { useLeaveWhen } from '@/hooks/useLeaveWhen';
+import { useLists, useMyListShares } from '@/hooks/useLists';
+import { LinkStillOnError, useShareList } from '@/hooks/useShareList';
+import { errorKey } from '@/lib/api/errors';
+import { listAudience } from '@/lib/audience';
+import { queryKeys } from '@/lib/queryKeys';
+import { choiceOf, type ShareChoice } from '@/lib/sharing';
+import { spacing } from '@/theme/spacing';
+import { typography } from '@/theme/typography';
+import { useAppTheme } from '@/theme/useAppTheme';
+
+import { ChoosePeople } from './ChoosePeople';
+
+type ShareSheetProps = { listId: string; onClose: () => void };
+
+// Who one of my lists is shared with. Nothing is written before "Done".
+export function ShareSheet({ listId, onClose }: ShareSheetProps) {
+  const { t } = useTranslation();
+  const { colors } = useAppTheme();
+  const { userId } = useAuth();
+  const focused = useIsFocused();
+  const isInFront = useIsInFront();
+  const tell = useNotice();
+  const audienceText = useAudienceText();
+  const lists = useLists(userId);
+  const shares = useMyListShares();
+  const contacts = useContacts();
+  const save = useShareList();
+  const writing = useIsMutating({ mutationKey: queryKeys.lists(userId, userId) }) > 0;
+  // Only what was tapped is held, so the rest follows what is read.
+  const [picked, setPicked] = useState<ShareChoice>();
+  const [ticks, setTicks] = useState<ReadonlyMap<string, boolean>>(new Map());
+  const [asking, setAsking] = useState(false);
+  const [saved, setSaved] = useState(false);
+  // A second press can land before the first is drawn, so the state cannot say it.
+  const sending = useRef(false);
+  useLeaveWhen(saved, onClose);
+
+  const reads = [lists, shares, contacts];
+  // What the sheet says is as old as its reads, and a write on its way changes it.
+  const known =
+    !writing && reads.every((read) => read.status === 'success' && read.fetchStatus === 'idle');
+  const readError = reads.find((read) => read.isError)?.error;
+  const retry = () => void Promise.all(reads.map((read) => read.refetch()));
+
+  const list = lists.data?.find((l) => l.id === listId);
+  // Deleted on another phone.
+  const gone = lists.isSuccess && !list;
+  // Kept for a category that is gone by the next read.
+  const [openedAs] = useState(list?.title);
+  const name = list?.title ?? openedAs ?? t('wishes.main');
+  const notSaved = t('share.notSaved', { name });
+  const title = t('share.title', { name });
+
+  const people = contacts.data?.map(({ person }) => ({
+    id: person.id,
+    name: person.display_name,
+  }));
+  const rows = shares.data?.filter((row) => row.list_id === listId).map((row) => row.person_id);
+
+  const body = () => {
+    if (gone) return <Empty text={t('category.gone')} />;
+    if (!list || !people || !rows) {
+      return readError ? <ErrorState text={t(errorKey(readError))} onRetry={retry} /> : <Loading />;
+    }
+
+    const current = choiceOf(list.share);
+    // Without a tap, the choice is what is read, and none while that is not known. The link is
+    // offered only while there is one: none is made here.
+    const selected = picked ?? (known ? current : undefined);
+    const isChosen = (id: string) => ticks.get(id) ?? rows.includes(id);
+    const chosen = people.filter(({ id }) => isChosen(id));
+    const touched = picked !== undefined || ticks.size > 0;
+    // Compared with what is read, which "Done" waits for: after a failed save too.
+    const dirty =
+      touched &&
+      (selected !== current ||
+        (selected === 'people' &&
+          (chosen.length !== rows.length || chosen.some(({ id }) => !rows.includes(id)))));
+    const nobody = selected === 'people' && chosen.length === 0;
+    const held = touched && (!known || (dirty && nobody));
+    const main = lists.data?.find((l) => l.is_main);
+    const mainAudience =
+      main && shares.data && known
+        ? listAudience(main, shares.data, people)
+        : { kind: readError ? ('unknown' as const) : ('checking' as const) };
+
+    const pick = (choice: ShareChoice) => {
+      // Nothing is chosen while the choice is on its way: it would be lost.
+      if (!sending.current) setPicked(choice);
+    };
+    const toggle = (id: string) => {
+      if (sending.current) return;
+      setPicked('people');
+      setTicks((previous) => new Map(previous).set(id, !(previous.get(id) ?? rows.includes(id))));
+    };
+
+    const send = (mayEndLink: boolean) => {
+      if (sending.current || !selected) return;
+      sending.current = true;
+      // Not mutate(): its callbacks are dropped with the sheet.
+      save
+        .mutateAsync({ listId, choice: selected, people: chosen.map(({ id }) => id), mayEndLink })
+        .then(
+          () => setSaved(true),
+          () => {
+            sending.current = false;
+            if (!isInFront()) tell(notSaved);
+          },
+        );
+    };
+    const done = () => {
+      if (sending.current) return;
+      if (!dirty) return onClose();
+      // Leaving the link shuts out everyone who has it, so it is asked first.
+      if (current === 'link' && selected !== 'link') return setAsking(true);
+      send(false);
+    };
+
+    const option = (choice: ShareChoice, description: string) => (
+      <OptionRow
+        icon={SHARING_ICONS[choice]}
+        title={t(`share.options.${choice}`)}
+        description={description}
+        selected={selected === choice}
+        onPress={() => pick(choice)}
+      />
+    );
+    const note = (text: string) => <Text style={[styles.note, { color: colors.ink }]}>{text}</Text>;
+
+    return (
+      <>
+        {option('onlyMe', t(list.is_main ? 'share.nobodyAll' : 'share.nobodyCategory'))}
+        {option('contacts', t('share.everyone'))}
+        {/* Names only once it is chosen: an earlier choice left behind shows nobody anything. */}
+        {option(
+          'people',
+          selected === 'people' && chosen.length > 0
+            ? t('share.checked', { names: audienceText.names(chosen.map((p) => p.name)) })
+            : t('share.choose'),
+        )}
+        {selected === 'people' && (
+          <ChoosePeople contacts={people} isChosen={isChosen} onToggle={toggle} />
+        )}
+        {current === 'link' && option('link', t('share.byLink'))}
+        {!selected && !readError && note(t('sharing.checking'))}
+        {readError && (
+          <Notice
+            kind="error"
+            text={t(errorKey(readError))}
+            action={{ label: t('actions.retry'), onPress: retry }}
+          />
+        )}
+        {/* "All" holds every wish, and a category's wishes are all in "All": neither choice
+            stands alone, and the words never claim fewer than can see. */}
+        {list.is_main && selected && selected !== 'onlyMe' && note(t('share.allHolds'))}
+        {list.is_main &&
+          (selected === 'onlyMe' || selected === 'people') &&
+          note(t('share.othersMaySee'))}
+        {!list.is_main && mainAudience.kind !== 'onlyMe' && (
+          <>
+            {note(t(`share.alsoInAll.${mainAudience.kind}`, audienceText.values(mainAudience)))}
+            {note(t('category.ownChoiceExcept'))}
+          </>
+        )}
+        {!list.is_main &&
+          (selected === 'onlyMe' || selected === 'people') &&
+          note(t('share.otherCategories'))}
+        {nobody && note(t('share.chooseSomeone'))}
+        {save.error && (
+          <Notice
+            kind="error"
+            text={
+              save.error instanceof LinkStillOnError
+                ? t('share.linkSinceOpened')
+                : `${notSaved} ${t(errorKey(save.error))}`
+            }
+          />
+        )}
+        <Button
+          label={t('actions.done')}
+          loading={save.isPending}
+          disabled={!save.isPending && held}
+          onPress={done}
+        />
+        {asking && current === 'link' && (
+          <Dialog
+            visible={focused}
+            title={t('share.endLinkTitle')}
+            text={t('share.endLinkText')}
+            confirmLabel={t('share.endLinkConfirm')}
+            onCancel={() => setAsking(false)}
+            onConfirm={() => {
+              setAsking(false);
+              send(true);
+            }}
+          />
+        )}
+      </>
+    );
+  };
+
+  return (
+    <Sheet visible={focused} title={title} onClose={onClose}>
+      <View testID="share-sheet" style={styles.body}>
+        {body()}
+      </View>
+    </Sheet>
+  );
+}
+
+const styles = StyleSheet.create({
+  body: { gap: spacing.space3 },
+  note: typography.caption,
+});

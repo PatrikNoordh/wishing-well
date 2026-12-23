@@ -398,7 +398,8 @@ describe('a category’s menu', () => {
     await press('button', 'Options for Home decor');
     await press('button', 'Delete category');
     expect(screen.getByRole('header', { name: 'Delete “Home decor”?' })).toBeOnTheScreen();
-    expect(screen.getByText('The category is removed. Its wishes stay in All.')).toBeOnTheScreen();
+    // The sharing is read again first.
+    expect(await sees('The category is removed. Its wishes stay in All.')).toBeOnTheScreen();
     await press('button', 'Cancel');
     expect(titles()).toContain('Home decor');
 
@@ -419,9 +420,7 @@ describe('a category’s menu', () => {
     await press('button', 'Delete category');
 
     expect(
-      screen.getByText(
-        'The category is removed and its link stops working. Its wishes stay in All.',
-      ),
+      await sees('The category is removed and its link stops working. Its wishes stay in All.'),
     ).toBeOnTheScreen();
   });
 

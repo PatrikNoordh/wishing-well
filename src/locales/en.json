@@ -163,7 +163,8 @@
       "link": "After “Done”, this category lets anyone with the link see the wishes you check.",
       "checking": "Checking who will see the wishes you check…",
       "unknown": "Who will see the wishes you check is not known right now."
-    }
+    },
+    "deleteUnsureText": "The category is removed. Its wishes stay in All. If it is shared by link, the link stops working."
   },
   "audience": {
     "onlyMe": "Only me",
@@ -186,7 +187,43 @@
     "people": "Shared with {{names}}",
     "link": "Shared with anyone who has the link",
     "checking": "Checking who can see this…",
-    "unknown": "Who can see this is not known right now"
+    "unknown": "Who can see this is not known right now",
+    "share": "Share",
+    "open": "Share “{{name}}”. {{who}}"
+  },
+  "share": {
+    "title": "Share “{{name}}”",
+    "options": {
+      "onlyMe": "Only me",
+      "contacts": "All my contacts",
+      "people": "Chosen people",
+      "link": "Anyone with the link"
+    },
+    "nobodyAll": "“All” is shared with nobody.",
+    "nobodyCategory": "This category is shared with nobody.",
+    "everyone": "All your contacts can see it, also those you add later.",
+    "choose": "Only the contacts you check.",
+    "checked": "Checked: {{names}}.",
+    "byLink": "Whoever has opened its link can see it. Your contacts need to open the link too.",
+    "allHolds": "“All” holds every wish, so they see them all. A wish with its own choice follows that instead.",
+    "othersMaySee": "Wishes in a shared category, or with their own choice, can still be seen by others.",
+    "otherCategories": "Wishes that are also in another shared category, or have their own choice, can still be seen by others.",
+    "alsoInAll": {
+      "contacts": "“All” is shared with all your contacts, so they see these wishes whatever you choose here.",
+      "people": "“All” is shared with {{names}}, so they see these wishes whatever you choose here.",
+      "link": "“All” is shared by link, so whoever has opened its link sees these wishes whatever you choose here.",
+      "checking": "Checking who can see “All”, and with it these wishes…",
+      "unknown": "Who can see “All”, and with it these wishes, is not known right now."
+    },
+    "chooseSomeone": "Check at least one person, or choose “Only me”.",
+    "endLinkTitle": "Stop sharing by link?",
+    "endLinkText": "The link stops working for everyone who has it, also for those who have already opened it.",
+    "endLinkConfirm": "Stop the link",
+    "linkSinceOpened": "This list is now shared by link. Check who sees it, then press “Done” again.",
+    "notSaved": "Who sees “{{name}}” could not be saved.",
+    "hint": "A new wish is private: nobody else sees it until you share “All” or a category it is in. Tap “Share” under a list’s name to choose who.",
+    "shareMain": "Share “{{name}}”",
+    "gotIt": "Got it"
   },
   "add": {
     "takePhoto": "Take a photo",
