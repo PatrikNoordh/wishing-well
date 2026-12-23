@@ -28,7 +28,7 @@ The profile avatar in the header of **Wishes** also opens **Me**. Icons come fro
 
 ### Onboarding (first sign-in)
 - "What's your name?" (display name, required), birthday (optional, year optional), then one sentence: "Everything you add is yours alone until you choose to share it." Then "Continue", and straight to the camera (or to the link that was opened). "Log out" leaves it.
-- Birthday is day, month and an optional year. The day must exist and, with a year, not lie ahead.
+- Birthday is day, month and an optional year. The day must exist. A year has four digits, from 1905, and does not lie ahead; a wrong year gets its own message.
 
 ### My wishes ("All")
 - Header: "All", a sharing line under it ("Only you can see this" / "Shared with all your contacts" / "Shared with Bo, Cleo +2"), tap to change.
@@ -182,6 +182,9 @@ The same words for the same things, in both languages. Docs, tickets, PRs and co
 | Language / Theme | Språk / Tema |
 | Follow the phone | Följ telefonen |
 | Swedish / English / Light / Dark | Svenska / Engelska / Ljust / Mörkt |
+| Sending… / Signing in… | Skickar… / Loggar in… |
+| Version | Version |
+| No birthday added. | Ingen födelsedag tillagd. |
 | Try again | Försök igen |
 | Done | Klar |
 | Cancel | Avbryt |
