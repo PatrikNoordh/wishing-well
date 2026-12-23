@@ -330,6 +330,13 @@ describe('a new wish', () => {
     // Who sees it is not said before the new read is in.
     expect(await screen.findByRole('button', { name: /^Kite, .*Checking…$/ })).toBeOnTheScreen();
     expect(screen.queryByText('New wish')).toBeNull();
+
+    // Its own screen too, though its read is not answered either.
+    await press('button', /^Kite,/);
+    await waitFor(() => expect(screen).toHavePathname(`/wish/${newWish().id}`));
+    expect(screen.getAllByText('Kite').length).toBeGreaterThan(0);
+    expect(screen.queryByText('New wish')).toBeNull();
+    expect(screen.queryByText('Only me')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
   });
 

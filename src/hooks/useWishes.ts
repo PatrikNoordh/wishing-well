@@ -38,14 +38,15 @@ export function useCreateWish() {
 }
 
 /**
- * Shows what a write answered in the lists already read, until they are read again. Reads on
- * their way are stopped first: they would put the old wish back.
+ * Shows what a write answered wherever the wish has already been read. `readAgain` comes right
+ * after: it stops the reads that would put the old wish back, and who sees it waits for the new.
  */
 function showWritten(queryClient: QueryClient, userId: string, written: Wish) {
-  const list = queryKeys.wishes(userId, userId);
-  void queryClient.cancelQueries({ queryKey: list });
-  queryClient.setQueryData<Wish[]>(list, (wishes) =>
+  queryClient.setQueryData<Wish[]>(queryKeys.wishes(userId, userId), (wishes) =>
     wishes?.map((wish) => (wish.id === written.id ? written : wish)),
+  );
+  queryClient.setQueryData<Wish | null>(queryKeys.wish(userId, written.id), (wish) =>
+    wish ? written : undefined,
   );
 }
 
