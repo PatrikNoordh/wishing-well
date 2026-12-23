@@ -3,8 +3,9 @@ import { addListItem, removeListItem } from './listItems';
 import { createList, deleteList, fetchLists, renameList } from './lists';
 import { PEOPLE } from './mock/seed';
 import { mock, resetMock } from './mock/server';
+import { fetchWish } from './wishes';
 
-const { owner, contact } = PEOPLE;
+const { owner, contact, otherContact, stranger } = PEOPLE;
 
 const as = (person: { id: string }) => {
   mock.userId = person.id;
@@ -119,5 +120,36 @@ describe('taking a wish out of a category', () => {
     await expect(addListItem(lamp())).rejects.toMatchObject({ code: 'not_allowed' });
 
     expect(filed()).toBe(true);
+  });
+});
+
+describe('who sees a wish of mine after its categories change', () => {
+  const sofa = () => ({ list_id: list('Christmas').id, wish_id: wish('Sofa').id });
+  const seenBy = async () => {
+    const seen = [];
+    for (const person of [contact, otherContact, stranger]) {
+      as(person);
+      if (await fetchWish(wish('Sofa').id)) seen.push(person.name);
+    }
+    as(owner);
+    return seen;
+  };
+
+  it('is those of a shared category, from when it is put in until it is taken out', async () => {
+    expect(await seenBy()).toEqual([]);
+    await addListItem(sofa());
+    expect(await seenBy()).toEqual(['Bo', 'Cleo']);
+    await removeListItem(sofa());
+    expect(await seenBy()).toEqual([]);
+  });
+
+  it('is nobody through a category that is deleted, or one that is blocked away', async () => {
+    mock.db.blocks.push({ blocker_id: owner.id, blocked_id: contact.id, created_at: '' });
+    await addListItem(sofa());
+    expect(await seenBy()).toEqual(['Cleo']);
+
+    await deleteList(sofa().list_id);
+
+    expect(await seenBy()).toEqual([]);
   });
 });
