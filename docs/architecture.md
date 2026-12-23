@@ -118,5 +118,5 @@ Inserting a row in `blocks` runs `blocks_cleanup` in the same transaction: the c
 | Who owns a row | Triggers and column grants | `rls_test.sql` checks 16, 17, 22 |
 | No secrets in the app | `EXPO_PUBLIC_*` only; secrets in Supabase and EAS | `/wish-review-pr` |
 | `app.json` and the config plugins ask for no permission the app does not use | `app.json` (`blockedPermissions`, the `expo-image-picker` options) | `src/test/appConfig.test.ts`. A permission in a package's own Android manifest is not seen by it: check it when adding the package |
-| Photos carry no location | Re-encoding on the phone | WISH-14 manual check |
+| Photos carry no location | Re-encoding on the phone | WISH-35 manual check |
 | Prices are real | Read from the shop page | WISH-23 tests, `docs/ai-eval.md` |
