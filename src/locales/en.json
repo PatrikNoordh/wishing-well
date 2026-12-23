@@ -5,12 +5,17 @@
   },
   "person": {
     "birthdayInDays_one": "Birthday in {{count}} day",
-    "birthdayInDays_other": "Birthday in {{count}} days"
+    "birthdayInDays_other": "Birthday in {{count}} days",
+    "birthdayToday": "Birthday today",
+    "allICanSee": "All I can see",
+    "goneText": "This person cannot be shown.",
+    "empty": "Nothing here yet."
   },
   "actions": {
     "back": "Back",
     "close": "Close",
-    "retry": "Try again"
+    "retry": "Try again",
+    "done": "Done"
   },
   "field": {
     "count": "{{length}}/{{max}}",
@@ -18,7 +23,8 @@
     "characters_other": "{{length}} of {{count}} characters"
   },
   "states": {
-    "loading": "Loading"
+    "loading": "Loading",
+    "offline": "No network. Showing what was loaded before."
   },
   "tabs": {
     "wishes": "Wishes",
@@ -69,14 +75,17 @@
     "networkOffline": "No network",
     "wishesOf": "Whose wishes",
     "noWishes": "No wishes to show.",
-    "ownerWishes": "{{name}}'s wishes"
+    "ownerWishes": "{{name}}'s wishes",
+    "links": "Links",
+    "inviteOwner": "Open Anna's invite",
+    "inviteStranger": "Open Dan's invite",
+    "listLink": "Open the link to Anna's Birthday"
   },
   "wishes": {
     "main": "All",
     "snap": "Snap something",
     "firstTitle": "Your first wish",
-    "emptyCategory": "Nothing in this category yet.",
-    "offline": "No network. Showing what was loaded before."
+    "emptyCategory": "Nothing in this category yet."
   },
   "wish": {
     "untitled": "New wish",
@@ -144,5 +153,34 @@
     "invalid_input": "Something is too long or not filled in correctly.",
     "network": "No network. Check the connection and try again.",
     "unknown": "Something went wrong. Try again."
+  },
+  "people": {
+    "empty": "No contacts yet.",
+    "emptyHint": "When someone sends you an invite link, open it to add them.",
+    "openInvites": "Open invites",
+    "inviteLink": "Invite link",
+    "validUntil": "Valid until {{date}}"
+  },
+  "reserve": {
+    "reserve": "I'll buy it",
+    "reserveNamed": "I'll buy it: {{title}}",
+    "reserved": "Reserved",
+    "mine": "You're buying it",
+    "undo": "Undo",
+    "undoNamed": "Undo: {{title}}"
+  },
+  "reserved": {
+    "empty": "Nothing reserved yet.",
+    "emptyHint": "Choose \"I'll buy it\" on someone's wish and it shows up here.",
+    "openInShopNamed": "Open in shop: {{title}}"
+  },
+  "invite": {
+    "title": "Invite",
+    "question": "{{name}} wants to add you as a contact.",
+    "accept": "Accept",
+    "notNow": "Not now",
+    "accepted": "You're now contacts.",
+    "acceptedText": "{{name}} chooses what you get to see.",
+    "dead": "This invite no longer works. Ask for a new one."
   }
 }

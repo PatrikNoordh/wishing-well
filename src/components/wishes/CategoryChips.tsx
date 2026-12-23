@@ -1,21 +1,19 @@
 import { ScrollView, StyleSheet } from 'react-native';
-import { useTranslation } from 'react-i18next';
 
 import { Chip } from '@/components/ui/Chip';
 import type { List } from '@/lib/api/types';
 import { spacing } from '@/theme/spacing';
 
 type CategoryChipsProps = {
-  // "All" first, as useLists gives them.
-  lists: List[];
-  selectedId: string;
-  // Without an id: "All".
+  // "All" first: the name of the chip for every wish on the screen.
+  allLabel: string;
+  categories: List[];
+  // Without one, "All" is selected.
+  selectedId?: string;
   onSelect: (categoryId?: string) => void;
 };
 
-export function CategoryChips({ lists, selectedId, onSelect }: CategoryChipsProps) {
-  const { t } = useTranslation();
-
+export function CategoryChips({ allLabel, categories, selectedId, onSelect }: CategoryChipsProps) {
   return (
     <ScrollView
       horizontal
@@ -23,12 +21,14 @@ export function CategoryChips({ lists, selectedId, onSelect }: CategoryChipsProp
       style={styles.row}
       contentContainerStyle={styles.chips}
     >
-      {lists.map((list) => (
+      <Chip label={allLabel} selected={!selectedId} onPress={() => onSelect()} />
+      {categories.map((category) => (
         <Chip
-          key={list.id}
-          label={list.title ?? t('wishes.main')}
-          selected={list.id === selectedId}
-          onPress={() => onSelect(list.is_main ? undefined : list.id)}
+          key={category.id}
+          // Only "All" has no title, and it is not among them.
+          label={category.title ?? allLabel}
+          selected={category.id === selectedId}
+          onPress={() => onSelect(category.id)}
         />
       ))}
     </ScrollView>

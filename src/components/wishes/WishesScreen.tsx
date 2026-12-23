@@ -1,20 +1,20 @@
 import { useRouter } from 'expo-router';
 import Camera from 'lucide-react-native/icons/camera';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Empty, ErrorState, Loading } from '@/components/States';
 import { Avatar } from '@/components/ui/Avatar';
 import { Icon } from '@/components/ui/Icon';
 import { ListHeader } from '@/components/ui/ListHeader';
-import { Notice } from '@/components/ui/Notice';
+import { ReadNotice } from '@/components/ui/ReadNotice';
 import { Screen } from '@/components/ui/Screen';
+import { WishGrid } from '@/components/ui/WishGrid';
 import { useAuth } from '@/contexts/AuthContext';
 import { useMyAudiences } from '@/hooks/useMyAudiences';
 import { useProfile } from '@/hooks/useProfile';
 import { useWishes } from '@/hooks/useWishes';
-import { ApiError, errorKey } from '@/lib/api/errors';
-import { TWO_COLUMN_MIN_WIDTH } from '@/lib/constants';
+import { errorKey } from '@/lib/api/errors';
 import { spacing } from '@/theme/spacing';
 
 import { CategoryChips } from './CategoryChips';
@@ -27,14 +27,12 @@ export function WishesScreen({ categoryId }: { categoryId?: string }) {
   const { t } = useTranslation();
   const router = useRouter();
   const { userId } = useAuth();
-  const { width, fontScale } = useWindowDimensions();
   const audienceText = useAudienceText();
   const profile = useProfile(userId);
   const wishes = useWishes(userId);
   const audiences = useMyAudiences(wishes.data ?? [], wishes);
   const { lists, items } = audiences;
 
-  const columns = width / fontScale >= TWO_COLUMN_MIN_WIDTH ? 2 : 1;
   // A category that is gone leaves "All" in its place.
   const selected =
     lists.data?.find((list) => list.id === categoryId) ?? lists.data?.find((list) => list.is_main);
@@ -76,23 +74,13 @@ export function WishesScreen({ categoryId }: { categoryId?: string }) {
       />
       {lists.data && selected && (
         <CategoryChips
-          lists={lists.data}
-          selectedId={selected.id}
+          allLabel={t('wishes.main')}
+          categories={lists.data.filter((list) => !list.is_main)}
+          selectedId={selected.is_main ? undefined : selected.id}
           onSelect={(category) => router.setParams({ category })}
         />
       )}
-      {/* What was loaded before stays, with a note that it may be old. */}
-      {loaded && error && (
-        <Notice
-          kind={error instanceof ApiError && error.code === 'network' ? 'quiet' : 'error'}
-          text={
-            error instanceof ApiError && error.code === 'network'
-              ? t('wishes.offline')
-              : t(errorKey(error))
-          }
-          action={{ label: t('actions.retry'), onPress: retry }}
-        />
-      )}
+      {loaded && error && <ReadNotice error={error} onRetry={retry} />}
     </View>
   );
 
@@ -113,33 +101,18 @@ export function WishesScreen({ categoryId }: { categoryId?: string }) {
 
   return (
     <Screen scroll={false} padded={false}>
-      <FlatList
-        // FlatList cannot change its number of columns in place.
-        key={columns}
-        numColumns={columns}
-        data={loaded ?? []}
-        keyExtractor={(wish) => wish.id}
-        renderItem={({ item }) => (
-          <View testID="wish-cell" style={columns === 2 ? styles.half : styles.full}>
-            <WishGridItem wish={item} audience={audiences.wishOf(item)} />
-          </View>
-        )}
-        ListHeaderComponent={header}
-        ListEmptyComponent={nothing()}
-        columnWrapperStyle={columns === 2 ? styles.columns : undefined}
-        contentContainerStyle={styles.content}
+      <WishGrid
+        wishes={loaded ?? []}
+        renderWish={(wish) => <WishGridItem wish={wish} audience={audiences.wishOf(wish)} />}
+        header={header}
+        empty={nothing()}
       />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { padding: spacing.space4, paddingBottom: spacing.space8, gap: spacing.space3 },
   header: { gap: spacing.space3 },
-  columns: { gap: spacing.space3 },
-  // Half the row each, also when the last one is alone.
-  half: { width: '48%', flexGrow: 0 },
-  full: { width: '100%' },
   avatar: {
     minWidth: spacing.space12,
     minHeight: spacing.space12,
