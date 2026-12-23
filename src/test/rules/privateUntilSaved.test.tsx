@@ -17,6 +17,7 @@ import * as wishes from '@/lib/api/wishes';
 import { i18n } from '@/lib/i18n';
 
 import { freshApp, listId, openApp, press, pressSave } from '../helpers/setupScreens';
+import { holdNextRead } from '../helpers/slowReads';
 
 jest.mock('expo-font', () => ({ useFonts: () => [true, null] }));
 jest.mock('expo-image-picker', () => ({
@@ -616,6 +617,36 @@ describe('a new wish', () => {
 
       expect(await screen.findByText(CHANGED)).toBeOnTheScreen();
       expect(newWish().audience).toBe('only_me');
+    });
+
+    // The limit: the sheet's last write cannot tell this phone's photo from another write.
+    it('can be told of a change when its photo is written during "Done", and saves on the next', async () => {
+      share(null, 'contacts');
+      const upload = holdNextRead(photos, 'uploadPhoto');
+      await openApp('/add');
+      await form();
+      await fireEvent.press(await screen.findByLabelText(/^Who can see this: /));
+      const lists = await screen.findByRole('radio', { name: /^Same as the lists,/ });
+      await waitFor(() => expect(lists).toBeEnabled());
+      await fireEvent.press(lists);
+      const write = wishes.updateWish;
+      let release = () => {};
+      jest.spyOn(wishes, 'updateWish').mockImplementationOnce(async (...args) => {
+        await new Promise<void>((resolve) => (release = resolve));
+        return write(...args);
+      });
+      await press('button', 'Done');
+      await act(() => jest.advanceTimersByTimeAsync(1000));
+      await act(async () => upload.arrive());
+      await act(() => jest.advanceTimersByTimeAsync(1000));
+      expect(newWish().image_path).not.toBeNull();
+      await act(async () => release());
+
+      expect(await screen.findByText(/has changed since you looked/)).toBeOnTheScreen();
+      expect(newWish().audience).toBe('only_me');
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Done' })).toBeEnabled());
+      await press('button', 'Done');
+      await waitFor(() => expect(newWish().audience).toBe('lists'));
     });
 
     it('has a later photo written once, as nothing hangs on it any more', async () => {

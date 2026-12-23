@@ -66,6 +66,8 @@ How Wishing Well keeps data from being lost, left half done, or seen or changed 
 - A save elsewhere that has not made its last write (still on its way, or failed half way) has left no mark on the list or wish. Under chosen people its additions and removals are seen at the read; under another choice, or made after the read, this save goes on over them. A save still on its way is then refused at its last write, if this one wrote the choice.
 - A save completed elsewhere after this one stands, as the later choice.
 
+One phone can meet the message too: if a wish's photo is written to it while "Done" on the same wish is saving, the last write is refused and the sheet says that it has changed. The next "Done" saves (`src/test/rules/privateUntilSaved.test.tsx`).
+
 
 ---
 
