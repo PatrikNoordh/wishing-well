@@ -20,7 +20,6 @@ import { fetchMyReservations, fetchReservations, reserveWish, unreserveWish } fr
 import { addWishAudience, fetchWishAudience, removeWishAudience } from './wishAudience';
 import { createWish, fetchWish, fetchWishes, updateWish } from './wishes';
 
-// A owns the wishes. B, C and E are A's contacts, D is a stranger to A (a contact of E).
 /** A file in the caller's own folder, as the app sends one. */
 async function upload(uri: string) {
   const path = newPhotoPath(mock.userId!);
@@ -28,6 +27,7 @@ async function upload(uri: string) {
   return path;
 }
 
+// A owns the wishes. B, C and E are A's contacts, D is a stranger to A (a contact of E).
 const A = 'a';
 const B = 'b';
 const C = 'c';
