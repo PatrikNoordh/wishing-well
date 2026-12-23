@@ -152,7 +152,6 @@ export function ShareSheet({ listId, onClose }: ShareSheetProps) {
     const toggle = (id: string) => {
       if (sending.current) return;
       see();
-      linkActions.dismiss();
       setPicked('people');
       setTicks((previous) => toggled(previous, id, rows.includes(id)));
     };

@@ -11,6 +11,8 @@ import { Share } from 'react-native';
 import { ApiError } from '@/lib/api/errors';
 import * as links from '@/lib/api/listLinks';
 import * as lists from '@/lib/api/lists';
+import * as openers from '@/lib/api/listOpeners';
+import * as listShares from '@/lib/api/listShares';
 import { canViewList, canViewWish } from '@/lib/api/mock/rules';
 import { PEOPLE, SEED_CODES } from '@/lib/api/mock/seed';
 import { mock } from '@/lib/api/mock/server';
@@ -43,6 +45,19 @@ afterEach(() => {
 });
 
 const settle = () => act(() => jest.advanceTimersByTimeAsync(1000));
+/** Holds the next read of the link until the test answers or fails it. */
+function holdRead() {
+  const real = links.fetchListLink;
+  const held = { answer: () => {}, fail: () => {} };
+  jest.spyOn(links, 'fetchListLink').mockImplementationOnce(
+    (id) =>
+      new Promise((resolve, reject) => {
+        held.answer = () => void real(id).then(resolve, reject);
+        held.fail = () => reject(new ApiError('network'));
+      }),
+  );
+  return held;
+}
 const reconnect = async () => {
   await act(async () => {
     onlineManager.setOnline(false);
@@ -313,6 +328,17 @@ describe('the link', () => {
     expect(button(SEND)).toBeEnabled();
   });
 
+  it('takes back what it said about "New link" once something else is chosen', async () => {
+    jest.spyOn(regenerate, 'regenerateListLink').mockRejectedValueOnce(new ApiError('network'));
+    await openShare();
+    await newLink();
+    expect(screen.getByText(/could not be confirmed/)).toBeOnTheScreen();
+
+    await fireEvent.press(radio(/^Only me,/));
+
+    expect(screen.queryByText(/could not be confirmed/)).toBeNull();
+  });
+
   it('takes back what it said about the link once something else is chosen', async () => {
     copy.mockRejectedValueOnce(new Error('no clipboard'));
     await openShare();
@@ -323,6 +349,144 @@ describe('the link', () => {
     await fireEvent.press(radio(/^Only me,/));
 
     expect(screen.queryByText(/was not copied/)).toBeNull();
+  });
+
+  it('says nothing was not copied once the phone has been given the link', async () => {
+    let done = (_: boolean) => {};
+    copy.mockImplementationOnce(() => new Promise<boolean>((resolve) => (done = resolve)));
+    await openShare();
+    await press('button', 'Copy link');
+    await settle();
+
+    await newLink();
+    await act(async () => done(true));
+    await settle();
+
+    expect(screen.queryByText(/was not copied/)).toBeNull();
+  });
+
+  it('is told as not copied when "Done" ends the link and closes the sheet', async () => {
+    await openShare();
+    const read = holdNextRead(links, 'fetchListLink');
+    await press('button', 'Copy link');
+
+    await fireEvent.press(radio(/^Only me,/));
+    await press('button', 'Done');
+    await press('button', 'Stop the link');
+    await settle();
+
+    expect(sheetTitle('Birthday')).toBeNull();
+    expect(screen.getByText('The link to “Birthday” was not copied.')).toBeOnTheScreen();
+    await act(async () => read.arrive());
+  });
+
+  it('is still copied when "Done" keeps the link and fails', async () => {
+    await openShare();
+    const read = holdNextRead(links, 'fetchListLink');
+    await press('button', 'Copy link');
+    jest.spyOn(lists, 'fetchList').mockRejectedValueOnce(new ApiError('network'));
+    await fireEvent.press(radio(LINK));
+    await press('button', 'Done');
+    await settle();
+
+    await act(async () => read.arrive());
+    await settle();
+
+    expect(copy).toHaveBeenCalledWith(url(SEED_CODES.birthdayLink));
+  });
+
+  // A hand-out that was called off ends while the next one is under way.
+  it.each(['answers', 'fails'])(
+    'leaves a newer "Copy link" alone when one that was called off %s',
+    async (how) => {
+      await openShare();
+      const first = holdRead();
+      await press('button', 'Copy link');
+      await newLink();
+      const second = holdRead();
+      await press('button', 'Copy link');
+
+      await act(async () => (how === 'fails' ? first.fail() : first.answer()));
+      await settle();
+
+      expect(button('Copy link')).toBeDisabled();
+      expect(button(SEND)).toBeDisabled();
+      await act(async () => second.answer());
+      await settle();
+      expect(copy).toHaveBeenCalledTimes(1);
+      expect(copy).toHaveBeenCalledWith(url(code('Birthday')!));
+    },
+  );
+
+  it('is neither copied nor shared while "Share" or "New link" is on its way', async () => {
+    await openShare();
+    const read = holdNextRead(links, 'fetchListLink');
+    await press('button', SEND);
+    expect(button('Copy link')).toBeDisabled();
+    await act(async () => read.arrive());
+    await settle();
+
+    const write = holdNextRead(regenerate, 'regenerateListLink');
+    await newLink();
+
+    ['Copy link', SEND, 'New link'].forEach((name) => expect(button(name)).toBeDisabled());
+    await act(async () => write.arrive());
+  });
+
+  it('is refused at once without network, and not handed out when it is back', async () => {
+    await openShare();
+    await act(async () => onlineManager.setOnline(false));
+    jest.spyOn(links, 'fetchListLink').mockRejectedValueOnce(new ApiError('network'));
+
+    await press('button', 'Copy link');
+    await settle();
+
+    expect(screen.getByText(/was not copied/)).toBeOnTheScreen();
+    await reconnect();
+    expect(copy).not.toHaveBeenCalled();
+  });
+
+  it('is not shown, nor who opened it, after a read of either fails', async () => {
+    await as(dan, () => openListLink(SEED_CODES.birthdayLink));
+    await openShare();
+    jest.spyOn(links, 'fetchListLink').mockRejectedValue(new ApiError('network'));
+    jest.spyOn(openers, 'fetchListOpeners').mockRejectedValue(new ApiError('network'));
+
+    await reconnect();
+
+    expect(screen.queryByText(url(SEED_CODES.birthdayLink))).toBeNull();
+    expect(screen.queryByText('Dan')).toBeNull();
+    expect(button('Copy link')).toBeDisabled();
+  });
+
+  it('keeps who opened it off the screen while that is read again', async () => {
+    await as(dan, () => openListLink(SEED_CODES.birthdayLink));
+    await openShare();
+    const read = holdNextRead(openers, 'fetchListOpeners');
+
+    await reconnect();
+
+    expect(screen.queryByText('Dan')).toBeNull();
+    await act(async () => read.arrive());
+  });
+
+  it('is not shown, nor who opened it, while the sheet reads the sharing', async () => {
+    await as(dan, () => openListLink(SEED_CODES.birthdayLink));
+    // Held from the start, as this query keeps the function it was given.
+    const read = holdNextRead(listShares, 'fetchMyListShares');
+    await openShare();
+    await act(async () => read.arrive());
+    await settle();
+    await settle();
+    expect(screen.getByText(url(SEED_CODES.birthdayLink))).toBeOnTheScreen();
+    read.holdAgain();
+
+    await reconnect();
+
+    expect(read.started()).toBe(true);
+    expect(screen.queryByText(url(SEED_CODES.birthdayLink))).toBeNull();
+    expect(screen.queryByText('Dan')).toBeNull();
+    await act(async () => read.arrive());
   });
 
   it('is not shown, copied or shared while the sheet reads it', async () => {
@@ -369,6 +533,29 @@ describe('the link', () => {
 });
 
 describe('"New link"', () => {
+  it('closes its question while another screen lies over the sheet', async () => {
+    await openShare();
+    await press('button', 'New link');
+
+    await act(async () => router.push('/developer'));
+    await settle();
+
+    expect(screen.queryByText('Make a new link?')).toBeNull();
+  });
+
+  it('says that none was made when another phone ended the link just before', async () => {
+    const real = regenerate.regenerateListLink;
+    jest.spyOn(regenerate, 'regenerateListLink').mockImplementationOnce(async (id) => {
+      await lists.updateListShare(id, 'private');
+      return real(id);
+    });
+    await openShare();
+
+    await newLink();
+
+    expect(screen.getByText(/so no new one was made/)).toBeOnTheScreen();
+  });
+
   it('asks first, and "Cancel" keeps the old one', async () => {
     await openShare();
 

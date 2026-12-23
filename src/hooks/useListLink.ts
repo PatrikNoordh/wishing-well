@@ -54,7 +54,7 @@ export function useCurrentListLink() {
       const ended =
         listsNow?.dataUpdateCount !== listsReads &&
         listsNow?.data?.find((list) => list.id === listId)?.share !== 'link';
-      if (link && (replaced || ended)) throw new SharingChangedError();
+      if (replaced || ended) throw new SharingChangedError();
       return link;
     },
     // What is on screen is behind when it differs.
