@@ -82,21 +82,36 @@ A small set of components that every screen uses, so the app looks and behaves l
 **Scope Boundary**
 Out of scope: screens.
 
-### WISH-5 · feat · Every screen with mock data
+### WISH-5 · feat · Mock data and the four people
 
 **Context**
-As with Lovable in mini-ATS: the whole app first, with typed mock data behind `src/lib/api/`, so the flows can be tried on a phone and in front of the family before any backend exists. Epics 1–3 then replace the mock data ticket by ticket without touching the screens. Spec: `docs/ui-spec.md`.
+The whole app first, with typed mock data behind `src/lib/api/`, so the flows can be tried on a phone and in front of the family before any backend exists. Epics 1–3 then replace the mock data ticket by ticket without touching the screens. This ticket is the data and the people. The screens were split out so each part can be reviewed.
 
 **Acceptance Criteria**
-- [ ] AC1: Every screen in `docs/ui-spec.md` exists with its loading, empty and error states: sign-in, onboarding, my lists, list, wish, add wish, people, invite, a person's lists, my reservations, settings
 - [ ] AC2: Typed data functions in `src/lib/api/` (one file per table) backed by an in-memory mock store, wrapped in TanStack Query hooks in `src/hooks/`. Screens only use hooks
 - [ ] AC3: The mock store has four people (the owner, two contacts with different shares, and a stranger) and a switcher in the developer screen to view the app as each of them. Each sees exactly what the sharing model allows; as the owner, reservations are never shown
-- [ ] AC4: Adding a wish is at most two taps from the start screen to the camera
-- [ ] AC5: Every screen works at 360 dp wide, in dark mode and with large system fonts (checked on a phone, screenshots in the PR)
+
+Moved: AC1 (every screen) and AC5 (360 dp, dark mode, large fonts) to WISH-30, WISH-31 and WISH-32, AC4 (two taps to the camera) to WISH-30, and the epic's checkpoint to WISH-32.
 
 **Scope Boundary**
-In scope: all UI with mock data.
-Out of scope: Supabase, the real camera upload, AI.
+In scope: the mock data, the data functions, the hooks and the switcher.
+Out of scope: screens, Supabase, the real camera upload, AI.
+
+### WISH-29 · chore · Add the frontend's packages in one build
+
+Tracked in #33.
+
+### WISH-30 · feat · My wishes and Add, on mock data
+
+Tracked in #34.
+
+### WISH-31 · feat · People and Reserved, on mock data
+
+Tracked in #35.
+
+### WISH-32 · feat · Sign-in, onboarding and Me, on mock data
+
+Tracked in #36.
 
 **Checkpoint:** the app runs on the developer's Android phone as a development build with mock data in Swedish and English, and CI is green. Show it to the partner and write down what they say in `docs/journal.md`.
 
@@ -203,6 +218,8 @@ Like sharing in Google Docs, and the heart of the app's privacy. Security rule 7
 - [ ] AC6: "Anyone with the link" in "Share" (`docs/decisions/0009-links-blocks-and-search.md`): the link `wishingwell://l/<code>` with "Copy link" and "Share", "New link" with a confirmation that the old one stops working, and "Opened by" with names. The glass label says "Anyone with the link" for wishes seen that way
 - [ ] AC7: Manual test: share a category by link with an account that is not a contact; it sees that list only, not an "Only me" wish in it; after "New link" it sees nothing (`rls_test.sql` checks 26–30)
 
+Note: `expo-blur` and `expo-clipboard` are added in WISH-29, so this ticket adds no package and needs no new build for them.
+
 ### WISH-14 · feat · Photos
 
 **Context**
@@ -215,6 +232,8 @@ The camera is the heart of the app: two taps from start to photo.
 - [ ] AC4: Photos are shown through signed URLs that are refreshed when they expire, with a placeholder while loading
 - [ ] AC5: Deleting a wish or changing its photo deletes the old file (photo first, then the row, so a failure never leaves a row pointing at nothing)
 - [ ] AC6: Screenshots are a first-class source: the gallery picker opens on recent images, and a screenshot of a shop page works as well as a photo (most wishes will come from window-shopping on the phone)
+
+Note: `expo-image-picker` and `expo-image-manipulator` are added in WISH-29, so this ticket adds no package and needs no new build for them.
 
 **Checkpoint:** the owner adds wishes with photos and categories on the phone, shares one category and overrides one wish; a contact in the emulator sees exactly that and nothing else.
 
@@ -390,7 +409,7 @@ Small problems and improvements noticed while working on a ticket but outside it
 
 Format: `- [ ] <What is wrong or could be better> — <file or screen> (found in WISH-<N>)`
 
-- [ ] `npm audit` reports 20 moderate advisories, all `glob`/`minimatch` (GHSA-g3hv-75wg-m249, GHSA-3g3m-2fjr-6pw4) inside Jest, `jest-expo` and `@expo/fingerprint`: build and test tooling, nothing in the app bundle. npm's only "fix" is downgrading to SDK 52; recheck on each SDK patch — `package.json` (found in WISH-1)
+- [ ] `npm audit` reports 40 advisories (23 moderate, 16 high, 1 critical), none in the seven packages from WISH-29: `glob`/`minimatch` in Jest, `cross-spawn` (the critical one, Windows only), `plist` and `parse5` in build and test tooling, and `css-what` under `react-native-svg`. npm's fix for the Expo ones is downgrading the SDK; try `npm audit fix` for the rest and recheck on each SDK patch — `package.json` (found in WISH-1, updated in WISH-29)
 - [ ] The splash screen is still the template's blue (`#208AEF`) with the Expo logo, then the app opens in cream — `app.json` (found in WISH-3)
 
 

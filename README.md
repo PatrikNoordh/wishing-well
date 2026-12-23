@@ -28,7 +28,7 @@ Claude Code writes the code. I plan the work, set the rules, review every change
 
 ## Stack
 
-- **App:** Expo (React Native) with TypeScript and Expo Router, one codebase for Android and iPhone
+- **App:** Expo (React Native) with TypeScript and Expo Router, one codebase for Android and iPhone. TanStack Query for data, zod for validation
 - **Backend:** Supabase — Postgres with Row Level Security, Auth with email codes, Storage, Edge Functions (Deno)
 - **AI:** behind one interface, so the provider can be swapped; measured with a fixed set of test photos ([`docs/ai-eval.md`](docs/ai-eval.md))
 - **Builds:** EAS Build; Android APK for the family first

@@ -258,11 +258,11 @@ Next stage, without a mode: **docs** → `/wish-self-review` here. **Normal or r
 
 ## Auto mode
 
-One ticket, stages 1 to 4 in a row, one answer at the end. It works as a rush of one: after Step 7, follow `wish-rush` Step 2 from **Review**, with its § Reviewers, its limit of two pre-push rounds and its Step 3. This session is the build agent, so it fixes the findings itself. Base is `origin/main`.
+One ticket, stages 1 to 4 in a row, one answer at the end. It works as a rush of one: after Step 7, follow `wish-rush` Step 3 from **Review**, with its § Reviewers, its limit of two pre-push rounds and its Step 4. This session is the build agent, so it fixes the findings itself. Base is `origin/main`.
 
 Run again after a stop: look at the branch and the stage folder, and go on with the first stage that has no report on `HEAD`.
 
-End with the message in `wish-rush` Step 4, for this ticket. A yes starts `/wish-git-ship`, and the merge follows `CLAUDE.md` § Merging.
+End with the message in `wish-rush` Step 5, for this ticket. A yes starts `/wish-git-ship`, and the merge follows `CLAUDE.md` § Merging.
 
 ---
 

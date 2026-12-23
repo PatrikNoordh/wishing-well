@@ -47,6 +47,7 @@ Later epics add offers (shop, price, link and where it came from) and AI suggest
 
 - Write the code. Don't hand me code to type. Be short and direct, and don't teach unless I ask (`/wish-explain`).
 - Don't ask what the issue, the docs or the code already answers. If something small is unclear, take the simplest option that fits the spec, say so in the summary and go on.
+- Stay in this project. Never change, commit in or push to another folder or repo, and read one only when I name it. On GitHub, touch only this repo. Use no other account or connected service (mail, calendar, cloud) for this work. Subagents follow the same rule.
 - Save questions and collect them. One message with everything you need beats five stops.
 - Keep facts and guesses apart. A claim about the code was read or run now; otherwise it says "to verify".
 - When I have to run a command, put one plain line above it: what it does and what I should see.
@@ -77,6 +78,7 @@ Quality over speed. Do every ticket the way a careful senior engineer would:
 - A development build on the phone, never Expo Go: the app uses native modules Expo Go does not have
 - Styling with `StyleSheet` and the theme in `src/theme/` (colours for light and dark, spacing, radii, type). No UI kit (`docs/decisions/0006-styling.md`)
 - TanStack Query for data, zod for validation, i18next with `expo-localization` for Swedish and English
+- On the phone: `expo-image-picker` (camera and gallery), `expo-image-manipulator` (smaller photos without location), `expo-blur`, `expo-clipboard`, and `expo-sqlite` for the little the app remembers between starts. A new permission is a decision: `src/test/appConfig.test.ts` fails when a config plugin adds one
 - `@supabase/supabase-js` with the session stored as in Supabase's Expo guide
 - Jest with `jest-expo` and React Native Testing Library for unit and component tests. Maestro for end-to-end tests from epic 7
 - ESLint (Expo config) and Prettier. npm with `package-lock.json`
@@ -181,7 +183,7 @@ English is the working language. Everything in this repo is written in English: 
 
 ## Workflow
 
-- **Tickets:** GitHub issues titled `[WISH-<N>] ...`. One ticket per branch. PRs close their issue with `Closes #<n>`.
+- **Tickets:** GitHub issues titled `[WISH-<N>] ...`. One ticket per branch. A ticket too big to review is split into several tickets first. PRs close their issue with `Closes #<n>`.
 - **Skills:** the project skills in `.claude/skills/` run the workflow (§ Skills). Use them instead of personal skills with similar names.
 - **Branch:** `wish/WISH-<N>-short-description`
 - **Commit:** `(MODEL_NAME) <type> [WISH-<N>] description`. Types: feat, fix, style, refactor, chore, docs, test. Work without a ticket, such as the workflow itself, uses one word for the area in both places: `wish/<short-name>` and `[setup]`.
@@ -198,7 +200,7 @@ English is the working language. Everything in this repo is written in English: 
 - **Native changes need a new development build.** A PR that adds a native module or changes `app.json` plugins says so, and the developer builds and installs the new development build before testing.
 - **Data safety:** `/wish-review-pr` runs `/wish-data-safety` in diff mode. A 🔴 risk is a blocker fixed on the branch; a change to a chain, policy or guard updates `docs/data-safety.md` in the same PR. `/wish-epic-close` runs the full mode.
 - **Pull requests** target `main` with the template: the squash message as the description, and the PR report as a comment (what changed, acceptance criteria covered, manual test steps, tradeoffs, review findings). CI must be green. The title follows the commit convention, because title and description become the squash commit on `main` (§ GitHub).
-- **Ask before:** adding a dependency, adding a native module, changing the database schema outside a ticket, deleting files, writing to the remote database, running anything on EAS, pushing, or opening a PR. Running `/wish-git-ship` is the developer's request to push and open a PR. What the ticket itself names is already approved.
+- **Ask before:** adding a dependency, adding a native module, changing the database schema outside a ticket, deleting files, writing to the remote database, running anything on EAS, pushing, or opening a PR. Running `/wish-git-ship` is the developer's request to push and open a PR. What the ticket itself or an approved rush plan names is already approved.
 
 ## Checks
 
@@ -242,7 +244,7 @@ Every change goes through these. Each stage catches what the one before missed, 
 The highest level in the diff decides. Unsure means risky.
 
 - **Fresh** means a new session, or a new subagent that is not a fork: it has not seen the build. Reviewer model: `opus`. It is named only here.
-- **Rush:** `/wish-rush` runs stages 1 to 4 for one ticket after another, each branch stacked on the one before, and ends with one question: ship them? It goes frontend first: until Supabase is connected, everything that can be tried on mock data is built before the backend. `/wish-implement-ticket WISH-<N> auto` does the same for a single ticket.
+- **Rush:** `/wish-rush` first works out a plan in `.wish/plan.md` and waits for the developer's yes. Then it runs stages 1 to 4 for one ticket after another, each branch stacked on the one before, and ends with one question: ship them? It goes frontend first: until Supabase is connected, everything that can be tried on mock data is built before the backend. `/wish-implement-ticket WISH-<N> auto` does the same for a single ticket.
 - **Stage folder:** `.wish/WISH-<N>/`, ignored by git and kept across restarts. The stages hand over through it: `build.md`, `review.md`, `self-review.md`, `prepush.md`, `pr.md` (the squash message), `report.md` (the PR report). Each report names the full commit it covers. `.wish/rush.md` is the rush log. No secrets or personal data in them.
 - **Base:** a stacked branch is compared with the commit it started from (its Base in `.wish/rush.md`), not with `origin/main`, or the review covers other tickets too.
 
@@ -287,7 +289,7 @@ gh pr merge <PR number> --squash --match-head-commit <full commit>
 | Skill | When |
 |---|---|
 | `/wish-start` | Start of a session: where things stand and what's next |
-| `/wish-rush` | **Build as many tickets as possible in a row, then ask once to ship them** |
+| `/wish-rush` | **Plan, then build as many tickets as possible in a row and ask once to ship them.** `plan`: only the plan |
 | `/wish-implement-ticket` | Stage 1: build one ticket. With `auto`: stages 1 to 4 |
 | `/wish-review-pr` | Stage 2: fresh review |
 | `/wish-self-review` | Stage 3: fix the findings, test the tests |
