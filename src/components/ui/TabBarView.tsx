@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { TAB_LABEL_MAX_SCALE } from '@/lib/constants';
 import { radii } from '@/theme/radii';
 import { borderWidths, pressedScale, sizes } from '@/theme/sizes';
 import { spacing } from '@/theme/spacing';
@@ -55,13 +56,18 @@ export function TabBarView({ activeTab, onTabPress, onCameraPress }: TabBarViewP
         onPress={() => onTabPress(name)}
         style={styles.tab}
       >
-        <View style={[styles.pill, selected && { backgroundColor: colors.peach }]}>
+        <View
+          // Always a background: on Android one added after the first drawing gets square corners.
+          testID="tab-pill"
+          style={[styles.pill, { backgroundColor: selected ? colors.peach : 'transparent' }]}
+        >
           <Icon icon={TABS[name].icon} color={color} />
         </View>
-        {/* Shrinks to the tab's width at large font sizes instead of being cut off. */}
+        {/* Shrinks to the tab's width instead of being cut off. */}
         <Text
           numberOfLines={1}
           adjustsFontSizeToFit
+          maxFontSizeMultiplier={TAB_LABEL_MAX_SCALE}
           style={[styles.label, { color: colors[color] }]}
         >
           {label}
