@@ -26,7 +26,7 @@ export const emptyWishForm: WishForm = {
 
 const SCHEME = /^([a-z][a-z0-9+.-]*):\/\//i;
 // A host with a dot and no "name@" in front, then anything without spaces.
-const WEB_ADDRESS = /^https?:\/\/[^\s/?#@]+\.[^\s/?#@]+([/?#]\S*)?$/;
+const WEB_ADDRESS = /^https?:\/\/[^\s/?#@:,.]+(\.[^\s/?#@:,.]+)+\.?(:\d+)?([/?#]\S*)?$/;
 
 /** "example.com" gets "https://" in front, and the database wants the scheme in small letters. */
 function withScheme(typed: string) {

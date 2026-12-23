@@ -65,6 +65,8 @@ describe('the wish form', () => {
     ['http://example.com', 'http://example.com'],
     ['HTTPS://Example.com/A', 'https://Example.com/A'],
     ['example.com/go?to=https://other.example', 'https://example.com/go?to=https://other.example'],
+    ['example.com:8080/a', 'https://example.com:8080/a'],
+    ['sk\u00e5ne.example/a,b;c(1)', 'https://sk\u00e5ne.example/a,b;c(1)'],
   ])('writes the link %j as %j', (url, written) => {
     expect(fields({ url }).url).toBe(written);
   });
@@ -74,6 +76,13 @@ describe('the wish form', () => {
     'javascript:alert(1)',
     'mailto:bo@example.com',
     'just words',
+    'https:example.com',
+    'http:/example.com',
+    'https//example.com',
+    'javascript:alert(1.5)',
+    'example.com:abc',
+    'www,example.com',
+    'example..com',
     'https://',
     'Look at https://example.com',
     `example.com/${'a'.repeat(2040)}`,
