@@ -183,7 +183,8 @@
     },
     "label": "Vem ser den: {{who}}",
     "checking": "Kollar…",
-    "unknown": "Okänt"
+    "unknown": "Okänt",
+    "open": "Vem ser ”{{title}}”: {{who}}"
   },
   "sharing": {
     "onlyMe": "Bara du ser",
@@ -250,7 +251,8 @@
       "peopleAndLink": "När du sparar ser {{names}} och alla med länken den.",
       "checking": "Kollar vem som ser den när du sparar…",
       "unknown": "Vem som ser den när du sparar är okänt just nu."
-    }
+    },
+    "choiceStays": "Att spara ändrar inte vem som ser den."
   },
   "wishForm": {
     "titleLabel": "Titel",
@@ -371,5 +373,23 @@
     "notSavedOf": "Bilden till ”{{title}}” kunde inte sparas.",
     "newer": "”{{title}}” har redan en nyare bild, så din användes inte.",
     "wishNotSaved": "Din nya önskan kunde inte sparas. Lägg till den igen."
+  },
+  "wishShare": {
+    "title": "Vem ser den?",
+    "options": {
+      "lists": "Som listorna",
+      "people": "Bara utvalda",
+      "only_me": "Bara jag"
+    },
+    "nobody": "Ingen annan ser den.",
+    "via": {
+      "contacts": "Via {{list}}: alla dina kontakter",
+      "people": "Via {{list}}: {{names}}",
+      "link": "Via {{list}}: alla med länken",
+      "none": "Listorna delas inte, så ingen annan ser den den vägen."
+    },
+    "wins": "Ditt val här gäller före listorna.",
+    "byLink": "Den som kom via länk och inte är din kontakt kan inte kryssas i och ser den inte.",
+    "notSaved": "Vem som ser ”{{title}}” kunde inte sparas."
   }
 }

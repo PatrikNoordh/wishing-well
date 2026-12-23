@@ -105,7 +105,7 @@ describe('a new wish', () => {
 
     await waitFor(() => expect(newWish().audience).toBe('lists'));
     expect(written.mock.calls).toEqual([
-      [newWish().id, { title: 'Kite', ...EMPTY, audience: 'lists' }],
+      [newWish().id, { title: 'Kite', ...EMPTY, audience: 'lists' }, 'only_me'],
     ]);
     expect(await seenBy(person)).toEqual({ title: 'Kite', items, photo: 'file:///small.jpg' });
   });
@@ -317,6 +317,124 @@ describe('a new wish', () => {
     await waitFor(() => expect(newWish().title).toBe('Kite'));
     expect(written.mock.calls).toEqual([[newWish().id, { title: 'Kite', ...EMPTY }]]);
     expect(newWish().audience).toBe('people');
+  });
+
+  describe('whose owner has chosen who sees it', () => {
+    const radio = (name: RegExp) => screen.getByRole('radio', { name });
+    const STAYS = 'Saving does not change who can see it.';
+    const read = () =>
+      waitFor(() =>
+        expect(screen.getAllByRole('radio').some((r) => r.props.accessibilityState.checked)).toBe(
+          true,
+        ),
+      );
+
+    /** The form of a new wish under a shared "All", with "Who can see this?" open over it. */
+    async function openSheet() {
+      share(null, 'contacts');
+      await openApp('/add');
+      await form();
+      await fireEvent.press(await screen.findByLabelText('Who can see this: Only me'));
+      await read();
+    }
+
+    async function done() {
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Done' })).toBeEnabled());
+      await press('button', 'Done');
+      await waitFor(() => expect(screen.queryByRole('radio')).toBeNull());
+    }
+
+    it('keeps "Only me" chosen with "Done"', async () => {
+      await openSheet();
+
+      await done();
+
+      expect(await screen.findByText(STAYS)).toBeOnTheScreen();
+      expect(screen.queryByText(/When you save/)).toBeNull();
+      await save();
+      await waitFor(() => expect(newWish().title).toBe('Kite'));
+      expect(newWish().audience).toBe('only_me');
+      expect(await seenBy(contact)).toEqual(NOTHING);
+    });
+
+    it('keeps "Only me" chosen after sharing it', async () => {
+      await openSheet();
+      await fireEvent.press(radio(/^Same as the lists,/));
+      await done();
+      expect(newWish().audience).toBe('lists');
+      await fireEvent.press(await screen.findByLabelText('Who can see this: Everyone'));
+      await read();
+      await fireEvent.press(radio(/^Only me,/));
+      await done();
+
+      await save();
+
+      await waitFor(() => expect(newWish().title).toBe('Kite'));
+      expect(newWish().audience).toBe('only_me');
+    });
+
+    it('keeps the chosen people', async () => {
+      await openSheet();
+      await fireEvent.press(radio(/^Only chosen people,/));
+      await fireEvent.press(screen.getByRole('checkbox', { name: contact.name }));
+      await done();
+
+      await save();
+
+      await waitFor(() => expect(newWish().title).toBe('Kite'));
+      expect(newWish().audience).toBe('people');
+      expect((await seenBy(otherContact)).title).toBeNull();
+    });
+
+    it('shares on "Save" when the sheet was only closed', async () => {
+      await openSheet();
+      await fireEvent.press(radio(/^Only me,/));
+      await press('button', 'Close');
+
+      await save();
+
+      await waitFor(() => expect(newWish().audience).toBe('lists'));
+    });
+
+    it('keeps a choice made on another phone that the form has not read', async () => {
+      share(null, 'contacts');
+      await openApp('/add');
+      await form();
+      await screen.findByText('When you save, all your contacts will see it.');
+      newWish().audience = 'people';
+
+      await save();
+
+      await waitFor(() => expect(newWish().title).toBe('Kite'));
+      expect(newWish().audience).toBe('people');
+    });
+
+    it('cannot be chosen over while its save is on the way', async () => {
+      await openApp('/add');
+      await form();
+      await screen.findByText('Only you can see it now.');
+      jest.spyOn(wishes, 'updateWish').mockReturnValue(never());
+
+      await save();
+      await fireEvent.press(screen.getByLabelText(/^Who can see this: /));
+
+      expect(screen.queryByRole('radio')).toBeNull();
+    });
+
+    it('can be shared from the sheet when it was left unsaved', async () => {
+      share(null, 'contacts');
+      await openApp('/add');
+      await form();
+      await press('button', 'Back');
+      await fireEvent.press(
+        await screen.findByRole('button', { name: 'Who can see “New wish”: Only me' }),
+      );
+      await read();
+      await fireEvent.press(radio(/^Same as the lists,/));
+      await done();
+
+      expect((await seenBy(contact)).title).toBe('New wish');
+    });
   });
 
   it('shows its new name when the save is answered, though the reads after it are not', async () => {

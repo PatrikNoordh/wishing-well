@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router';
+import Eye from 'lucide-react-native/icons/eye';
 import Folder from 'lucide-react-native/icons/folder';
 import Pencil from 'lucide-react-native/icons/pencil';
 import Trash from 'lucide-react-native/icons/trash-2';
@@ -16,11 +17,16 @@ import { useIsInFront } from '@/hooks/useIsInFront';
 import { errorKey } from '@/lib/api/errors';
 import type { Wish } from '@/lib/api/types';
 
-type WishActionsProps = { wish: Wish; read: ReturnType<typeof useWish>; onDeleted: () => void };
+type WishActionsProps = {
+  wish: Wish;
+  read: ReturnType<typeof useWish>;
+  onDeleted: () => void;
+  onShare: () => void;
+};
 
-// "Edit", "Categories" and "Delete wish". The question before deleting is the same for every
+// "Edit", "Categories", "Who can see this?" and "Delete wish". The question before deleting is the same for every
 // wish: the owner must not be able to tell a reserved one from any other.
-export function WishActions({ wish, read, onDeleted }: WishActionsProps) {
+export function WishActions({ wish, read, onDeleted, onShare }: WishActionsProps) {
   const { t } = useTranslation();
   const router = useRouter();
   const remove = useDeleteWish();
@@ -48,6 +54,13 @@ export function WishActions({ wish, read, onDeleted }: WishActionsProps) {
         onPress={() => setFiling(true)}
       />
       {filing && <ChooseCategoriesSheet wish={wish} read={read} onClose={() => setFiling(false)} />}
+      <Button
+        label={t('wishShare.title')}
+        icon={Eye}
+        variant="secondary"
+        disabled={remove.isPending}
+        onPress={onShare}
+      />
       <Button
         label={remove.isPending ? t('wish.deleting') : t('wish.delete')}
         icon={Trash}

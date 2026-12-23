@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { WishShareSheet } from '@/components/sharing/WishShareSheet';
 import { Empty, ErrorState, Loading } from '@/components/States';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -11,6 +13,7 @@ import { useWishPhoto } from '@/hooks/useWishPhoto';
 import { useWish } from '@/hooks/useWishes';
 import { errorKey } from '@/lib/api/errors';
 import type { Wish } from '@/lib/api/types';
+import { wasChosen } from '@/lib/chosenWishes';
 import { NAMED_WISH_AUDIENCE, NEW_WISH_AUDIENCE } from '@/lib/constants';
 import { emptyWishForm } from '@/lib/wishForm';
 import { spacing } from '@/theme/spacing';
@@ -43,8 +46,11 @@ function Fields({ wish, read, onSaved }: FieldsProps) {
   // Empty, not the placeholder title, so the name can be typed right away.
   const form = useWishForm(emptyWishForm);
   const audience = audiences.wishOf(wish);
-  // Until the first save the wish is only the owner's, and saving decides who else gets it.
-  const unsaved = wish.audience === NEW_WISH_AUDIENCE;
+  const [sharing, setSharing] = useState(false);
+  // Until the first save the wish is only the owner's, and saving decides who else gets it,
+  // unless the owner has answered "Who can see this?" already.
+  const notShared = wish.audience === NEW_WISH_AUDIENCE;
+  const unsaved = notShared && !wasChosen(wish.id);
   const afterSave = audiences.wishOf({ ...wish, audience: NAMED_WISH_AUDIENCE });
   // Saving shares the wish, so it waits until the form can say with whom.
   const held = unsaved && (afterSave.kind === 'checking' || afterSave.kind === 'unknown');
@@ -55,17 +61,25 @@ function Fields({ wish, read, onSaved }: FieldsProps) {
     if (held) return;
     const fields = form.read();
     if (!fields) return;
-    save({
-      ...fields,
-      // Who the owner has chosen since is their choice, and stays.
-      ...(unsaved && { audience: NAMED_WISH_AUDIENCE }),
-    });
+    // Asked again here: the answer may have been given since the form was last drawn.
+    const shares = notShared && !wasChosen(wish.id);
+    save(
+      // Who the owner has chosen is their choice, and stays.
+      { ...fields, ...(shares && { audience: NAMED_WISH_AUDIENCE }) },
+      shares ? NEW_WISH_AUDIENCE : undefined,
+    );
   };
 
   return (
     <>
       <Card>
-        <WishPhoto uri={photo.uri} status={photo.status} label={audienceText.label(audience)} />
+        <WishPhoto
+          uri={photo.uri}
+          status={photo.status}
+          label={audienceText.label(audience)}
+          // Not while the form is on its way: its save would land over the choice.
+          onPressLabel={() => !settled && setSharing(true)}
+        />
       </Card>
       <PhotoControls wish={wish} disabled={settled} />
       {readError && (
@@ -88,10 +102,19 @@ function Fields({ wish, read, onSaved }: FieldsProps) {
           )}
         </View>
       )}
+      {notShared && !unsaved && (
+        <View style={styles.sharing}>
+          {audience.kind === 'onlyMe' && (
+            <Text style={[styles.body, { color: colors.ink }]}>{t('add.onlyYouNow')}</Text>
+          )}
+          <Text style={[styles.body, { color: colors.ink }]}>{t('add.choiceStays')}</Text>
+        </View>
+      )}
       <WishFields form={form} disabled={settled} onSubmit={submit} />
       {error && <Notice kind="error" text={t(errorKey(error))} />}
       <Button label={t('wishForm.save')} loading={saving} disabled={held} onPress={submit} />
       <DiscardGuard active={form.changed && !settled} />
+      {sharing && <WishShareSheet wishId={wish.id} onClose={() => setSharing(false)} />}
     </>
   );
 }

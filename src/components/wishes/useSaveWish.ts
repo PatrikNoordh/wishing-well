@@ -34,7 +34,7 @@ export function useSaveWish(wish: Wish, onSaved: () => void) {
      * can be typed. After a failure it can again.
      */
     settled: saved || (sent && !update.isError),
-    save: (changes: WishChanges) => {
+    save: (changes: WishChanges, audienceWas?: Wish['audience']) => {
       if (sending.current) return;
       sending.current = true;
       // Nothing to write is as good as written.
@@ -44,7 +44,7 @@ export function useSaveWish(wish: Wish, onSaved: () => void) {
       }
       setSent(true);
       // Not mutate(): its callbacks are dropped with the screen.
-      update.mutateAsync({ wishId: wish.id, changes }).then(
+      update.mutateAsync({ wishId: wish.id, changes, audienceWas }).then(
         () => setSaved(true),
         () => {
           sending.current = false;

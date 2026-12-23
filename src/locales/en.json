@@ -183,7 +183,8 @@
     },
     "label": "Who can see this: {{who}}",
     "checking": "Checking…",
-    "unknown": "Not known"
+    "unknown": "Not known",
+    "open": "Who can see “{{title}}”: {{who}}"
   },
   "sharing": {
     "onlyMe": "Only you can see this",
@@ -250,7 +251,8 @@
       "peopleAndLink": "When you save, {{names}} and anyone with the link will see it.",
       "checking": "Checking who will see it when you save…",
       "unknown": "Who will see it when you save is not known right now."
-    }
+    },
+    "choiceStays": "Saving does not change who can see it."
   },
   "wishForm": {
     "titleLabel": "Title",
@@ -371,5 +373,23 @@
     "notSavedOf": "The photo of “{{title}}” could not be saved.",
     "newer": "“{{title}}” has a newer photo already, so yours was not used.",
     "wishNotSaved": "Your new wish could not be saved. Add it again."
+  },
+  "wishShare": {
+    "title": "Who can see this?",
+    "options": {
+      "lists": "Same as the lists",
+      "people": "Only chosen people",
+      "only_me": "Only me"
+    },
+    "nobody": "Nobody else sees it.",
+    "via": {
+      "contacts": "Via {{list}}: all your contacts",
+      "people": "Via {{list}}: {{names}}",
+      "link": "Via {{list}}: anyone with the link",
+      "none": "Its lists are not shared, so this lets nobody else see it."
+    },
+    "wins": "Your choice here wins over the lists.",
+    "byLink": "Someone who came by link and is not your contact cannot be checked, so they do not see it.",
+    "notSaved": "Who can see “{{title}}” could not be saved."
   }
 }

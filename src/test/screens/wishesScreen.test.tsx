@@ -186,7 +186,7 @@ describe('my wishes', () => {
       const grid = words();
       await fireEvent.press(await card(/^Cookbook/));
       await screen.findByText(/Categories: Christmas/);
-      await screen.findByLabelText(/Who can see this/);
+      await screen.findByLabelText(/^Who can see this: /);
       const wish = words();
       await app.unmount();
       return { grid, wish };

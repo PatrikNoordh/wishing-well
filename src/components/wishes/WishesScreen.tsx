@@ -10,6 +10,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { CategorySheets, type OpenCategorySheet } from '@/components/categories/CategorySheets';
 import { ShareSheet } from '@/components/sharing/ShareSheet';
 import { SharingHint } from '@/components/sharing/SharingHint';
+import { WishShareSheet } from '@/components/sharing/WishShareSheet';
 import { Empty, ErrorState, Loading } from '@/components/States';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
@@ -44,6 +45,8 @@ export function WishesScreen({ categoryId }: { categoryId?: string }) {
   const [open, setOpen] = useState<OpenCategorySheet>();
   // The list whose sharing is open.
   const [shared, setShared] = useState<string>();
+  // The wish whose sharing is open.
+  const [sharedWish, setSharedWish] = useState<string>();
 
   // A category that is gone leaves "All" in its place.
   const selected =
@@ -157,7 +160,13 @@ export function WishesScreen({ categoryId }: { categoryId?: string }) {
     <Screen scroll={false} padded={false}>
       <WishGrid
         wishes={loaded ?? []}
-        renderWish={(wish) => <MyWishCard wish={wish} audience={audiences.wishOf(wish)} />}
+        renderWish={(wish) => (
+          <MyWishCard
+            wish={wish}
+            audience={audiences.wishOf(wish)}
+            onShare={() => setSharedWish(wish.id)}
+          />
+        )}
         header={header}
         empty={nothing()}
       />
@@ -168,6 +177,13 @@ export function WishesScreen({ categoryId }: { categoryId?: string }) {
         onShare={(list) => setShared(list.id)}
       />
       {shared && <ShareSheet key={shared} listId={shared} onClose={() => setShared(undefined)} />}
+      {sharedWish && (
+        <WishShareSheet
+          key={sharedWish}
+          wishId={sharedWish}
+          onClose={() => setSharedWish(undefined)}
+        />
+      )}
     </Screen>
   );
 }

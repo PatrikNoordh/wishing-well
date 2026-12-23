@@ -1,7 +1,7 @@
 import { BlurView } from 'expo-blur';
 import type { LucideIcon } from 'lucide-react-native';
 import type { ComponentProps } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { radii } from '@/theme/radii';
 import { borderWidths, glass } from '@/theme/sizes';
@@ -18,18 +18,26 @@ export type GlassLabelProps = {
   accessibilityLabel: string;
   // The BlurTargetView behind the label, which Android needs to blur anything.
   blurTarget: ComponentProps<typeof BlurView>['blurTarget'];
+  // Opens "Who can see this?". The button is 48 dp to touch, larger than what is drawn.
+  onPress?: () => void;
 };
 
-// Who sees a wish, on its photo. For the owner only, and not a button yet (WISH-33). The fill
-// alone is readable where the phone cannot blur.
-export function GlassLabel({ icon, text, accessibilityLabel, blurTarget }: GlassLabelProps) {
+// Who sees a wish, on its photo. For the owner only. The fill alone is readable where the
+// phone cannot blur.
+export function GlassLabel({
+  icon,
+  text,
+  accessibilityLabel,
+  blurTarget,
+  onPress,
+}: GlassLabelProps) {
   const { colors, isDark } = useAppTheme();
 
-  return (
+  const pill = (
     <View
-      accessible
-      accessibilityLabel={accessibilityLabel}
-      style={[styles.pill, { borderColor: colors.glassLine }]}
+      accessible={!onPress}
+      accessibilityLabel={onPress ? undefined : accessibilityLabel}
+      style={[styles.pill, !onPress && styles.corner, { borderColor: colors.glassLine }]}
     >
       <BlurView
         blurTarget={blurTarget}
@@ -45,14 +53,34 @@ export function GlassLabel({ icon, text, accessibilityLabel, blurTarget }: Glass
       </Text>
     </View>
   );
+
+  if (!onPress) return pill;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      onPress={onPress}
+      style={styles.button}
+    >
+      {pill}
+    </Pressable>
+  );
 }
 
 const styles = StyleSheet.create({
-  pill: {
+  corner: { position: 'absolute', top: spacing.space2, left: spacing.space2, maxWidth: '90%' },
+  // The corner of the photo, with room around the pill: Android gives no touch outside a view.
+  button: {
     position: 'absolute',
-    top: spacing.space2,
-    left: spacing.space2,
-    maxWidth: '90%',
+    top: 0,
+    left: 0,
+    maxWidth: '95%',
+    minWidth: spacing.space12,
+    minHeight: spacing.space12,
+    alignItems: 'flex-start',
+    padding: spacing.space2,
+  },
+  pill: {
     minHeight: glass.labelHeight,
     flexDirection: 'row',
     alignItems: 'center',
