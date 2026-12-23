@@ -15,7 +15,7 @@ import { createInvite, fetchInvites } from './invites';
 import { fetchListItems } from './listItems';
 import { fetchListLinkAccess } from './listLinkAccess';
 import { fetchListLink } from './listLinks';
-import { addListShare, fetchListShares, removeListShare } from './listShares';
+import { addListShare, fetchListShares, fetchMyListShares, removeListShare } from './listShares';
 import { fetchLists, updateListShare } from './lists';
 import { emptyDb } from './mock/db';
 import { canSeeProfile, canViewList, canViewWish } from './mock/rules';
@@ -26,7 +26,12 @@ import { fetchProfile, updateProfile } from './profiles';
 import { regenerateListLink } from './regenerateListLink';
 import { fetchReservations, reserveWish } from './reservations';
 import { setSessionUserId } from './session';
-import { addWishAudience, fetchWishAudience, removeWishAudience } from './wishAudience';
+import {
+  addWishAudience,
+  fetchMyWishAudiences,
+  fetchWishAudience,
+  removeWishAudience,
+} from './wishAudience';
 import { createWish, fetchWishes, updateWish } from './wishes';
 
 const { owner, contact, otherContact, stranger } = PEOPLE;
@@ -280,4 +285,21 @@ describe('limits and the session', () => {
       Object.assign(globalThis, { __DEV__: true });
     }
   });
+});
+
+describe('everything I have chosen, read in one go', () => {
+  it('gives the owner the chosen people of all their lists and wishes', async () => {
+    expect(await fetchMyListShares()).toEqual(mock.db.list_shares);
+    expect(await fetchMyWishAudiences()).toEqual(mock.db.wish_audience);
+  });
+
+  it.each([PEOPLE.contact, PEOPLE.otherContact, PEOPLE.stranger])(
+    'gives $name nothing of what Anna chose',
+    async (person) => {
+      mock.userId = person.id;
+
+      expect(await fetchMyListShares()).toEqual([]);
+      expect(await fetchMyWishAudiences()).toEqual([]);
+    },
+  );
 });

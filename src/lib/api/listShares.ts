@@ -11,6 +11,11 @@ export function fetchListShares(listId: string): Promise<ListShare[]> {
   );
 }
 
+/** The chosen people of all the caller's lists, in one request. */
+export function fetchMyListShares(): Promise<ListShare[]> {
+  return request((db, me) => db.list_shares.filter((row) => ownsList(db, me, row.list_id)));
+}
+
 export function addListShare({ list_id, person_id }: ListShare): Promise<void> {
   return request((db, me) => {
     if (!ownsList(db, me, list_id) || !isConnected(db, me, person_id)) {

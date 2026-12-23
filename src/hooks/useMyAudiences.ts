@@ -1,12 +1,11 @@
-import { useIsMutating, useQueries, type QueryObserverResult } from '@tanstack/react-query';
+import { useIsMutating, type QueryObserverResult } from '@tanstack/react-query';
 
 import { useAuth } from '@/contexts/AuthContext';
 import { useContacts } from '@/hooks/useContacts';
 import { useListItems } from '@/hooks/useListItems';
-import { useLists } from '@/hooks/useLists';
-import { fetchListShares } from '@/lib/api/listShares';
+import { useLists, useMyListShares } from '@/hooks/useLists';
+import { useMyWishAudiences } from '@/hooks/useWishAudience';
 import type { List, Wish } from '@/lib/api/types';
-import { fetchWishAudience } from '@/lib/api/wishAudience';
 import { listAudience, wishAudienceOf } from '@/lib/audience';
 import { queryKeys } from '@/lib/queryKeys';
 
@@ -28,25 +27,10 @@ export function useMyAudiences(wishes: readonly Wish[], source: Read) {
   const changing = useIsMutating({ mutationKey: queryKeys.wishes(userId, userId) });
   const listing = useIsMutating({ mutationKey: queryKeys.lists(userId, userId) });
   const writing = filing + changing + listing > 0;
-  // Only the lists and wishes with chosen people have rows to read.
-  const shares = useQueries({
-    queries: (lists.data ?? [])
-      .filter((list) => list.share === 'people')
-      .map((list) => ({
-        queryKey: queryKeys.listShares(userId, list.id),
-        queryFn: () => fetchListShares(list.id),
-      })),
-  });
-  const audiences = useQueries({
-    queries: wishes
-      .filter((wish) => wish.audience === 'people')
-      .map((wish) => ({
-        queryKey: queryKeys.wishAudience(userId, wish.id),
-        queryFn: () => fetchWishAudience(wish.id),
-      })),
-  });
+  const shares = useMyListShares();
+  const audiences = useMyWishAudiences();
 
-  const all = [lists, items, contacts, ...shares, ...audiences];
+  const all = [lists, items, contacts, shares, audiences];
   const reads = [source, ...all];
   const notKnown: { kind: 'checking' | 'unknown' } | null =
     writing || reads.some((read) => read.fetchStatus === 'fetching')
@@ -57,8 +41,8 @@ export function useMyAudiences(wishes: readonly Wish[], source: Read) {
   const sharing = {
     lists: lists.data ?? [],
     items: items.data ?? [],
-    shares: shares.flatMap((query) => query.data ?? []),
-    audiences: audiences.flatMap((query) => query.data ?? []),
+    shares: shares.data ?? [],
+    audiences: audiences.data ?? [],
     contacts: (contacts.data ?? []).map(({ person }) => ({
       id: person.id,
       name: person.display_name,

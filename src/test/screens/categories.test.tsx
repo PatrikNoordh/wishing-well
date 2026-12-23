@@ -523,7 +523,7 @@ describe('the categories of a wish', () => {
   });
 
   it('claim no own choice while the wish is not read', async () => {
-    jest.spyOn(listShares, 'fetchListShares').mockRejectedValue(new Error('boom'));
+    jest.spyOn(listShares, 'fetchMyListShares').mockRejectedValue(new Error('boom'));
     await openPicker('Journal');
 
     expect(await sees('Who will see it after “Done” is not known right now.')).toBeOnTheScreen();
@@ -541,7 +541,7 @@ describe('the categories of a wish', () => {
   });
 
   it('hold "Done" while who would see the wish is not known', async () => {
-    jest.spyOn(listShares, 'fetchListShares').mockRejectedValue(new Error('boom'));
+    jest.spyOn(listShares, 'fetchMyListShares').mockRejectedValue(new Error('boom'));
     await openPicker('Sofa');
 
     await tick(/^Christmas/);
@@ -765,7 +765,7 @@ describe('the wishes of a category', () => {
   });
 
   it('hold "Done" while who would see them is not known', async () => {
-    jest.spyOn(listShares, 'fetchListShares').mockRejectedValue(new Error('boom'));
+    jest.spyOn(listShares, 'fetchMyListShares').mockRejectedValue(new Error('boom'));
     await openChooser('Home decor');
 
     await tick(/^Sofa/);
