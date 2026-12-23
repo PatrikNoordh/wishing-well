@@ -22,8 +22,9 @@ export type Ticks = ReadonlyMap<string, boolean>;
  */
 export function toggled(ticks: Ticks, id: string, read: boolean): Ticks {
   const next = new Map(ticks);
-  if (ticks.has(id)) next.delete(id);
-  else next.set(id, !read);
+  const value = !(ticks.get(id) ?? read);
+  if (value === read) next.delete(id);
+  else next.set(id, value);
   return next;
 }
 

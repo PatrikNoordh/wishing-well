@@ -10,3 +10,8 @@ export function fetchListLinkAccess(listId: string): Promise<ListLinkAccess[]> {
     ),
   );
 }
+
+/** Who has opened the links of all the caller's lists, in one request. */
+export function fetchMyListLinkAccess(): Promise<ListLinkAccess[]> {
+  return request((db, me) => db.list_link_access.filter((row) => ownsList(db, me, row.list_id)));
+}

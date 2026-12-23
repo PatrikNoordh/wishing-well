@@ -9,7 +9,7 @@ import {
   WISH_URL_MAX_LENGTH,
 } from '@/lib/constants';
 
-import { ApiError } from './errors';
+import { ApiError, SharingChangedError } from './errors';
 import { parseInput, requiredText, text } from './input';
 import { newId, now } from './mock/db';
 import { canViewWish } from './mock/rules';
@@ -92,11 +92,17 @@ export async function createWish(input: NewWish): Promise<Wish> {
   });
 }
 
-export async function updateWish(wishId: string, changes: WishChanges): Promise<Wish> {
+/** With `was`, only a wish whose audience is still that is written. */
+export async function updateWish(
+  wishId: string,
+  changes: WishChanges,
+  was?: Wish['audience'],
+): Promise<Wish> {
   const fields = parseInput(wishChanges, changes);
   return request((db, me) => {
     const wish = db.wishes.find((w) => w.id === wishId && w.owner_id === me);
     if (!wish) throw new ApiError('not_allowed');
+    if (was !== undefined && wish.audience !== was) throw new SharingChangedError();
     assertOwnPhoto(fields.image_path, me);
     Object.assign(wish, fields, { updated_at: now() });
     return wish;

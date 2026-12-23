@@ -1,4 +1,4 @@
-import { choiceOf, shareWrites } from './sharing';
+import { toggled, choiceOf, shareWrites } from './sharing';
 
 describe('choiceOf', () => {
   it.each([
@@ -48,5 +48,20 @@ describe('shareWrites', () => {
   it('never writes a link', () => {
     expect(shareWrites(now('link'), 'link', [])).toEqual([]);
     expect(shareWrites(now('private'), 'link', [])).toEqual([]);
+  });
+});
+
+describe('toggled', () => {
+  const none = new Map<string, boolean>();
+
+  it('holds a tap, and forgets a box tapped back to what is read', () => {
+    const tapped = toggled(none, 'bo', false);
+    expect([...tapped]).toEqual([['bo', true]]);
+    expect([...toggled(tapped, 'bo', false)]).toEqual([]);
+  });
+
+  it('turns the box over also when the read has caught up with the earlier tap', () => {
+    const unticked = toggled(none, 'bo', true);
+    expect([...toggled(unticked, 'bo', false)]).toEqual([['bo', true]]);
   });
 });

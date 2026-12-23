@@ -10,7 +10,7 @@ import {
   type NewWish,
   type WishChanges,
 } from '@/lib/api/wishes';
-import { ApiError } from '@/lib/api/errors';
+import { ApiError, SharingChangedError } from '@/lib/api/errors';
 import { deletePhoto } from '@/lib/api/photos';
 import { watchSession } from '@/lib/api/session';
 import type { Wish } from '@/lib/api/types';
@@ -54,14 +54,32 @@ function showWritten(queryClient: QueryClient, userId: string, written: Wish) {
   );
 }
 
+type Update = {
+  wishId: string;
+  changes: WishChanges;
+  // The audience the wish was read with, when the write sets another.
+  audienceWas?: Wish['audience'];
+};
+
 export function useUpdateWish() {
   const { userId } = useAuth();
   const queryClient = useQueryClient();
   return useMutation({
     // Lets useMyAudiences see that a write is on its way.
     mutationKey: queryKeys.wishes(userId, userId),
-    mutationFn: ({ wishId, changes }: { wishId: string; changes: WishChanges }) =>
-      updateWish(wishId, changes),
+    mutationFn: async ({ wishId, changes, audienceWas }: Update) => {
+      if (audienceWas === undefined) return updateWish(wishId, changes);
+      const stillSignedIn = watchSession();
+      try {
+        return await updateWish(wishId, changes, audienceWas);
+      } catch (error) {
+        // Who sees it was chosen since it was read. That choice stays, and the rest is written.
+        if (!(error instanceof SharingChangedError)) throw error;
+        if (!stillSignedIn()) throw new ApiError('not_signed_in');
+        const { audience: _chosenSince, ...rest } = changes;
+        return updateWish(wishId, rest);
+      }
+    },
     // Also after a failure, as above. The reads start before the write counts as done, so
     // nothing shows old data as known.
     onSettled: (written, _error, { wishId }) => {

@@ -69,7 +69,7 @@ export function listsAudience(
   }
 }
 
-type Sharing = {
+export type Sharing = {
   lists: readonly List[];
   items: readonly ListItem[];
   shares: readonly ListShare[];
@@ -95,7 +95,7 @@ export function wishAudienceOf(wish: Wish, sharing: Sharing): Audience {
 // openers, so links are told apart.
 type Reach = { people: string[]; links: string[] };
 
-function reachOf(lists: readonly List[], { shares, contacts }: Sharing): Reach {
+export function reachOf(lists: readonly List[], { shares, contacts }: Sharing): Reach {
   const everyContact = lists.some((list) => list.share === 'contacts');
   return {
     people: contacts
@@ -113,7 +113,7 @@ function reachOf(lists: readonly List[], { shares, contacts }: Sharing): Reach {
   };
 }
 
-const isIn = (wish: Wish, list: List, items: readonly ListItem[]) =>
+export const isIn = (wish: Wish, list: List, items: readonly ListItem[]) =>
   list.is_main || items.some((item) => item.wish_id === wish.id && item.list_id === list.id);
 
 /**

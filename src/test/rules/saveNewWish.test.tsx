@@ -2,7 +2,8 @@ import { act, renderHook } from '@testing-library/react-native';
 
 import { AppProviders } from '@/components/AppProviders';
 import { useSaveNewWish } from '@/hooks/useSaveNewWish';
-import { ApiError } from '@/lib/api/errors';
+import { useUpdateWish } from '@/hooks/useWishes';
+import { ApiError, SharingChangedError } from '@/lib/api/errors';
 import * as listItems from '@/lib/api/listItems';
 import { PEOPLE } from '@/lib/api/mock/seed';
 import { mock, resetMock } from '@/lib/api/mock/server';
@@ -132,5 +133,35 @@ describe('useSaveNewWish', () => {
 
       expect(file).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe('the save that shares a new wish', () => {
+  beforeEach(() => {
+    resetMock();
+    mock.delayMs = 0;
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it('is not sent again without the sharing once the session is over', async () => {
+    const written = jest.spyOn(wishes, 'updateWish').mockImplementationOnce(async () => {
+      setSessionUserId(null);
+      setSessionUserId(PEOPLE.owner.id);
+      throw new SharingChangedError();
+    });
+    const { result } = await renderHook(() => useUpdateWish(), { wrapper: AppProviders });
+    const changes = { title: 'Kite', audience: 'lists' } as const;
+
+    await act(async () => {
+      await expect(
+        result.current.mutateAsync({
+          wishId: mock.db.wishes[0].id,
+          changes,
+          audienceWas: 'only_me',
+        }),
+      ).rejects.toEqual(new ApiError('not_signed_in'));
+    });
+
+    expect(written).toHaveBeenCalledTimes(1);
   });
 });

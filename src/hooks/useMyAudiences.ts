@@ -53,6 +53,8 @@ export function useMyAudiences(wishes: readonly Wish[], source: Read) {
     lists,
     items,
     writing,
+    /** What the answers are made from, while all of it is known. */
+    facts: notKnown ? undefined : sharing,
     error: all.find((query) => query.isError)?.error ?? null,
     refetch: () => Promise.all(all.map((query) => query.refetch())),
     wishOf: (wish: Wish) => notKnown ?? wishAudienceOf(wish, sharing),
