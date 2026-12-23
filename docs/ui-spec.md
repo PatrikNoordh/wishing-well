@@ -75,6 +75,9 @@ The profile avatar in the header of **Wishes** also opens **Me**. Icons come fro
 - Photo, title, price and shop, link ("Open in shop"), note, categories (chips, editable), the glass label.
 - From epic 5: offers, cheapest first ("Cheapest" on the first), each with shop, price and "price checked <time>".
 - Actions: edit, categories, "Who can see this?", delete.
+- Under the photo: "Change photo", or "Add photo" for a wish without one. It opens a sheet with "Take a photo" and "Choose a photo", and what is picked is saved at once. Nothing else about the wish changes, and whoever sees the wish sees the new photo.
+- While a new photo is on its way, the photo says "Uploading…", here and on its card. A failed one says "Not saved", with "Try again" and "Discard photo" under it ("This photo is not saved yet. …"); "Change photo" picks another. The old photo is kept until the new one is saved.
+- A photo that fails while its wish is not on screen is told in a toast ("The photo of “Sofa” could not be saved."). A photo saved from another phone meanwhile is not written over ("“Sofa” has a newer photo already, so yours was not used.").
 - "Categories" opens a sheet with a checkbox per category, applied on "Done"; closing changes nothing. Above "Done" it says who will see the wish ("After “Done”, all your contacts can see it."), or that its own choice stays. "Done" waits while who would see it is not known.
 - "Edit" opens the form below. "Delete wish" asks first ("Delete “Sofa”?", "The wish and its photo are removed from All and from your categories. This cannot be undone."), with the same question and the same steps whether or not anyone has reserved it, and then goes back.
 
@@ -91,7 +94,10 @@ The profile avatar in the header of **Wishes** also opens **Me**. Icons come fro
 
 ### Add
 1. Camera opens at once; switch to gallery, or "Paste link" (epic 4).
-2. After the photo: the wish is saved at once as "Only me", in "All" (and in the category chip that was selected, if any), and the edit form opens with the photo. Title is required.
+2. After the photo: the wish is saved at once as "Only me", in "All" (and in the category chip that was selected, if any), and the edit form opens with the photo, which says "Uploading…" until it is saved. Nothing waits for it: the form can be filled in, saved and left. A failed upload can be retried or replaced on the form, or later on the wish. Title is required.
+   - "Choose a photo" opens the system's picker, which shows the latest images first; a screenshot works like any photo.
+   - Android may close the app while the camera is open. The photo it kept then goes to the category that was selected, or to the wish that was getting a new photo.
+   - A wish that cannot be saved after "Add" is left is told in a toast ("Your new wish could not be saved. Add it again.").
    - The form says "Only you can see it now." and who will see it once saved, or that it stays private because the lists are not shared, or that this is not known right now.
    - "Save" writes the form and "Same as the lists" in one go. It waits while who will see the wish is being checked; when that is not known, the form says so and offers "Try again". If the owner has chosen who sees the wish meanwhile, "Save" writes only the form. Leaving the form is always possible (it asks first when something is typed) and keeps the wish as it is, "Only me" unless chosen otherwise.
 3. From epic 5: "Looking for prices…" while the AI works; then a sheet **"Is this right?"** with the suggested name and offers. One tap accepts; everything can be edited; "Search yourself" opens the browser.
@@ -195,6 +201,9 @@ The same words for the same things, in both languages. Docs, tickets, PRs and co
 | Open in shop | Öppna i butiken |
 | Paste link | Klistra in länk |
 | Uploading… | Laddar upp… |
+| Add photo / Change photo | Lägg till bild / Byt bild |
+| Not saved (on a photo) | Inte sparad |
+| Discard photo | Släng bilden |
 | Invite | Bjud in |
 | Invite (the screen's title) | Inbjudan |
 | Revoke | Återkalla |

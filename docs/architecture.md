@@ -43,7 +43,8 @@ src/
                          categories, developer, me, onboarding, people, reserved, signIn,
                          wishes
     ui/                  Building blocks that follow the theme and the design system
-  contexts/              AuthContext: who is signed in. NoticeContext: a message over any screen
+  contexts/              AuthContext: who is signed in. NoticeContext: a message over any screen.
+                         PhotoUploadsContext: the photos on their way
   hooks/                 TanStack Query hooks and other shared hooks
   lib/                   Logic without UI
     api/                 Data functions, one file per table or function
@@ -58,6 +59,7 @@ src/
     categoryName.ts      Which names a category can have
     wishForm.ts          What is typed in a wish's form, and what is written from it
     preparePhoto.ts      Makes a photo smaller and drops its location
+    cameraTarget.ts      What a photo was being picked for, if Android closes the app
     recoveredPhoto.ts    The photo Android kept after closing the app
     settings.ts          The theme and language the phone remembers
     routeParams.ts       Validates what a route is given
@@ -101,6 +103,7 @@ Not there yet: `src/lib/supabase/` (client and generated types, when Supabase is
 | Sharing "All" or a category, and the first-time hint | `src/components/sharing/`, `src/hooks/useShareList.ts`, `src/lib/sharing.ts` (the order of the writes) |
 | Who sees my wishes and lists, in words | `src/hooks/useMyAudiences.ts`, `src/lib/audience.ts`, `components/wishes/useAudienceText.ts` |
 | Adding a wish and its photo | `src/components/wishes/AddWishScreen.tsx`, `src/hooks/useSaveNewWish.ts`, `src/lib/preparePhoto.ts` |
+| Uploading, retrying and changing a photo | `src/hooks/usePhotoUploads.ts`, `src/contexts/PhotoUploadsContext.tsx` (uploads under way), `components/wishes/PhotoControls.tsx` |
 | A UI text | `src/locales/en.json`, then `sv.json` |
 | A colour, size or font | `src/theme/` |
 | A limit or delay | `src/lib/constants.ts` |
