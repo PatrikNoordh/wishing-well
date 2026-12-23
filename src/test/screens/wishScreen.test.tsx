@@ -157,4 +157,16 @@ describe('a wish of mine', () => {
     await waitFor(() => expect(screen).toHavePathname('/'));
     expect(mock.db.wishes.map((w) => w.title)).not.toContain('Sofa');
   });
+
+  it('cannot be edited while it is being deleted', async () => {
+    jest.spyOn(wishes, 'deleteWish').mockReturnValue(new Promise(() => {}));
+    await openWish('Sofa');
+    await screen.findByRole('header', { name: 'Sofa' });
+
+    await press('button', 'Delete wish');
+    await press('button', 'Delete');
+
+    expect(await screen.findByRole('button', { name: 'Deleting…' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Edit' })).toBeDisabled();
+  });
 });

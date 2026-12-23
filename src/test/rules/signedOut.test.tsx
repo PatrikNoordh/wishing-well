@@ -21,6 +21,7 @@ const ROUTES = [
   ['/add', () => '/add'],
   ['/developer', () => '/developer'],
   ['a wish', () => `/wish/${seededId('Sofa')}`],
+  ['a wish to edit', () => `/edit/${seededId('Sofa')}`],
   ['a person', () => `/person/${PEOPLE.owner.id}`],
   ['an invite', () => `/invite/${SEED_CODES.inviteFromOwner}`],
   ['a list link', () => `/l/${SEED_CODES.birthdayLink}`],

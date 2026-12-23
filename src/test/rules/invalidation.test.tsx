@@ -427,6 +427,7 @@ describe('deleting a wish', () => {
         audiences: useMyAudiences(wishes.data ?? [], wishes),
         wishes,
         items: useListItems(owner.id),
+        one: useWish(lamp.id),
         photo: usePhotoUrl(PATH),
         remove: useDeleteWish(),
       };
@@ -436,7 +437,7 @@ describe('deleting a wish', () => {
     return { screen, lamp: { ...lamp } };
   }
 
-  it('reads its categories and its photo again', async () => {
+  it('reads the wish, its categories and its photo again', async () => {
     const { screen, lamp } = await withPhoto();
 
     await act(() => screen.current.remove.mutateAsync(lamp));
@@ -445,6 +446,7 @@ describe('deleting a wish', () => {
       expect(screen.current.items.data?.filter((i) => i.wish_id === lamp.id)).toEqual([]),
     );
     await waitFor(() => expect(screen.current.photo.data).toBeNull());
+    await waitFor(() => expect(screen.current.one.data).toBeNull());
   });
 
   it('shows no file it has removed, when the row stays', async () => {

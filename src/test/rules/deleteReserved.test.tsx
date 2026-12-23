@@ -1,6 +1,6 @@
 // The owner never learns that a wish is reserved: deleting one that is looks and behaves exactly
 // as deleting any other.
-import { screen, waitFor } from 'expo-router/testing-library';
+import { act, screen, waitFor } from 'expo-router/testing-library';
 
 import * as connections from '@/lib/api/connections';
 import * as listItems from '@/lib/api/listItems';
@@ -77,6 +77,24 @@ async function deleteAsOwner(reserved: boolean) {
   return { seen, asked };
 }
 
+/** What is on the screen once a delete that was walked away from has failed. */
+async function failAfterLeaving(reserved: boolean) {
+  freshApp();
+  const id = seededId('Cookbook');
+  if (!reserved) mock.db.reservations = mock.db.reservations.filter((r) => r.wish_id !== id);
+  const app = await openApp(`/wish/${id}`);
+  await screen.findByLabelText('Who can see this: Everyone');
+  await press('button', 'Delete wish');
+  mock.delayMs = 200;
+  mock.network = 'offline';
+  await press('button', 'Delete');
+  await press('button', 'Back');
+  await act(() => jest.advanceTimersByTimeAsync(600));
+  const seen = words();
+  await app.unmount();
+  return seen;
+}
+
 describe('deleting a wish someone has reserved', () => {
   beforeAll(() => i18n.changeLanguage('en'));
 
@@ -85,6 +103,14 @@ describe('deleting a wish someone has reserved', () => {
     const free = await deleteAsOwner(false);
 
     expect(reserved.asked).toEqual(expect.arrayContaining(['wishes.deleteWish ["id"]']));
+    expect(reserved).toEqual(free);
+  });
+
+  it('is told of the same way when it fails after the screen is left', async () => {
+    const reserved = await failAfterLeaving(true);
+    const free = await failAfterLeaving(false);
+
+    expect(reserved).toContain('“Cookbook” could not be deleted.');
     expect(reserved).toEqual(free);
   });
 });

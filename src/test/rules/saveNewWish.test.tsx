@@ -49,6 +49,21 @@ describe('useSaveNewWish', () => {
     await act(() => result.current.save(PHOTO));
 
     expect(mock.db.photos).toEqual({});
+    expect(result.current.state.status).toBe('failed');
+  });
+
+  it('removes no file once the session it was sent in is over', async () => {
+    jest.spyOn(wishes, 'updateWish').mockImplementationOnce(async () => {
+      setSessionUserId(null);
+      setSessionUserId(PEOPLE.owner.id);
+      throw new ApiError('not_allowed');
+    });
+    const remove = jest.spyOn(photos, 'deletePhoto');
+    const { result } = await renderHook(() => useSaveNewWish(), { wrapper: AppProviders });
+
+    await act(() => result.current.save(PHOTO));
+
+    expect(remove).not.toHaveBeenCalled();
   });
 
   it.each(['network', 'unknown'] as const)(
@@ -58,6 +73,7 @@ describe('useSaveNewWish', () => {
       const { result } = await renderHook(() => useSaveNewWish(), { wrapper: AppProviders });
 
       await act(() => result.current.save(PHOTO));
+      expect(result.current.state.status).toBe('failed');
       expect(Object.keys(mock.db.photos)).toHaveLength(1);
       await act(async () => void (await result.current.retry()));
 
