@@ -1,14 +1,17 @@
 import { z } from 'zod';
 
+import { LIST_TITLE_MAX_LENGTH } from '@/lib/constants';
+
 import { ApiError } from './errors';
-import { parseInput } from './input';
-import { now } from './mock/db';
+import { parseInput, requiredText } from './input';
+import { newId, now } from './mock/db';
 import { canViewList } from './mock/rules';
 import { request } from './mock/server';
-import { syncListLink } from './mock/triggers';
+import { remove, syncListLink } from './mock/triggers';
 import type { List, ListShareMode } from './types';
 
 const share = z.enum(['private', 'contacts', 'people', 'link', 'public']);
+const categoryTitle = requiredText(LIST_TITLE_MAX_LENGTH);
 
 /** A person's lists that the caller may see: "All" first, then the categories by age. */
 export function fetchLists(ownerId: string): Promise<List[]> {
@@ -37,5 +40,54 @@ export async function updateListShare(listId: string, mode: ListShareMode): Prom
     list.updated_at = now();
     syncListLink(db, list, before);
     return list;
+  });
+}
+
+/** A new category, private until it is shared. The database sets the owner. */
+export async function createList(title: string): Promise<List> {
+  const next = parseInput(categoryTitle, title);
+  return request((db, me) => {
+    const createdAt = now();
+    const list: List = {
+      id: newId(),
+      owner_id: me,
+      is_main: false,
+      title: next,
+      share: 'private',
+      created_at: createdAt,
+      updated_at: createdAt,
+    };
+    db.lists.push(list);
+    return list;
+  });
+}
+
+export async function renameList(listId: string, title: string): Promise<List> {
+  const next = parseInput(categoryTitle, title);
+  return request((db, me) => {
+    const list = db.lists.find((l) => l.id === listId && l.owner_id === me);
+    if (!list) throw new ApiError('not_allowed');
+    // lists_title: "All" has none.
+    if (list.is_main) throw new ApiError('invalid_input');
+    list.title = next;
+    list.updated_at = now();
+    return list;
+  });
+}
+
+/**
+ * Its wishes stay. Their places in it, its chosen people, its link and who opened that go with
+ * it, in the same statement (cascade). Another person's list is left alone without a word.
+ */
+export function deleteList(listId: string): Promise<void> {
+  return request((db, me) => {
+    const list = db.lists.find((l) => l.id === listId && l.owner_id === me);
+    if (!list) return;
+    if (list.is_main) throw new ApiError('main_list_protected');
+    remove(db.lists, (row) => row.id === listId);
+    remove(db.list_items, (row) => row.list_id === listId);
+    remove(db.list_shares, (row) => row.list_id === listId);
+    remove(db.list_links, (row) => row.list_id === listId);
+    remove(db.list_link_access, (row) => row.list_id === listId);
   });
 }

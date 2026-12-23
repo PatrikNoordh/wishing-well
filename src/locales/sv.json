@@ -169,6 +169,7 @@
     "invite_expired": "Inbjudan har gått ut. Be om en ny.",
     "invite_own": "Det här är din egen inbjudan.",
     "already_connected": "Ni är redan kontakter.",
+    "main_list_protected": "Allt går inte att ta bort.",
     "main_list_has_no_items": "Alla önskningar finns redan i Allt.",
     "owner_mismatch": "En kategori kan bara ha dina egna önskningar.",
     "image_path_not_owned": "Bilden kunde inte användas.",

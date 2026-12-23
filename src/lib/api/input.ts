@@ -5,6 +5,13 @@ import { ApiError } from './errors';
 // Text as Postgres measures it: char_length counts characters, not UTF-16 units.
 export const text = (max: number) => z.string().refine((value) => [...value].length <= max);
 
+/** A name or title: `char_length(btrim(value)) between 1 and max`, where btrim() trims spaces only. */
+export const requiredText = (max: number) =>
+  z.string().refine((value) => {
+    const length = [...value.replace(/^ +| +$/g, '')].length;
+    return length >= 1 && length <= max;
+  });
+
 // JSON drops `undefined`, so a request never carries such a field. Neither does the mock, or a
 // write would erase the column.
 function withoutUndefined<T>(value: T): T {

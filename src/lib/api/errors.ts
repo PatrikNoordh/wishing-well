@@ -9,6 +9,7 @@ export const ERROR_CODES = [
   'invite_expired',
   'invite_own',
   'already_connected',
+  'main_list_protected',
   'main_list_has_no_items',
   'owner_mismatch',
   'image_path_not_owned',

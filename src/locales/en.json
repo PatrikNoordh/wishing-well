@@ -169,6 +169,7 @@
     "invite_expired": "This invite has expired. Ask for a new one.",
     "invite_own": "This is your own invite.",
     "already_connected": "You are already contacts.",
+    "main_list_protected": "All cannot be deleted.",
     "main_list_has_no_items": "Every wish is in All already.",
     "owner_mismatch": "A category can only hold your own wishes.",
     "image_path_not_owned": "This picture could not be used.",

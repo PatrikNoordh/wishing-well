@@ -10,7 +10,7 @@ import {
 } from '@/lib/constants';
 
 import { ApiError } from './errors';
-import { parseInput, text } from './input';
+import { parseInput, requiredText, text } from './input';
 import { newId, now } from './mock/db';
 import { canViewWish } from './mock/rules';
 import { request } from './mock/server';
@@ -19,11 +19,7 @@ import type { Wish } from './types';
 
 // The columns a client may write. Anything else, `owner_id` above all, is dropped.
 const wishFields = z.object({
-  // btrim() trims spaces only.
-  title: z.string().refine((value) => {
-    const length = [...value.replace(/^ +| +$/g, '')].length;
-    return length >= 1 && length <= WISH_TITLE_MAX_LENGTH;
-  }),
+  title: requiredText(WISH_TITLE_MAX_LENGTH),
   note: text(WISH_NOTE_MAX_LENGTH).nullable(),
   url: text(WISH_URL_MAX_LENGTH)
     .regex(/^https?:\/\//)
