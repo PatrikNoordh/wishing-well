@@ -74,6 +74,16 @@ describe('People', () => {
     expect(screen.queryByText('Invite link')).toBeNull();
   });
 
+  it('says when a birthday is today', async () => {
+    const today = new Date();
+    const pad = (part: number) => String(part).padStart(2, '0');
+    mock.db.profiles.find((p) => p.id === contact.id)!.birthday =
+      `1992-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
+    await openAs(owner, '/people');
+
+    expect(await screen.findByRole('button', { name: 'Bo, Birthday today' })).toBeOnTheScreen();
+  });
+
   it('says so when there is no one', async () => {
     await openAs(stranger, '/people');
 
@@ -112,6 +122,13 @@ describe("a person's wishes", () => {
     await press('button', 'Christmas');
     expect(screen.queryByText('Headphones')).toBeNull();
     expect(screen.getByText('Cookbook')).toBeOnTheScreen();
+  });
+
+  it('has one chip for everything, also for someone who shares "All"', async () => {
+    await openAs(owner, `/person/${contact.id}`);
+    await screen.findByText('Running shoes');
+
+    expect(screen.getAllByRole('button', { name: 'All I can see' })).toHaveLength(1);
   });
 
   it('shows another contact "Reserved" without a way to take it', async () => {
@@ -201,8 +218,10 @@ describe("a person's wishes", () => {
     const write = jest.spyOn(reservations, 'reserveWish');
     await openAs(contact, `/person/${owner.id}`);
     await waitFor(() => expect(read.started()).toBe(true));
-    // Nothing is offered before it is known what is taken.
+    // The cards are there, and nothing is offered before it is known what is taken.
+    expect(await screen.findByText('Cookbook')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: /I'll buy it/ })).toBeNull();
+    expect(words()).not.toMatch(/buying/);
     await act(() => read.arrive());
     await screen.findByRole('button', { name: "I'll buy it: Reading lamp" });
 
@@ -536,6 +555,20 @@ describe('Reserved', () => {
 
     await fireEvent.press(button('Open in shop: Reading lamp'));
     expect(open).toHaveBeenCalledWith('https://example.com/reading-lamp');
+  });
+
+  it('puts the people in order of their names', async () => {
+    // Anna already buys Bo's board game. Cleo's comes first in the store.
+    mock.db.reservations.unshift({
+      wish_id: seededId('Watering can'),
+      reserved_by: owner.id,
+      created_at: '',
+    });
+    await openAs(owner, '/reserved');
+    await screen.findByText('Watering can');
+
+    const lines = words().split('\n');
+    expect(lines.indexOf('Bo')).toBeLessThan(lines.indexOf('Cleo'));
   });
 
   it('never shows the owner what is reserved of theirs, only what they buy', async () => {
