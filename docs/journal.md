@@ -13,6 +13,11 @@ Format:
 
 ---
 
+## 2026-12-23 — The first rush: the whole app on mock data
+**What happened:** WISH-29, WISH-4, WISH-5, WISH-30, WISH-31 and WISH-32 were built and reviewed in one go, on stacked branches: the building blocks, four made-up people with their own view of the data, my wishes and adding one, people and reserving, sign-in and settings. 736 tests pass. Nothing has been tried on a phone yet, and there is no backend.
+**What I learned / decided:** The last review stopped two tickets that had already passed the first one, both times over timing. In WISH-30 a slow read that finished after a save made the app call a shared wish private, partly because of the fix from the round before. In WISH-32 a photo handed over just after logging out became the next person's wish. Both times the fix was a rule instead of a patch: read again only after stopping the reads under way, and whatever was started ends with its session. I also decided that a new wish is private until its form is saved. And 736 green tests say nothing about how the app feels in the hand, so the phone comes next.
+**Next:** The development build on the phone, then connecting Supabase (WISH-6).
+
 ## 2026-12-22 — A workflow for rushing
 **What happened:** Took over the stages from my project hus-tomte: a failing test first, a fresh reviewer that has not seen the build, every guard broken on purpose, and a last reviewer that only tries to break it. New here is `/wish-rush`, which builds ticket after ticket, each branch stacked on the one before, and asks once at the end whether to ship them.
 **What I learned / decided:** The app is for me and my closest for now, so speed comes before a store release. What costs time is waiting for me, not the reviews, so those stay and the questions, the phone tests and the merges are collected instead. Squash merges and stacked branches only work together if each branch remembers which commit it started from. The rush goes frontend first: the whole app on mock data, tried on a phone, before the backend is connected.
