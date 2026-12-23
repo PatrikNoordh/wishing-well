@@ -221,7 +221,7 @@ describe('the sharing sheet', () => {
   it('takes no choice after a new read fails, until "Try again", and can be closed', async () => {
     await openShare();
     await choose(ONLY_ME);
-    jest.spyOn(wishesApi, 'fetchWishes').mockRejectedValue(new ApiError('network'));
+    const read = jest.spyOn(wishesApi, 'fetchWishes').mockRejectedValue(new ApiError('network'));
     await reconnect();
 
     screen.getAllByRole('radio').forEach((r) => expect(r).toBeDisabled());
@@ -229,6 +229,11 @@ describe('the sharing sheet', () => {
     expect(
       within(screen.getByTestId('share-sheet')).getByRole('button', { name: 'Try again' }),
     ).toBeOnTheScreen();
+    read.mockRestore();
+    await fireEvent.press(
+      within(screen.getByTestId('share-sheet')).getByRole('button', { name: 'Try again' }),
+    );
+    await waitFor(() => expect(radio(ONLY_ME)).toBeEnabled());
     await press('button', 'Close');
     await closed('Christmas');
     expect(list('Christmas').share).toBe('contacts');

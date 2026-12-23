@@ -560,7 +560,7 @@ describe('the sheet while it cannot say', () => {
     await openSheet('Journal');
     await choose(CHOSEN);
     expect(screen.getByText(NOBODY)).toBeOnTheScreen();
-    jest.spyOn(wishes, 'fetchWish').mockRejectedValue(new ApiError('network'));
+    const failing = jest.spyOn(wishes, 'fetchWish').mockRejectedValue(new ApiError('network'));
 
     await reconnect();
 
@@ -568,6 +568,11 @@ describe('the sheet while it cannot say', () => {
     expect(screen.queryByRole('checkbox')).toBeNull();
     screen.getAllByRole('radio').forEach((r) => expect(r).toBeDisabled());
     expect(button('Done')).toBeDisabled();
+    failing.mockRestore();
+    await fireEvent.press(
+      within(screen.getByTestId('wish-share-sheet')).getByRole('button', { name: 'Try again' }),
+    );
+    await waitFor(() => expect(radio(CHOSEN)).toBeEnabled());
     await press('button', 'Close');
     await closed();
   });
