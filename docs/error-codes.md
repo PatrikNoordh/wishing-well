@@ -32,6 +32,15 @@ The database and the Edge Functions never return user-facing text. They return a
 | `invalid_input` | `23514` | A check constraint failed (too long, bad URL, negative price, a title on "All") |
 | `network` | — | No connection or timeout |
 
+## From sign-in
+
+The mock answers these two apart (WISH-32). Whether Supabase Auth does is to verify in WISH-7.
+
+| Code | When |
+|---|---|
+| `code_wrong` | The code from the email was typed wrong |
+| `code_expired` | The code is too old; a new one has to be sent |
+
 ## From Edge Functions
 
 Added by the tickets that create the functions (WISH-10, WISH-18, WISH-22, WISH-23), for example `link_not_allowed`, `link_unreachable`, `link_unreadable`, `ai_unavailable`.

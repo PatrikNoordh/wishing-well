@@ -15,7 +15,8 @@
     "back": "Tillbaka",
     "close": "Stäng",
     "retry": "Försök igen",
-    "done": "Klar"
+    "done": "Klar",
+    "cancel": "Avbryt"
   },
   "field": {
     "count": "{{length}}/{{max}}",
@@ -79,7 +80,12 @@
     "links": "Länkar",
     "inviteOwner": "Öppna Annas inbjudan",
     "inviteStranger": "Öppna Dans inbjudan",
-    "listLink": "Öppna länken till Annas Födelsedag"
+    "listLink": "Öppna länken till Annas Födelsedag",
+    "signInHint": "Påhittade data: anna@example.com loggar in som Anna, och en annan adress blir en ny person. Vilka sex siffror som helst fungerar.",
+    "signInCode": "Nästa inloggningskod",
+    "codeWorks": "Rätt",
+    "codeWrong": "Fel",
+    "codeExpired": "Utgången"
   },
   "wishes": {
     "main": "Allt",
@@ -135,7 +141,6 @@
       "unknown": "Vem som ser den när du sparar är okänt just nu."
     }
   },
-  "comingSoon": "Den här sidan är inte byggd än.",
   "errors": {
     "not_signed_in": "Du behöver logga in först.",
     "invite_not_found": "Inbjudan finns inte. Be om en ny.",
@@ -152,7 +157,9 @@
     "already_reserved": "Någon hann före",
     "invalid_input": "Något är för långt eller fel ifyllt.",
     "network": "Inget nät. Kontrollera anslutningen och försök igen.",
-    "unknown": "Något gick fel. Försök igen."
+    "unknown": "Något gick fel. Försök igen.",
+    "code_wrong": "Koden stämmer inte. Kolla mejlet och försök igen.",
+    "code_expired": "Koden har gått ut. Skicka en ny."
   },
   "people": {
     "empty": "Inga kontakter än.",
@@ -182,5 +189,47 @@
     "accepted": "Nu är ni kontakter.",
     "acceptedText": "{{name}} väljer vad du får se.",
     "dead": "Inbjudan fungerar inte längre. Be om en ny."
+  },
+  "signIn": {
+    "emailLabel": "E-post",
+    "emailInvalid": "Skriv din e-postadress.",
+    "send": "Skicka kod",
+    "sending": "Skickar…",
+    "codeSentTo": "Skriv den sexsiffriga koden för {{email}}.",
+    "codeLabel": "Kod",
+    "submit": "Logga in",
+    "signingIn": "Loggar in…",
+    "sendNew": "Skicka ny kod",
+    "otherEmail": "Byt e-postadress"
+  },
+  "onboarding": {
+    "title": "Vad heter du?",
+    "nameLabel": "Namn",
+    "nameRequired": "Skriv ditt namn.",
+    "birthday": "Födelsedag (valfritt)",
+    "day": "Dag",
+    "month": "Månad",
+    "year": "År (valfritt)",
+    "birthdayInvalid": "Skriv en dag och en månad som finns, eller lämna alla tre tomma.",
+    "privacy": "Allt du lägger till är bara ditt tills du väljer att dela det.",
+    "continue": "Fortsätt",
+    "yearInvalid": "Kolla året: fyra siffror, från {{min}} fram till i dag, och ett år där dagen finns. Eller lämna det tomt."
+  },
+  "me": {
+    "noBirthday": "Ingen födelsedag tillagd.",
+    "language": "Språk",
+    "followPhone": "Följ telefonen",
+    "swedish": "Svenska",
+    "english": "Engelska",
+    "theme": "Tema",
+    "light": "Ljust",
+    "dark": "Mörkt",
+    "notRemembered": "Inställningen gick inte att spara. Den gäller tills appen stängs.",
+    "version": "Version {{version}}",
+    "logOut": "Logga ut",
+    "delete": "Radera mitt konto",
+    "deleteTitle": "Radera ditt konto?",
+    "deleteText": "Dina önskningar och bilder, dina kategorier och det du har delat, dina kontakter och dina reservationer försvinner. Det går inte att ångra.",
+    "deleteNotBuilt": "Att radera kontot är inte byggt än. Ingenting raderades."
   }
 }

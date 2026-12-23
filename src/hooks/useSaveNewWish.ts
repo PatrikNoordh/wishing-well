@@ -1,12 +1,11 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useAuth } from '@/contexts/AuthContext';
 import { useAddListItem } from '@/hooks/useListItems';
 import { useUploadPhoto } from '@/hooks/usePhotos';
 import { useCreateWish, useUpdateWish } from '@/hooks/useWishes';
 import { ApiError, type ErrorCode } from '@/lib/api/errors';
-import { getSessionUserId } from '@/lib/api/session';
+import { watchSession } from '@/lib/api/session';
 import { NEW_WISH_AUDIENCE } from '@/lib/constants';
 import { preparePhoto, type Photo } from '@/lib/preparePhoto';
 
@@ -28,8 +27,8 @@ type Job = { photo: Photo; wishId?: string; filed?: boolean; prepared?: string; 
  */
 export function useSaveNewWish(categoryId?: string) {
   const { t } = useTranslation();
-  // Who opened Add, and so whose wish and photo this is.
-  const { userId } = useAuth();
+  // The session Add was opened in, and so whose wish and photo this is.
+  const [stillSignedIn] = useState(watchSession);
   const { mutateAsync: upload } = useUploadPhoto();
   const { mutateAsync: create } = useCreateWish();
   const { mutateAsync: update } = useUpdateWish();
@@ -38,10 +37,10 @@ export function useSaveNewWish(categoryId?: string) {
   const job = useRef<Job>(null);
   const running = useRef(false);
 
-  // A step is made as whoever is signed in when it starts, so none starts for anyone else: not
-  // after a slow camera, and not between two writes.
+  // A step is made as whoever is signed in when it starts, so none starts once that session is
+  // over: not after a slow camera, and not between two writes.
   const step = <T>(work: () => Promise<T>) => {
-    if (getSessionUserId() !== userId) throw new ApiError('not_signed_in');
+    if (!stillSignedIn()) throw new ApiError('not_signed_in');
     return work();
   };
 

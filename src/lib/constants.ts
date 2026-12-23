@@ -14,6 +14,14 @@ export const IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 export const IMAGE_MAX_EDGE_PX = 1600;
 export const IMAGE_JPEG_QUALITY = 0.8;
 
+// The one-time code in the sign-in email.
+export const SIGN_IN_CODE_LENGTH = 6;
+
+// A birthday is a full date in the schema, but the year is optional in the app: this year
+// stands for "not given". It is a leap year, so 29 February fits. To be settled in WISH-8.
+export const BIRTH_YEAR_UNKNOWN = 1904;
+export const BIRTH_YEAR_MIN = 1905;
+
 // How long a toast stays before it leaves on its own.
 export const TOAST_DURATION_MS = 4000;
 // How far down a sheet's top must be dragged to close it.

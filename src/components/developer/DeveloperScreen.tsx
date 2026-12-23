@@ -4,7 +4,7 @@ import Heart from 'lucide-react-native/icons/heart';
 import Plus from 'lucide-react-native/icons/plus';
 import { useEffect, useState, type PropsWithChildren } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Appearance, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Empty, ErrorState, Loading } from '@/components/States';
 import { Avatar } from '@/components/ui/Avatar';
@@ -20,6 +20,7 @@ import { TabBarView, type TabName } from '@/components/ui/TabBarView';
 import { TextField } from '@/components/ui/TextField';
 import { Toast, type ToastProps } from '@/components/ui/Toast';
 import { WISH_NOTE_MAX_LENGTH, WISH_TITLE_MAX_LENGTH } from '@/lib/constants';
+import { applyTheme, useSettings } from '@/lib/settings';
 import { spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
 import { useAppTheme } from '@/theme/useAppTheme';
@@ -27,7 +28,7 @@ import { useAppTheme } from '@/theme/useAppTheme';
 import { MockDataSection } from './MockDataSection';
 
 const THEMES = [
-  { scheme: 'unspecified', label: 'developer.themePhone' },
+  { scheme: 'phone', label: 'developer.themePhone' },
   { scheme: 'light', label: 'developer.themeLight' },
   { scheme: 'dark', label: 'developer.themeDark' },
 ] as const;
@@ -52,7 +53,8 @@ export function DeveloperScreen() {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
   const router = useRouter();
-  const [scheme, setScheme] = useState<(typeof THEMES)[number]['scheme']>('unspecified');
+  const saved = useSettings().theme;
+  const [scheme, setScheme] = useState(saved);
   const [text, setText] = useState('');
   const [note, setNote] = useState('');
   const [checked, setChecked] = useState(false);
@@ -60,8 +62,8 @@ export function DeveloperScreen() {
   const [toast, setToast] = useState<ToastProps['toast']>(null);
   const [tab, setTab] = useState<TabName>('index');
 
-  // The override is for the whole app, so it ends with the screen.
-  useEffect(() => () => Appearance.setColorScheme('unspecified'), []);
+  // The override is for the whole app, so it ends with the screen: back to the one under Me.
+  useEffect(() => () => applyTheme(), []);
 
   return (
     <Screen
@@ -80,7 +82,7 @@ export function DeveloperScreen() {
               selected={scheme === theme.scheme}
               onPress={() => {
                 setScheme(theme.scheme);
-                Appearance.setColorScheme(theme.scheme);
+                applyTheme(theme.scheme);
               }}
             />
           ))}

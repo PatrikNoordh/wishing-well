@@ -1,6 +1,6 @@
 import { useFonts } from 'expo-font';
 import { useLocales, type getLocales } from 'expo-localization';
-import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
 import { resetMock } from '@/lib/api/mock/server';
 import { i18n } from '@/lib/i18n';
@@ -48,38 +48,6 @@ describe('app start', () => {
     expect(screen).toHavePathname('/');
     expect(await heading()).toBeOnTheScreen();
     expect(screen.getAllByRole('tab')).toHaveLength(4);
-  });
-
-  it('has an honest Me tab until it is built', async () => {
-    setPhoneLanguage('en');
-    await start();
-    await waitFor(() => expect(i18n.language).toBe('en'));
-
-    await fireEvent.press(screen.getByRole('tab', { name: 'Me' }));
-
-    expect(screen.getByText('This screen is not built yet.')).toBeOnTheScreen();
-  });
-
-  it('has a way to the developer screen on Me, in development builds only', async () => {
-    setPhoneLanguage('en');
-    await start();
-    await waitFor(() => expect(i18n.language).toBe('en'));
-    await fireEvent.press(screen.getByRole('tab', { name: 'Me' }));
-
-    await fireEvent.press(screen.getByRole('button', { name: 'Developer screen' }));
-
-    expect(screen).toHavePathname('/developer');
-  });
-
-  it('has no way to the developer screen outside a development build', async () => {
-    Object.assign(globalThis, { __DEV__: false });
-    try {
-      await renderRouter({ index: appRoutes['(tabs)/me'] });
-
-      expect(screen.queryByRole('button')).toBeNull();
-    } finally {
-      Object.assign(globalThis, { __DEV__: true });
-    }
   });
 
   it('does not start with mock data in a release build', async () => {

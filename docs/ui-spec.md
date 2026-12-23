@@ -22,9 +22,13 @@ The profile avatar in the header of **Wishes** also opens **Me**. Icons come fro
 - "Wishing Well" and the slogan (`app.slogan`: "Ooh, I want one of those!" in `en.json`, its Swedish translation in `sv.json`) above the form.
 - Email field → "Send code" → six-digit code field → signed in.
 - States: sending, wrong code, expired code (with "Send a new code"), no network.
+- The code is typed in six boxes, takes a pasted code and signs in on the sixth digit; "Sign in" tries again after a failure, and "Use another email" goes back.
+- A link opened while signed out (an invite or a list) waits and opens after sign-in, and after onboarding for a new person. It is kept until the app closes, taken once, and dropped on "Log out".
+- Until the backend exists, any six digits work, no email is sent, `anna@example.com` (and the other made-up names) is that person and any other address is a new one.
 
 ### Onboarding (first sign-in)
-- "What's your name?" (display name, required), birthday (optional, year optional), then one sentence: "Everything you add is yours alone until you choose to share it." Then straight to the camera.
+- "What's your name?" (display name, required), birthday (optional, year optional), then one sentence: "Everything you add is yours alone until you choose to share it." Then "Continue", and straight to the camera (or to the link that was opened). "Log out" leaves it.
+- Birthday is day, month and an optional year. The day must exist. A year has four digits, from 1905, and does not lie ahead; a wrong year gets its own message.
 
 ### My wishes ("All")
 - Header: "All", a sharing line under it ("Only you can see this" / "Shared with all your contacts" / "Shared with Bo, Cleo +2"), tap to change.
@@ -91,6 +95,8 @@ The profile avatar in the header of **Wishes** also opens **Me**. Icons come fro
 
 ### Me (profile and settings)
 - Name, birthday, language (follow the phone / Swedish / English), theme (follow the phone / light / dark), app version, "Log out", "Delete my account" (confirmation lists what disappears).
+- Name and birthday are read-only until WISH-8. "Delete my account" asks and then says it is not built yet (WISH-10).
+- Language and theme apply at once and are remembered on the phone. A setting that cannot be read follows the phone; one that cannot be saved applies until the app closes, and says so.
 
 ## States, everywhere
 
@@ -168,6 +174,17 @@ The same words for the same things, in both languages. Docs, tickets, PRs and co
 | Let others find me | Låt andra hitta mig |
 | seen at … | sett hos … |
 | Family (a group of contacts, later) | Familjen |
+| Email / Code | E-post / Kod |
+| Sign in / Use another email | Logga in / Byt e-postadress |
+| Name / Birthday (optional) | Namn / Födelsedag (valfritt) |
+| Day / Month / Year (optional) | Dag / Månad / År (valfritt) |
+| Continue | Fortsätt |
+| Language / Theme | Språk / Tema |
+| Follow the phone | Följ telefonen |
+| Swedish / English / Light / Dark | Svenska / Engelska / Ljust / Mörkt |
+| Sending… / Signing in… | Skickar… / Loggar in… |
+| Version | Version |
+| No birthday added. | Ingen födelsedag tillagd. |
 | Try again | Försök igen |
 | Done | Klar |
 | Cancel | Avbryt |

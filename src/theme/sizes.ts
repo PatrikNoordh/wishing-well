@@ -20,6 +20,10 @@ export const borderWidths = {
   focus: 2,
 } as const;
 
+// The input that lies over the code boxes. Not 0: Android hides a fully transparent view from
+// TalkBack.
+export const unseenInputOpacity = 0.01;
+
 // A pressed control shrinks a little.
 export const pressedScale = 0.97;
 

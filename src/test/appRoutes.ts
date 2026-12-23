@@ -1,4 +1,5 @@
 // The app's own routes, for tests that walk through it.
+import * as nativeIntent from '@/app/+native-intent';
 import RootLayout from '@/app/_layout';
 import TabsLayout from '@/app/(tabs)/_layout';
 import WishesRoute from '@/app/(tabs)/index';
@@ -9,11 +10,16 @@ import AddRoute from '@/app/add';
 import DeveloperRoute from '@/app/developer';
 import InviteRoute from '@/app/invite/[code]';
 import ListLinkRoute from '@/app/l/[code]';
+import OnboardingRoute from '@/app/onboarding';
 import PersonRoute from '@/app/person/[id]';
+import SignInRoute from '@/app/sign-in';
 import WishRoute from '@/app/wish/[id]';
 
 export const appRoutes = {
   _layout: RootLayout,
+  '+native-intent': nativeIntent,
+  'sign-in': SignInRoute,
+  onboarding: OnboardingRoute,
   '(tabs)/_layout': TabsLayout,
   '(tabs)/index': WishesRoute,
   '(tabs)/people': PeopleRoute,

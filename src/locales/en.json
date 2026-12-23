@@ -15,7 +15,8 @@
     "back": "Back",
     "close": "Close",
     "retry": "Try again",
-    "done": "Done"
+    "done": "Done",
+    "cancel": "Cancel"
   },
   "field": {
     "count": "{{length}}/{{max}}",
@@ -79,7 +80,12 @@
     "links": "Links",
     "inviteOwner": "Open Anna's invite",
     "inviteStranger": "Open Dan's invite",
-    "listLink": "Open the link to Anna's Birthday"
+    "listLink": "Open the link to Anna's Birthday",
+    "signInHint": "Made-up data: anna@example.com signs in as Anna, and any other address is a new person. Any six digits work.",
+    "signInCode": "Next sign-in code",
+    "codeWorks": "Correct",
+    "codeWrong": "Wrong",
+    "codeExpired": "Expired"
   },
   "wishes": {
     "main": "All",
@@ -135,7 +141,6 @@
       "unknown": "Who will see it when you save is not known right now."
     }
   },
-  "comingSoon": "This screen is not built yet.",
   "errors": {
     "not_signed_in": "You need to sign in first.",
     "invite_not_found": "This invite does not exist. Ask for a new one.",
@@ -152,7 +157,9 @@
     "already_reserved": "Someone got there first",
     "invalid_input": "Something is too long or not filled in correctly.",
     "network": "No network. Check the connection and try again.",
-    "unknown": "Something went wrong. Try again."
+    "unknown": "Something went wrong. Try again.",
+    "code_wrong": "That code is not right. Check the email and try again.",
+    "code_expired": "That code has expired. Send a new one."
   },
   "people": {
     "empty": "No contacts yet.",
@@ -182,5 +189,47 @@
     "accepted": "You're now contacts.",
     "acceptedText": "{{name}} chooses what you get to see.",
     "dead": "This invite no longer works. Ask for a new one."
+  },
+  "signIn": {
+    "emailLabel": "Email",
+    "emailInvalid": "Write your email address.",
+    "send": "Send code",
+    "sending": "Sending…",
+    "codeSentTo": "Write the six-digit code for {{email}}.",
+    "codeLabel": "Code",
+    "submit": "Sign in",
+    "signingIn": "Signing in…",
+    "sendNew": "Send a new code",
+    "otherEmail": "Use another email"
+  },
+  "onboarding": {
+    "title": "What's your name?",
+    "nameLabel": "Name",
+    "nameRequired": "Write your name.",
+    "birthday": "Birthday (optional)",
+    "day": "Day",
+    "month": "Month",
+    "year": "Year (optional)",
+    "birthdayInvalid": "Write a day and a month that exist, or leave all three empty.",
+    "privacy": "Everything you add is yours alone until you choose to share it.",
+    "continue": "Continue",
+    "yearInvalid": "Check the year: four digits, from {{min}} up to today, and one that has that day. Or leave it empty."
+  },
+  "me": {
+    "noBirthday": "No birthday added.",
+    "language": "Language",
+    "followPhone": "Follow the phone",
+    "swedish": "Swedish",
+    "english": "English",
+    "theme": "Theme",
+    "light": "Light",
+    "dark": "Dark",
+    "notRemembered": "The setting could not be saved. It applies until the app is closed.",
+    "version": "Version {{version}}",
+    "logOut": "Log out",
+    "delete": "Delete my account",
+    "deleteTitle": "Delete your account?",
+    "deleteText": "Your wishes and photos, your categories and what you have shared, your contacts and your reservations disappear. This cannot be undone.",
+    "deleteNotBuilt": "Deleting an account is not built yet. Nothing was deleted."
   }
 }

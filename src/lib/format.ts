@@ -25,6 +25,13 @@ export function formatDate(value: Date | string, locale: AppLocale): string {
   }).format(toDate(value));
 }
 
+/** "24 december", for a birthday without a year. */
+export function formatDayMonth(value: Date | string, locale: AppLocale): string {
+  return new Intl.DateTimeFormat(INTL_LOCALES[locale], { day: 'numeric', month: 'long' }).format(
+    toDate(value),
+  );
+}
+
 /** "14:02" */
 export function formatTime(value: Date | string, locale: AppLocale): string {
   return new Intl.DateTimeFormat(INTL_LOCALES[locale], {
