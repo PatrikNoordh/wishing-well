@@ -53,6 +53,13 @@ describe('renaming a category', () => {
     expect(rowsOf(id)).toHaveLength(3);
   });
 
+  it.each(['', '   ', 'a'.repeat(61)])('refuses the name %j', async (title) => {
+    const { id } = list('Christmas');
+
+    await expect(renameList(id, title)).rejects.toMatchObject({ code: 'invalid_input' });
+    expect(list('Christmas')).toBeDefined();
+  });
+
   it('is the owner only', async () => {
     const { id } = list('Christmas');
     as(contact);

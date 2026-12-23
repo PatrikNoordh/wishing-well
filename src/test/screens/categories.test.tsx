@@ -92,6 +92,20 @@ describe('a new category', () => {
     expect(mock.db.lists.filter((l) => l.owner_id === PEOPLE.stranger.id)).toHaveLength(1);
   });
 
+  it('takes no other suggestion while the name is on its way', async () => {
+    await openAs(PEOPLE.stranger, '/');
+    await screen.findByText('Tent');
+    await press('button', 'New category');
+    await press('button', 'Garden');
+    await saveEnabled();
+    mock.delayMs = 50;
+
+    await press('button', 'Save');
+    await press('button', 'Kitchen');
+
+    expect(screen.getByLabelText('Name').props.value).toBe('Garden');
+  });
+
   it('suggests nothing once there is a category', async () => {
     await openWishes();
     await press('button', 'New category');
@@ -707,7 +721,7 @@ describe('the wishes of a category', () => {
     await openChooser('Present for Bo');
     await doneEnabled();
 
-    expect(words()).not.toMatch(/see the wishes|is not known/);
+    expect(within(screen.getByTestId('choose-wishes-notes')).queryByText(/./)).toBeNull();
   });
 
   it('say that a ticked wish with its own choice keeps it', async () => {
