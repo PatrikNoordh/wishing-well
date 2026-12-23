@@ -6,7 +6,7 @@ import { Screen } from '@/components/ui/Screen';
 import { useGoBack } from '@/hooks/useGoBack';
 import { errorKey } from '@/lib/api/errors';
 import type { Wish } from '@/lib/api/types';
-import { wishFormOf } from '@/lib/wishForm';
+import { changedFields, wishFormOf } from '@/lib/wishForm';
 
 import { DiscardGuard } from './DiscardGuard';
 import { OwnWish } from './OwnWish';
@@ -18,12 +18,13 @@ import { WishFields } from './WishFields';
 function Fields({ wish, onSaved }: { wish: Wish; onSaved: () => void }) {
   const { t } = useTranslation();
   const form = useWishForm(wishFormOf(wish));
-  const { save, saving, settled, error } = useSaveWish(onSaved);
+  const { save, saving, settled, error } = useSaveWish(wish, onSaved);
 
   const submit = () => {
     if (saving) return;
-    const changes = form.read();
-    if (changes) save({ wishId: wish.id, changes });
+    const fields = form.read();
+    // Only what was changed: the form may have opened on a wish that has moved on since.
+    if (fields) save(changedFields(form.start, form.values, fields));
   };
 
   return (

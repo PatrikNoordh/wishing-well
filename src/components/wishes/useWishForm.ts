@@ -7,14 +7,15 @@ const typed = (form: WishForm) => JSON.stringify(Object.values(form).map((value)
 
 /** What is typed in a wish's form. `initial` counts only the first time. */
 export function useWishForm(initial: WishForm) {
-  const [start] = useState(() => typed(initial));
+  const [start] = useState(initial);
   const [values, setValues] = useState(initial);
   const [errors, setErrors] = useState<WishFormErrors>({});
 
   return {
+    start,
     values,
     errors,
-    changed: typed(values) !== start,
+    changed: typed(values) !== typed(start),
     set: (field: keyof WishForm, value: string) => {
       setValues((current) => ({ ...current, [field]: value }));
       setErrors((current) => ({ ...current, [field]: undefined }));

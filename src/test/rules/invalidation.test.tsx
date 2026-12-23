@@ -16,7 +16,9 @@ import {
   useReserveWish,
   useUnreserveWish,
 } from '@/hooks/useReservations';
-import { useCreateWish, useUpdateWish, useWish, useWishes } from '@/hooks/useWishes';
+import { useMyAudiences } from '@/hooks/useMyAudiences';
+import { usePhotoUrl } from '@/hooks/usePhotos';
+import { useCreateWish, useDeleteWish, useUpdateWish, useWish, useWishes } from '@/hooks/useWishes';
 import * as blocksApi from '@/lib/api/blocks';
 import * as connectionsApi from '@/lib/api/connections';
 import { ApiError } from '@/lib/api/errors';
@@ -26,6 +28,7 @@ import * as listItemsApi from '@/lib/api/listItems';
 import { PEOPLE, SEED_CODES } from '@/lib/api/mock/seed';
 import { mock, resetMock } from '@/lib/api/mock/server';
 import * as openListLinkApi from '@/lib/api/openListLink';
+import * as photosApi from '@/lib/api/photos';
 import * as profilesApi from '@/lib/api/profiles';
 import * as reservationsApi from '@/lib/api/reservations';
 import * as wishesApi from '@/lib/api/wishes';
@@ -402,5 +405,65 @@ describe('a first read on its way when a change is made', () => {
     const [args] = jest.mocked(real).mock.calls;
     const now = await real(...args);
     await waitFor(() => expect(screen.current.read.data).toEqual(now));
+  });
+});
+
+describe('deleting a wish', () => {
+  beforeEach(() => {
+    resetMock();
+    mock.delayMs = 0;
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  const PATH = `${owner.id}/lamp.jpg`;
+
+  async function withPhoto() {
+    const lamp = mock.db.wishes.find((w) => w.id === seeded('Reading lamp'))!;
+    lamp.image_path = PATH;
+    mock.db.photos[PATH] = 'file:///lamp.jpg';
+    const screen = await screenAs(owner, () => {
+      const wishes = useWishes(owner.id);
+      return {
+        audiences: useMyAudiences(wishes.data ?? [], wishes),
+        wishes,
+        items: useListItems(owner.id),
+        photo: usePhotoUrl(PATH),
+        remove: useDeleteWish(),
+      };
+    });
+    await waitFor(() => expect(screen.current.photo.data).toBe('file:///lamp.jpg'));
+    await waitFor(() => expect(screen.current.items.data).not.toBeUndefined());
+    return { screen, lamp: { ...lamp } };
+  }
+
+  it('reads its categories and its photo again', async () => {
+    const { screen, lamp } = await withPhoto();
+
+    await act(() => screen.current.remove.mutateAsync(lamp));
+
+    await waitFor(() =>
+      expect(screen.current.items.data?.filter((i) => i.wish_id === lamp.id)).toEqual([]),
+    );
+    await waitFor(() => expect(screen.current.photo.data).toBeNull());
+  });
+
+  it('shows no file it has removed, when the row stays', async () => {
+    const { screen, lamp } = await withPhoto();
+    jest.spyOn(wishesApi, 'deleteWish').mockRejectedValue(new ApiError('network'));
+
+    await act(() => screen.current.remove.mutateAsync(lamp).catch(() => {}));
+
+    await waitFor(() => expect(screen.current.photo.data).toBeNull());
+  });
+
+  it('says "Checking" about who sees the wishes while it is on its way', async () => {
+    const { screen, lamp } = await withPhoto();
+    jest.spyOn(photosApi, 'deletePhoto').mockReturnValue(new Promise(() => {}));
+    const sofa = mock.db.wishes.find((w) => w.id === seeded('Sofa'))!;
+    await waitFor(() => expect(screen.current.audiences.wishOf(sofa).kind).toBe('onlyMe'));
+
+    await act(async () => void screen.current.remove.mutate(lamp));
+
+    await waitFor(() => expect(screen.current.audiences.wishOf(sofa).kind).toBe('checking'));
   });
 });

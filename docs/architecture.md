@@ -42,7 +42,7 @@ src/
     <feature>/           Screen parts, one component per file:
                          developer, me, onboarding, people, reserved, signIn, wishes
     ui/                  Building blocks that follow the theme and the design system
-  contexts/              AuthContext: who is signed in
+  contexts/              AuthContext: who is signed in. NoticeContext: a message over any screen
   hooks/                 TanStack Query hooks and other shared hooks
   lib/                   Logic without UI
     api/                 Data functions, one file per table or function

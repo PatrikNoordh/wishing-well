@@ -67,7 +67,8 @@ The profile avatar in the header of **Wishes** also opens **Me**. Icons come fro
 - A price is written "1 299,50" or "1299.50", with at most two decimals. The currency is three letters, "SEK" until changed, and is kept only with a price.
 - A field that cannot be read says what to write, and nothing is saved until it is right.
 - Leaving with unsaved changes asks first ("Discard your changes?", "Cancel" or "Discard").
-- "Edit wish" changes nothing about who sees the wish.
+- "Edit wish" changes nothing about who sees the wish, and writes only the fields that were changed (a price together with its currency).
+- A save or a delete that fails after its screen is left is told in a toast ("Your changes to “Sofa” could not be saved.", "“Sofa” could not be deleted."), to the person who made it only.
 
 ### Add
 1. Camera opens at once; switch to gallery, or "Paste link" (epic 4).

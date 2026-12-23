@@ -106,7 +106,9 @@
     "deleting": "Deleting…",
     "deleteTitle": "Delete “{{title}}”?",
     "deleteText": "The wish and its photo are removed from All and from your categories. This cannot be undone.",
-    "deleteConfirm": "Delete"
+    "deleteConfirm": "Delete",
+    "notSaved": "Your changes to “{{title}}” could not be saved.",
+    "notDeleted": "“{{title}}” could not be deleted."
   },
   "audience": {
     "onlyMe": "Only me",

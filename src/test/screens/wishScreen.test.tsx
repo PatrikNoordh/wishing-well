@@ -134,4 +134,27 @@ describe('a wish of mine', () => {
     expect(mock.db.photos).toEqual({});
     expect(mock.db.wishes.map((w) => w.title)).not.toContain('Sofa');
   });
+
+  it('finishes on the next try when the row stayed after its file was removed', async () => {
+    const sofa = mock.db.wishes.find((w) => w.title === 'Sofa')!;
+    const path = `${PEOPLE.owner.id}/sofa.jpg`;
+    sofa.image_path = path;
+    mock.db.photos[path] = 'file:///sofa.jpg';
+    jest.spyOn(wishes, 'deleteWish').mockRejectedValueOnce(new ApiError('network'));
+    await openWish('Sofa');
+    await screen.findByRole('header', { name: 'Sofa' });
+
+    await press('button', 'Delete wish');
+    await press('button', 'Delete');
+
+    expect(await screen.findByText(/No network/)).toBeOnTheScreen();
+    expect(mock.db.photos).toEqual({});
+    expect(mock.db.wishes).toContainEqual(expect.objectContaining({ image_path: path }));
+
+    await press('button', 'Delete wish');
+    await press('button', 'Delete');
+
+    await waitFor(() => expect(screen).toHavePathname('/'));
+    expect(mock.db.wishes.map((w) => w.title)).not.toContain('Sofa');
+  });
 });

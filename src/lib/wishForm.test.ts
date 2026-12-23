@@ -1,4 +1,4 @@
-import { emptyWishForm, parseWishForm, wishFormOf } from './wishForm';
+import { changedFields, emptyWishForm, parseWishForm, wishFormOf } from './wishForm';
 import type { Wish } from './api/types';
 
 const form = (values: Partial<typeof emptyWishForm>) =>
@@ -109,5 +109,31 @@ describe('the wish form', () => {
       price: '1299',
       currency: 'EUR',
     });
+  });
+
+  it.each([
+    [{}, {}],
+    [{ title: ' Kite ' }, {}],
+    [{ title: 'Ball' }, { title: 'Ball' }],
+    [{ url: 'example.com' }, { url: 'https://example.com' }],
+    [{ store: 'Shop' }, { store_name: 'Shop' }],
+    [{ note: 'Red.' }, { note: 'Red.' }],
+    [{ price: '5' }, { price: 5, currency: 'SEK' }],
+    [{ price: '' }, { price: null, currency: null }],
+    [{ currency: 'EUR' }, { price: 10, currency: 'EUR' }],
+  ])('writes only what was changed: %j', (typed, written) => {
+    const start = { ...emptyWishForm, title: 'Kite', price: '10' };
+    const now = { ...start, ...typed };
+    const result = parseWishForm(now);
+
+    expect(result.ok && changedFields(start, now, result.fields)).toEqual(written);
+  });
+
+  it('empties no price for a currency typed where there is none', () => {
+    const start = { ...emptyWishForm, title: 'Kite' };
+    const now = { ...start, currency: 'EUR' };
+    const result = parseWishForm(now);
+
+    expect(result.ok && changedFields(start, now, result.fields)).toEqual({});
   });
 });

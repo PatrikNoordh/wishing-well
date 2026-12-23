@@ -90,6 +90,27 @@ export function parseWishForm(form: WishForm) {
   };
 }
 
+type WishFields = Extract<ReturnType<typeof parseWishForm>, { ok: true }>['fields'];
+
+/**
+ * The fields to write after an edit: those typed differently from what the form opened with. A
+ * price and its currency go together.
+ */
+export function changedFields(start: WishForm, form: WishForm, fields: WishFields) {
+  const changed = (key: keyof WishForm) => form[key].trim() !== start[key].trim();
+  const { title, url, price, currency, store_name, note } = fields;
+  // Without a price a new currency says nothing, and writing the pair would empty a price.
+  const priced = changed('price') || (changed('currency') && price !== null);
+
+  return {
+    ...(changed('title') && { title }),
+    ...(changed('url') && { url }),
+    ...(priced && { price, currency }),
+    ...(changed('store') && { store_name }),
+    ...(changed('note') && { note }),
+  };
+}
+
 export function wishFormOf(wish: Wish): WishForm {
   const { price } = wish;
   return {

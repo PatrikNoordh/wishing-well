@@ -106,7 +106,9 @@
     "deleting": "Tar bort…",
     "deleteTitle": "Ta bort ”{{title}}”?",
     "deleteText": "Önskan och bilden tas bort från Allt och från dina kategorier. Det går inte att ångra.",
-    "deleteConfirm": "Ta bort"
+    "deleteConfirm": "Ta bort",
+    "notSaved": "Dina ändringar av ”{{title}}” kunde inte sparas.",
+    "notDeleted": "”{{title}}” kunde inte tas bort."
   },
   "audience": {
     "onlyMe": "Bara jag",

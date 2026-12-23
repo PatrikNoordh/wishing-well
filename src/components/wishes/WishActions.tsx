@@ -8,6 +8,8 @@ import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
 import { Notice } from '@/components/ui/Notice';
 import { useDeleteWish } from '@/hooks/useWishes';
+import { useNotice } from '@/contexts/NoticeContext';
+import { useIsHere } from '@/hooks/useIsHere';
 import { errorKey } from '@/lib/api/errors';
 import type { Wish } from '@/lib/api/types';
 
@@ -17,6 +19,8 @@ export function WishActions({ wish, onDeleted }: { wish: Wish; onDeleted: () => 
   const { t } = useTranslation();
   const router = useRouter();
   const remove = useDeleteWish();
+  const tell = useNotice();
+  const isHere = useIsHere();
   const [asking, setAsking] = useState(false);
 
   return (
@@ -44,7 +48,15 @@ export function WishActions({ wish, onDeleted }: { wish: Wish; onDeleted: () => 
         onCancel={() => setAsking(false)}
         onConfirm={() => {
           setAsking(false);
-          remove.mutate(wish, { onSuccess: onDeleted });
+          // Not mutate(): its callbacks are dropped with the screen.
+          remove.mutateAsync(wish).then(
+            () => {
+              if (isHere()) onDeleted();
+            },
+            () => {
+              if (!isHere()) tell(t('wish.notDeleted', { title: wish.title }));
+            },
+          );
         }}
       />
     </>

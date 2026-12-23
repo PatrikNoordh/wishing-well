@@ -160,6 +160,45 @@ describe('editing a wish of mine', () => {
     expect(await screen.findByRole('header', { name: 'Armchair' })).toBeOnTheScreen();
   });
 
+  it('does not undo a save that was on its way when the form opened', async () => {
+    const id = await openForm('Sofa');
+    await type('Title', 'Armchair');
+    mock.delayMs = 200;
+    await press('button', 'Save');
+    await press('button', 'Back');
+    await press('button', 'Edit');
+    expect(screen.getByLabelText('Title').props.value).toBe('Sofa');
+
+    await type('Note', 'Green.');
+    await press('button', 'Save');
+
+    await waitFor(() => expect(stored(id)?.note).toBe('Green.'));
+    expect(stored(id)?.title).toBe('Armchair');
+  });
+
+  it('keeps what was changed elsewhere in the fields left alone', async () => {
+    const id = await openForm('Ceramic vase');
+    Object.assign(stored(id)!, { price: 10, currency: 'EUR', title: 'Jug' });
+
+    await type('Note', 'Blue.');
+    await press('button', 'Save');
+
+    await waitFor(() => expect(stored(id)?.note).toBe('Blue.'));
+    expect(stored(id)).toMatchObject({ title: 'Jug', price: 10, currency: 'EUR' });
+  });
+
+  it('writes nothing and leaves when nothing is changed', async () => {
+    const id = await openForm('Sofa');
+    const before = { ...stored(id) };
+    await type('Currency', 'EUR');
+
+    await press('button', 'Save');
+
+    await waitFor(() => expect(screen).toHavePathname(`/wish/${id}`));
+    expect(question()).toBeNull();
+    expect(stored(id)).toEqual(before);
+  });
+
   it('says the wish is gone when it is removed while its form is open', async () => {
     const id = await openForm('Sofa');
     mock.db.wishes = mock.db.wishes.filter((w) => w.id !== id);

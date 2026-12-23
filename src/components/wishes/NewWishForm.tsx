@@ -36,7 +36,7 @@ function Fields({ wish, read, photoUri, onSaved }: FieldsProps) {
   const { colors } = useAppTheme();
   const audienceText = useAudienceText();
   const audiences = useMyAudiences([wish], read);
-  const { save, saving, settled, error } = useSaveWish(onSaved);
+  const { save, saving, settled, error } = useSaveWish(wish, onSaved);
   // Empty, not the placeholder title, so the name can be typed right away.
   const form = useWishForm(emptyWishForm);
   const audience = audiences.wishOf(wish);
@@ -53,12 +53,9 @@ function Fields({ wish, read, photoUri, onSaved }: FieldsProps) {
     const fields = form.read();
     if (!fields) return;
     save({
-      wishId: wish.id,
-      changes: {
-        ...fields,
-        // Who the owner has chosen since is their choice, and stays.
-        ...(unsaved && { audience: NAMED_WISH_AUDIENCE }),
-      },
+      ...fields,
+      // Who the owner has chosen since is their choice, and stays.
+      ...(unsaved && { audience: NAMED_WISH_AUDIENCE }),
     });
   };
 
