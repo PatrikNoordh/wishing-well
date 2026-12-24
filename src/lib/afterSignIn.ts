@@ -14,7 +14,10 @@ type AppLink = { pathname: '/l/[code]' | '/invite/[code]'; params: { code: strin
 export function parseLink(path: string): AppLink | null {
   const [, kind, code] = LINK.exec(path) ?? [];
   if (!code) return null;
-  return { pathname: kind === 'l' ? '/l/[code]' : '/invite/[code]', params: { code } };
+  return {
+    pathname: kind.toLowerCase() === 'l' ? '/l/[code]' : '/invite/[code]',
+    params: { code },
+  };
 }
 
 export function keepAfterSignIn(href: Href) {
