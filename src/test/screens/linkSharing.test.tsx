@@ -896,6 +896,25 @@ describe('another phone stops sharing by link while "Share" is open', () => {
     expect(screen.queryByText(ASKED)).toBeNull();
   });
 
+  // Stopped and shared by link again between the read of the link and that of the lists.
+  it('reads the link again when the lists say that there is one', async () => {
+    jest.spyOn(links, 'fetchListLink').mockResolvedValueOnce(null);
+
+    await openShare();
+    await settle();
+
+    expect(screen.getByText(url(SEED_CODES.birthdayLink))).toBeOnTheScreen();
+  });
+
+  it('asks only once more for a link that is not there', async () => {
+    const read = jest.spyOn(links, 'fetchListLink').mockResolvedValue(null);
+
+    await openShare();
+    await settle();
+
+    expect(read).toHaveBeenCalledTimes(2);
+  });
+
   it('stops "Checking the link…" when the link turns out to be gone', async () => {
     await openShare();
     await lists.updateListShare(listId('Birthday'), 'private');

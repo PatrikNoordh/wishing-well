@@ -236,7 +236,7 @@ export function ShareSheet({ listId, onClose }: ShareSheetProps) {
             name={name}
             known={known}
             actions={linkActions}
-            onEnded={() => void lists.refetch()}
+            onEnded={() => lists.refetch()}
           />
         )}
         {linkProblems}
