@@ -275,7 +275,7 @@
   },
   "wishForm": {
     "titleLabel": "Title",
-    "checkFields": "Not saved. Check these above: {{fields}}.",
+    "checkFields": "Check these above: {{fields}}.",
     "titleRequired": "Write a title.",
     "linkLabel": "Link",
     "linkInvalid": "Write a web address, such as example.com/lamp.",

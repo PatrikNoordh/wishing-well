@@ -272,13 +272,13 @@ describe('"Save" with a field that cannot be read', () => {
 
     await press('button', 'Save');
 
-    const notice = 'Not saved. Check these above: Title, Link, Price, Currency.';
+    const notice = 'Check these above: Title, Link, Price, Currency.';
     expect(screen.getByText(notice)).toBeOnTheScreen();
     await type('Title', 'Vase');
     await type('Link', '');
     await type('Currency', 'SEK');
-    expect(screen.getByText('Not saved. Check these above: Price.')).toBeOnTheScreen();
+    expect(screen.getByText('Check these above: Price.')).toBeOnTheScreen();
     await type('Price', '1299');
-    expect(screen.queryByText(/^Not saved\./)).toBeNull();
+    expect(screen.queryByText(/^Check these above/)).toBeNull();
   });
 });
