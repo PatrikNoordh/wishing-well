@@ -33,6 +33,7 @@ import * as profilesApi from '@/lib/api/profiles';
 import * as reservationsApi from '@/lib/api/reservations';
 import * as wishesApi from '@/lib/api/wishes';
 
+import { canStopAnswering } from '../helpers/neverAnswered';
 import { holdNextRead } from '../helpers/slowReads';
 
 const { owner, contact, stranger } = PEOPLE;
@@ -51,6 +52,7 @@ describe('after a change, what is on screen is read again', () => {
     resetMock();
     mock.delayMs = 0;
   });
+  afterEach(() => jest.restoreAllMocks());
 
   it('removing a contact takes their wishes and reservations off the screen', async () => {
     const screen = await screenAs(owner, () => ({
@@ -67,6 +69,34 @@ describe('after a change, what is on screen is read again', () => {
     await waitFor(() => expect(screen.current.wishes.data).toEqual([]));
     expect(screen.current.contacts.data).toHaveLength(1);
     expect(screen.current.mine.data).toEqual([]);
+  });
+
+  it('removing a contact drops what is cached about them before the new reads land', async () => {
+    const stops = [
+      canStopAnswering(connectionsApi, 'fetchContacts'),
+      canStopAnswering(profilesApi, 'fetchProfile'),
+      canStopAnswering(wishesApi, 'fetchWishes'),
+      canStopAnswering(reservationsApi, 'fetchMyReservations'),
+    ];
+    const screen = await screenAs(owner, () => ({
+      contacts: useContacts(),
+      profile: useProfile(contact.id),
+      wishes: useWishes(contact.id),
+      mine: useMyReservations(),
+      remove: useRemoveContact(),
+    }));
+    await waitFor(() => expect(screen.current.contacts.data).toHaveLength(2));
+    await waitFor(() => expect(screen.current.profile.data).toBeDefined());
+    await waitFor(() => expect(screen.current.wishes.data).toHaveLength(2));
+    await waitFor(() => expect(screen.current.mine.data).toHaveLength(1));
+    stops.forEach((stop) => stop());
+
+    await act(() => screen.current.remove.mutateAsync(contact.id));
+
+    await waitFor(() => expect(screen.current.contacts.data).toBeUndefined());
+    expect(screen.current.profile.data).toBeUndefined();
+    expect(screen.current.wishes.data).toBeUndefined();
+    expect(screen.current.mine.data).toBeUndefined();
   });
 
   it('blocking takes their wishes off the screen, unblocking brings a public list back', async () => {

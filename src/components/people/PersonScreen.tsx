@@ -73,7 +73,7 @@ export function PersonScreen({ personId, listId }: PersonScreenProps) {
 
   const reads = [profile, lists, wishes, items];
   const fetching = reads.some((read) => read.isFetching);
-  // Without the contacts there is no menu, so a failed read of them is said too.
+  // Without the contacts "Remove contact" is missing, so a failed read of them is said too.
   const all = [...reads, reservations, contacts];
   const error = all.find((read) => read.error)?.error;
   const retry = () => void Promise.all(all.map((read) => read.refetch()));

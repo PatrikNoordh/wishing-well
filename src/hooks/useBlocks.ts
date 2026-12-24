@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useAuth } from '@/contexts/AuthContext';
 import { blockPerson, fetchBlockedPeople, fetchBlocks, unblockPerson } from '@/lib/api/blocks';
+import { forgetPerson } from '@/lib/forgetPerson';
 import { queryKeys } from '@/lib/queryKeys';
 import { readAgain } from '@/lib/readAgain';
 
@@ -21,18 +22,7 @@ export function useBlockPerson() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (personId: string) => blockPerson(personId),
-    // What is held about them is thrown away, so it is not shown while it is read again. A
-    // reset also cancels a read on its way, which could put the old answer back.
-    onSuccess: (_data, personId) => {
-      const about = [
-        queryKeys.profile(userId, personId),
-        queryKeys.lists(userId, personId),
-        queryKeys.wishes(userId, personId),
-        queryKeys.listItems(userId, personId),
-        queryKeys.reservations(userId, personId),
-      ];
-      about.forEach((queryKey) => void queryClient.resetQueries({ queryKey }));
-    },
+    onSuccess: (_data, personId) => forgetPerson(queryClient, userId, personId),
     // A block reaches everything the two had between them.
     onSettled: () => readAgain(queryClient, queryKeys.all(userId)),
   });

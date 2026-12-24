@@ -16,6 +16,7 @@ import * as wishesApi from '@/lib/api/wishes';
 import { i18n } from '@/lib/i18n';
 
 import { askToBlock, blockQuestion, confirmBlock, hasBlocked, notBlocked } from '../helpers/block';
+import { canStopAnswering } from '../helpers/neverAnswered';
 import { button, openAs, reserveButton, words } from '../helpers/screenQueries';
 import { freshApp, press, seededId } from '../helpers/setupScreens';
 import { holdNextRead } from '../helpers/slowReads';
@@ -489,6 +490,21 @@ describe('"Block"', () => {
     expect(hasBlocked(owner.id, contact.id)).toBe(true);
     expect(reservedBy('Board game')).toBeUndefined();
     expect(reservedBy('Cookbook')).toBeUndefined();
+  });
+
+  it('shows them nowhere while what follows is still being read', async () => {
+    const stop = canStopAnswering(connectionsApi, 'fetchContacts');
+    await openAs(owner, '/people');
+    await fireEvent.press(await screen.findByRole('button', { name: /^Bo/ }));
+    await screen.findByText('Running shoes');
+    await askToBlock('Bo');
+    stop();
+
+    await confirmBlock();
+    await settle();
+
+    expect(screen).toHavePathname('/people');
+    expect(screen.queryByRole('button', { name: /^Bo/ })).toBeNull();
   });
 
   it('blocks the owner of a list opened by link, from that list', async () => {

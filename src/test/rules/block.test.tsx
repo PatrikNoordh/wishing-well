@@ -5,17 +5,22 @@ import { screen } from 'expo-router/testing-library';
 
 import { AppProviders } from '@/components/AppProviders';
 import { useBlockPerson } from '@/hooks/useBlocks';
+import { useContacts } from '@/hooks/useContacts';
 import { useProfile } from '@/hooks/useProfile';
+import { useMyReservations } from '@/hooks/useReservations';
 import { useWishes } from '@/hooks/useWishes';
 import { blockPerson, unblockPerson } from '@/lib/api/blocks';
 import { ApiError } from '@/lib/api/errors';
 import { PEOPLE, SEED_CODES } from '@/lib/api/mock/seed';
 import { mock } from '@/lib/api/mock/server';
 import { openListLink } from '@/lib/api/openListLink';
+import * as connectionsApi from '@/lib/api/connections';
 import * as profilesApi from '@/lib/api/profiles';
+import * as reservationsApi from '@/lib/api/reservations';
 import * as wishesApi from '@/lib/api/wishes';
 import { i18n } from '@/lib/i18n';
 
+import { canStopAnswering } from '../helpers/neverAnswered';
 import { openAs, words } from '../helpers/screenQueries';
 import { freshApp } from '../helpers/setupScreens';
 import { holdNextRead } from '../helpers/slowReads';
@@ -75,6 +80,8 @@ describe.each([
     await open(them, url);
 
     expect(screen.getByText(text)).toBeOnTheScreen();
+    // The list link let nobody in: the words alone would be the same.
+    expect(mock.db.list_link_access.filter((row) => row.user_id === them.id)).toEqual([]);
     expect(words()).not.toMatch(anna);
     expect(words()).not.toMatch(/block/i);
   });
@@ -168,5 +175,25 @@ describe('what is cached about a person when I block them', () => {
     await settle();
 
     expect(result.current.wishes.data).toBeUndefined();
+  });
+
+  it('drops my contacts and my reservations, where their name and wish are', async () => {
+    mock.userId = owner.id;
+    const stopContacts = canStopAnswering(connectionsApi, 'fetchContacts');
+    const stopMine = canStopAnswering(reservationsApi, 'fetchMyReservations');
+    const { result } = await renderHook(
+      () => ({ contacts: useContacts(), mine: useMyReservations(), block: useBlockPerson() }),
+      { wrapper: AppProviders },
+    );
+    await waitFor(() => expect(result.current.contacts.data).toHaveLength(2));
+    await waitFor(() => expect(result.current.mine.data).toHaveLength(1));
+    stopContacts();
+    stopMine();
+
+    await act(() => result.current.block.mutateAsync(contact.id));
+    await settle();
+
+    expect(result.current.contacts.data).toBeUndefined();
+    expect(result.current.mine.data).toBeUndefined();
   });
 });
