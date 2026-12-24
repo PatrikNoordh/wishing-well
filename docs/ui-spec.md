@@ -113,8 +113,11 @@ The profile avatar in the header of **Wishes** also opens **Me**. Icons come fro
 3. From epic 5: "Looking for prices…" while the AI works; then a sheet **"Is this right?"** with the suggested name and offers. One tap accepts; everything can be edited; "Search yourself" opens the browser.
 
 ### People
-- My contacts and open invites (with "Revoke").
-- Actions: "Invite" → share sheet with the link; open a person; "Remove contact" (confirmation says what goes with it); block.
+- "Invite", my contacts, my open invites (with "Revoke"), and a field, "A link someone sent you", with "Open link".
+- "Invite" makes an invite and opens the share sheet with a few words and `wishingwell://invite/<code>`. It works once, for at most 7 days. Without network it says that no invite was shared. No share sheet comes up if People has been left meanwhile; that is said instead.
+- "Revoke" removes the invite without a question, and its link stops working. If it had already been accepted, the new contact shows.
+- The field takes a pasted invite or list link, also with the message around it, for chat apps that do not make the link tappable. Anything else: "Paste an invite or list link from Wishing Well."
+- A contact's row opens their page. There, the menu beside their name ("Options for Bo") has "Remove contact". It asks first ("Remove Bo as a contact?"): neither sees what the other has shared, also through a link opened before, reservations between the two are removed, and someone who still has a link can open it again. The question is the same whether or not anything is reserved. Then back to People.
 - **Block** (in a person's menu, also for someone who came by link): confirmation "You will no longer see or reach each other. What you have shared, your reservations and the contact are removed. Anna is not told." Blocked people are listed under Settings → Blocked, with "Unblock" ("Nothing comes back.").
 
 ### A list link (opened from a link)
@@ -124,8 +127,10 @@ The profile avatar in the header of **Wishes** also opens **Me**. Icons come fro
 
 ### Invite (opened from a link)
 - "Anna wants to add you as a contact." → "Accept" / "Not now".
-- After accepting: "You're now contacts. Anna chooses what you get to see."
-- Errors: used, expired, own invite, already contacts — each with its own message, shown after "Accept". Before it, an unknown, used or expired invite answers alike: "This invite no longer works. Ask for a new one."
+- After accepting: "You're now contacts. Anna chooses what you get to see.", then what Anna can see of mine: "Nothing of yours is shared with Anna yet.", or, when a list shared with all contacts, a link Anna had opened or an earlier choice already reaches them, "Anna can already see something you have shared." While that is not known it says "Checking what Anna can see…", and after a failed read "Try again"; neither is claimed. A "Share “…”" button for "All" and for each category opens the Share sheet. Nothing is shared by itself. "Done" goes to People.
+- Errors: used, expired, already contacts, not found — each with its own message, shown after "Accept". Before it, an unknown, used or expired invite answers alike: "This invite no longer works. Ask for a new one." My own invite says "This is your own invite.", with nothing to accept.
+- "Accept" with no answer keeps the question, with the error. If the invite then turns out to be used up, it says "This invite can no longer be used. If “Accept” went through, Anna is under People. Otherwise ask for a new one."
+- An "Accept" that fails after the screen is left is told in a toast ("Anna’s invite was not accepted." or "Anna’s invite could not be confirmed. Check People.", with the reason).
 
 ### A person
 - Name, birthday ("Birthday in 12 days").
@@ -174,6 +179,14 @@ The same words for the same things, in both languages. Docs, tickets, PRs and co
 | Only me | Bara jag |
 | Stop the link | Stäng av länken |
 | Got it | Jag förstår |
+| Invite (the button) | Bjud in |
+| Invite (the screen) | Inbjudan |
+| Invite link | Inbjudningslänk |
+| Revoke | Återkalla |
+| A link someone sent you | En länk du har fått |
+| Open link | Öppna länken |
+| Accept / Not now | Godkänn / Inte nu |
+| Remove contact | Ta bort kontakten |
 | All my contacts | Alla mina kontakter |
 | Everyone (glass label) | Alla |
 | Chosen people | Utvalda personer |
