@@ -1,9 +1,10 @@
 // "People": my contacts and my open invites.
-import { act } from '@testing-library/react-native';
-import { screen } from 'expo-router/testing-library';
+import { act, waitFor } from '@testing-library/react-native';
+import { fireEvent, screen } from 'expo-router/testing-library';
+import { Share } from 'react-native';
 
 import * as connections from '@/lib/api/connections';
-import { PEOPLE } from '@/lib/api/mock/seed';
+import { PEOPLE, SEED_CODES } from '@/lib/api/mock/seed';
 import { mock } from '@/lib/api/mock/server';
 import { i18n } from '@/lib/i18n';
 
@@ -17,7 +18,12 @@ jest.mock('expo-image-picker', () => ({ getPendingResultAsync: jest.fn(async () 
 const { owner, contact, stranger } = PEOPLE;
 
 beforeAll(() => i18n.changeLanguage('en'));
-beforeEach(freshApp);
+beforeEach(() => {
+  freshApp();
+  jest
+    .spyOn(Share, 'share')
+    .mockResolvedValue({ action: Share.sharedAction, activityType: undefined });
+});
 afterEach(() => jest.restoreAllMocks());
 
 describe('People', () => {
@@ -72,5 +78,166 @@ describe('People', () => {
     mock.network = 'online';
     await press('button', 'Try again');
     expect(await screen.findByRole('button', { name: 'Cleo' })).toBeOnTheScreen();
+  });
+});
+
+describe('"Invite"', () => {
+  const mine = () => mock.db.invites.filter((invite) => invite.inviter_id === owner.id);
+  const invitePeople = async () => {
+    await openAs(owner, '/people');
+    await screen.findByRole('button', { name: 'Cleo' });
+  };
+
+  it('makes an invite and opens the share sheet with its link and a few words', async () => {
+    await invitePeople();
+
+    await press('button', 'Invite');
+
+    expect(mine()).toHaveLength(2);
+    expect(Share.share).toHaveBeenCalledTimes(1);
+    expect(Share.share).toHaveBeenCalledWith({
+      message:
+        'Add me on Wishing Well, so we can share wishes. Open this link, or paste it under People in the app:\n' +
+        `wishingwell://invite/${mine()[1].code}`,
+    });
+    await waitFor(() => expect(screen.getAllByText('Invite link')).toHaveLength(2));
+  });
+
+  it('makes one invite for two presses at once', async () => {
+    await invitePeople();
+    mock.delayMs = 50;
+    const invite = button('Invite');
+
+    await act(async () => {
+      void fireEvent.press(invite);
+      void fireEvent.press(invite);
+    });
+    await act(() => jest.advanceTimersByTimeAsync(300));
+
+    expect(mine()).toHaveLength(2);
+    expect(Share.share).toHaveBeenCalledTimes(1);
+  });
+
+  it('says so without network, and shares nothing', async () => {
+    await invitePeople();
+    mock.network = 'offline';
+
+    await press('button', 'Invite');
+
+    expect(
+      await screen.findByText(
+        'No invite was shared. No network. Check the connection and try again.',
+      ),
+    ).toBeOnTheScreen();
+    expect(Share.share).not.toHaveBeenCalled();
+    expect(button('Invite')).toBeEnabled();
+  });
+
+  it('opens no share sheet over another screen, and says so there', async () => {
+    await invitePeople();
+    mock.delayMs = 100;
+
+    await press('button', 'Invite');
+    await press('button', 'Cleo');
+    await act(() => jest.advanceTimersByTimeAsync(300));
+
+    expect(Share.share).not.toHaveBeenCalled();
+    expect(screen.getByText('No invite was shared. Press “Invite” again.')).toBeOnTheScreen();
+  });
+});
+
+describe('"Revoke"', () => {
+  const revoke = /^Revoke the invite valid until /;
+
+  it('removes the invite, and its link stops working', async () => {
+    await openAs(owner, '/people');
+    await screen.findByText('Invite link');
+
+    await press('button', revoke);
+
+    await waitFor(() => expect(screen.queryByText('Invite link')).toBeNull());
+    expect(mock.db.invites.map((invite) => invite.code)).toEqual([SEED_CODES.inviteFromStranger]);
+  });
+
+  it('keeps the invite and says so without network', async () => {
+    await openAs(owner, '/people');
+    await screen.findByText('Invite link');
+    mock.network = 'offline';
+
+    await press('button', revoke);
+
+    expect(
+      await screen.findByText(
+        'The invite was not revoked. No network. Check the connection and try again.',
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.getByText('Invite link')).toBeOnTheScreen();
+  });
+
+  it('shows the new contact when the invite had already been accepted', async () => {
+    await openAs(owner, '/people');
+    await screen.findByText('Invite link');
+    const invite = mock.db.invites.find((i) => i.inviter_id === owner.id)!;
+    invite.accepted_at = new Date().toISOString();
+    invite.accepted_by = stranger.id;
+    mock.db.connections.push({
+      id: 'late',
+      user_a: owner.id,
+      user_b: stranger.id,
+      created_at: invite.accepted_at,
+    });
+
+    await press('button', revoke);
+
+    expect(await screen.findByRole('button', { name: /^Dan/ })).toBeOnTheScreen();
+  });
+});
+
+describe('a pasted link', () => {
+  const field = 'A link someone sent you';
+  const paste = async (text: string) => {
+    await openAs(stranger, '/people');
+    await screen.findByText('No contacts yet.');
+    await fireEvent.changeText(screen.getByLabelText(field), text);
+    await press('button', 'Open link');
+  };
+
+  it.each([
+    ['an invite link', `wishingwell://invite/${SEED_CODES.inviteFromOwner}`],
+    [
+      'a whole message around it',
+      `Add me on Wishing Well:\n  wishingwell://invite/${SEED_CODES.inviteFromOwner}. `,
+    ],
+  ])('opens the invite from %s', async (_name, text) => {
+    await paste(text);
+
+    expect(await screen.findByText('Anna wants to add you as a contact.')).toBeOnTheScreen();
+  });
+
+  it('opens a list link', async () => {
+    await paste(`wishingwell://l/${SEED_CODES.birthdayLink}`);
+
+    expect(await screen.findByText('Coffee grinder')).toBeOnTheScreen();
+  });
+
+  it.each([
+    ['nothing', ''],
+    ['words', 'see you on Saturday'],
+    ['a web address', `https://example.com/invite/${SEED_CODES.inviteFromOwner}`],
+    ['another screen of the app', 'wishingwell://me'],
+    ['a code cut short', 'wishingwell://invite/a1a1'],
+  ])('opens nothing for %s, and says what to paste', async (_name, text) => {
+    await paste(text);
+
+    expect(screen.getByText('Paste an invite or list link from Wishing Well.')).toBeOnTheScreen();
+    expect(screen).toHavePathname('/people');
+  });
+
+  it('forgets the complaint when the text changes', async () => {
+    await paste('nonsense');
+
+    await fireEvent.changeText(screen.getByLabelText(field), 'wishingwell://');
+
+    expect(screen.queryByText('Paste an invite or list link from Wishing Well.')).toBeNull();
   });
 });

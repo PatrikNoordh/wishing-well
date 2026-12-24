@@ -72,5 +72,10 @@ export const TAB_LABEL_MAX_SCALE = 1.2;
 // How many wishes the developer screen adds, to try the app with a long list.
 export const MANY_WISHES = 300;
 
-/** Before the code of a list link. The scheme is the one in app.json. */
-export const LIST_LINK_PREFIX = 'wishingwell://l/';
+// The app's own links. The scheme is the one in app.json.
+export const APP_LINK_SCHEME = 'wishingwell://';
+export const LIST_LINK_PREFIX = `${APP_LINK_SCHEME}l/`;
+export const INVITE_LINK_PREFIX = `${APP_LINK_SCHEME}invite/`;
+
+// Room for a link and the message around it, when both are pasted.
+export const PASTED_TEXT_MAX_LENGTH = 1000;

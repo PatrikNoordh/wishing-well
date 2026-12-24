@@ -319,7 +319,17 @@
     "emptyHint": "When someone sends you an invite link, open it to add them.",
     "openInvites": "Open invites",
     "inviteLink": "Invite link",
-    "validUntil": "Valid until {{date}}"
+    "validUntil": "Valid until {{date}}",
+    "invite": "Invite",
+    "inviteMessage": "Add me on Wishing Well, so we can share wishes. Open this link, or paste it under People in the app:\n{{link}}",
+    "inviteFailed": "No invite was shared.",
+    "inviteNotShared": "No invite was shared. Press “Invite” again.",
+    "revoke": "Revoke",
+    "revokeNamed": "Revoke the invite valid until {{date}}",
+    "notRevoked": "The invite was not revoked.",
+    "pasteLabel": "A link someone sent you",
+    "openLink": "Open link",
+    "pasteInvalid": "Paste an invite or list link from Wishing Well."
   },
   "reserve": {
     "reserve": "I'll buy it",
