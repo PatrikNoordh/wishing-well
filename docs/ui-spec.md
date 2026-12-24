@@ -117,8 +117,14 @@ The profile avatar in the header of **Wishes** also opens **Me**. Icons come fro
 - "Invite" makes an invite and opens the share sheet with a few words and `wishingwell://invite/<code>`. It works once, for at most 7 days. Without network it says that no invite was shared. No share sheet comes up if People has been left meanwhile; that is said instead.
 - "Revoke" removes the invite without a question, and its link stops working. If it had already been accepted, the new contact shows.
 - The field takes a pasted invite or list link, also with the message around it, for chat apps that do not make the link tappable. A link may be followed by punctuation, "…", invisible characters or the marks chat apps use for bold and code, and a good link after a broken one is found. A code in capitals is not taken: codes are made and compared in lower case. Anything else: "Paste an invite or list link from Wishing Well."
-- A contact's row opens their page. There, the menu beside their name ("Options for Bo") has "Remove contact". It asks first ("Remove Bo as a contact?"): neither sees what the other has shared, also through a link opened before, reservations between the two are removed, and someone who still has a link can open it again. The question is the same whether or not anything is reserved. Then back to People.
-- **Block** (in a person's menu, also for someone who came by link): confirmation "You will no longer see or reach each other. What you have shared, your reservations and the contact are removed. Anna is not told." Blocked people are listed under Settings → Blocked, with "Unblock" ("Nothing comes back.").
+- A contact's row opens their page. There, the menu beside their name ("Options for Bo") has "Remove contact" and "Block". "Remove contact" asks first ("Remove Bo as a contact?"): neither sees what the other has shared, also through a link opened before, reservations between the two are removed, and someone who still has a link can open it again. The question is the same whether or not anything is reserved. Then back to People.
+
+### Block
+- "Block" is in the menu beside a person's name: on their page, contact or not, and on a list their link led to. For someone who opened my link and is no contact, whose page I cannot see, the same menu is on their name under "Opened by".
+- It asks first ("Block Bo?"): "You will no longer see or reach each other. Any contact between you, what you have chosen to share with each other and any reservations between you are removed. Bo is not told." The question is the same whether or not anything is reserved.
+- From their page it leads to People; under "Opened by" their name goes and the sheet stays. What the phone held about them is dropped and read again, so their page says "This person cannot be shown."
+- A block that is not confirmed says so ("It could not be confirmed that Bo was blocked.", with the reason), in place, or in a toast after the screen or sheet is left.
+- The blocked person is told nothing: they get the same words as for anything that is gone ("This person cannot be shown.", "This link no longer works. Ask for a new one.", "This invite no longer works. Ask for a new one.").
 
 ### A list link (opened from a link)
 - Signs in first if needed, then opens the list as on "A person", filtered to that list: owner's name, the list's name, its cards, reserve.
@@ -148,8 +154,9 @@ The profile avatar in the header of **Wishes** also opens **Me**. Icons come fro
 - Empty: "Nothing reserved yet."
 
 ### Me (profile and settings)
-- Name, birthday, language (follow the phone / Swedish / English), theme (follow the phone / light / dark), app version, "Log out", "Delete my account" (confirmation lists what disappears).
+- Name, birthday, language (follow the phone / Swedish / English), theme (follow the phone / light / dark), app version, "Blocked", "Log out", "Delete my account" (confirmation lists what disappears).
 - Name and birthday are read-only until WISH-8. "Delete my account" asks and then says it is not built yet (WISH-10).
+- "Blocked" lists the people I have blocked, by name and never a birthday, each with "Unblock" ("You have not blocked anyone." when there are none). It never says who has blocked me. "Unblock" asks first ("Unblock Bo?"): "Nothing comes back: the contact, opened links, reservations and what was chosen to share stay removed." One that is not confirmed says so ("It could not be confirmed that Bo was unblocked.").
 - Language and theme apply at once and are remembered on the phone. A setting that cannot be read follows the phone; one that cannot be saved applies until the app closes, and says so.
 
 ## States, everywhere
@@ -189,6 +196,8 @@ The same words for the same things, in both languages. Docs, tickets, PRs and co
 | Open link | Öppna länken |
 | Accept / Not now | Godkänn / Inte nu |
 | Remove contact | Ta bort kontakten |
+| Block / Unblock | Blockera / Avblockera |
+| Blocked (the list under Me) | Blockerade |
 | All my contacts | Alla mina kontakter |
 | Everyone (glass label) | Alla |
 | Chosen people | Utvalda personer |
