@@ -21,8 +21,9 @@ export function useBlockPerson() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (personId: string) => blockPerson(personId),
-    // What is held about them is thrown away, so it is not shown while it is read again.
-    onSuccess: async (_data, personId) => {
+    // What is held about them is thrown away, so it is not shown while it is read again. A
+    // reset also cancels a read on its way, which could put the old answer back.
+    onSuccess: (_data, personId) => {
       const about = [
         queryKeys.profile(userId, personId),
         queryKeys.lists(userId, personId),
@@ -30,8 +31,6 @@ export function useBlockPerson() {
         queryKeys.listItems(userId, personId),
         queryKeys.reservations(userId, personId),
       ];
-      // First, or a read on its way could put the old answer back.
-      await Promise.all(about.map((queryKey) => queryClient.cancelQueries({ queryKey })));
       about.forEach((queryKey) => void queryClient.resetQueries({ queryKey }));
     },
     // A block reaches everything the two had between them.

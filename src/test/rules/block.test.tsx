@@ -8,6 +8,7 @@ import { useBlockPerson } from '@/hooks/useBlocks';
 import { useProfile } from '@/hooks/useProfile';
 import { useWishes } from '@/hooks/useWishes';
 import { blockPerson, unblockPerson } from '@/lib/api/blocks';
+import { ApiError } from '@/lib/api/errors';
 import { PEOPLE, SEED_CODES } from '@/lib/api/mock/seed';
 import { mock } from '@/lib/api/mock/server';
 import { openListLink } from '@/lib/api/openListLink';
@@ -17,6 +18,7 @@ import { i18n } from '@/lib/i18n';
 
 import { openAs, words } from '../helpers/screenQueries';
 import { freshApp } from '../helpers/setupScreens';
+import { holdNextRead } from '../helpers/slowReads';
 
 jest.mock('expo-font', () => ({ useFonts: () => [true, null] }));
 jest.mock('expo-image-picker', () => ({ getPendingResultAsync: jest.fn(async () => null) }));
@@ -142,5 +144,29 @@ describe('what is cached about a person when I block them', () => {
 
     expect(result.current.wishes.data).toBeUndefined();
     expect(result.current.profile.data).toBeUndefined();
+  });
+
+  it('is not put back by a read that was on its way', async () => {
+    mock.userId = owner.id;
+    const read = holdNextRead(wishesApi, 'fetchWishes');
+    const { result } = await renderHook(
+      () => ({ wishes: useWishes(contact.id), block: useBlockPerson() }),
+      { wrapper: AppProviders },
+    );
+    await act(async () => read.arrive());
+    await waitFor(() => expect(result.current.wishes.data).toHaveLength(2));
+    // Answered before the block, and delivered after it.
+    read.holdAgain();
+    await act(async () => {
+      void result.current.wishes.refetch();
+      read.answer();
+    });
+    read.fail(new ApiError('network'));
+
+    await act(() => result.current.block.mutateAsync(contact.id));
+    await act(async () => read.arrive());
+    await settle();
+
+    expect(result.current.wishes.data).toBeUndefined();
   });
 });
