@@ -489,9 +489,10 @@ Format: `- [ ] <What is wrong or could be better> — <file or screen> (found in
 - [ ] Changing the system font size while the app is open restarts the screen and loses typed text, because Android recreates the activity — `configChanges`, needs a config plugin and a new build (found in the emulator test)
 - [ ] No test fails when a save answered after a log out is written back into the cleared cache: the guard is the `?.` in `showWritten` — `src/hooks/useWishes.ts` (found in the pre-push review of the emulator fixes)
 - [ ] A screen already open re-reads on reconnect or when it is opened again, but not when the app comes back to the front, so a list whose link was replaced stays on screen until then: TanStack Query's `focusManager` is not wired to `AppState` — `src/components/AppProviders.tsx` (found in WISH-34)
-- [ ] If another phone stops sharing the list by link while "Share" is open, tapping "Only me" and then "Anyone with the link" leaves the sheet on "Checking the link…" with no end and no "Try again"; "Done" gets out of it — `src/components/sharing/ListLinkSection.tsx` (found in WISH-34's pre-push review)
+- [x] If another phone stops sharing the list by link while "Share" is open, tapping "Only me" and then "Anyone with the link" leaves the sheet on "Checking the link…" with no end and no "Try again"; "Done" gets out of it — `src/components/sharing/ListLinkSection.tsx` (found in WISH-34's pre-push review)
 - [ ] The `app` job in CI took 8 min 37 s for WISH-34, against about 2 for WISH-37: the large two-phone tables render the app for every row. Split the tests over several CI jobs — `.github/workflows/`, `src/test/rules/` (found in WISH-34)
 - [ ] Writes outside the two sharing sheets and a wish's fields (categories, adding and deleting, contacts, blocks, invites, photos) have TanStack Query's default network mode: if its `onlineManager` is ever told about the network, they are held without a word and sent when it is back. Today nothing tells it, so they are sent at once and fail — `src/hooks/`, decide with the network wiring (found in WISH-34)
+- [ ] `wishingwell://_sitemap` opens expo-router's own page in English, which lists the routes: turn it off with the router plugin's `sitemap: false`, with the next build — `app.json`, WISH-42 (found in WISH-38)
 
 ## Found while reviewing PRs
 
