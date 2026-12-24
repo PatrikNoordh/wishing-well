@@ -8,7 +8,7 @@ import { PersonScreen } from '@/components/people/PersonScreen';
 import { ApiError } from '@/lib/api/errors';
 import * as connectionsApi from '@/lib/api/connections';
 import { canViewList, canViewWish } from '@/lib/api/mock/rules';
-import { PEOPLE } from '@/lib/api/mock/seed';
+import { PEOPLE, SEED_CODES } from '@/lib/api/mock/seed';
 import { mock } from '@/lib/api/mock/server';
 import * as reservations from '@/lib/api/reservations';
 import * as wishesApi from '@/lib/api/wishes';
@@ -389,5 +389,40 @@ describe('"Remove contact" whose answer is lost', () => {
         'It could not be confirmed that Bo was removed. No network. Check the connection and try again.',
       ),
     ).toBeOnTheScreen();
+  });
+});
+
+describe('the contact menu', () => {
+  const menu = 'Options for Anna';
+  const settle = () => act(() => jest.advanceTimersByTimeAsync(1500));
+
+  it('is not on the page a list link led to', async () => {
+    await openAs(contact, `/l/${SEED_CODES.birthdayLink}`);
+    await screen.findByText('Coffee grinder');
+    await settle();
+
+    expect(screen.queryByRole('button', { name: menu })).toBeNull();
+  });
+
+  it('says so when whether they are a contact cannot be read', async () => {
+    jest.spyOn(connectionsApi, 'fetchContacts').mockRejectedValue(new ApiError('unknown'));
+    await openAs(contact, `/person/${owner.id}`);
+
+    expect(await screen.findByText('Something went wrong. Try again.')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: menu })).toBeNull();
+  });
+
+  it('pulls no one to People when the removal lands under another screen', async () => {
+    await openAs(contact, `/person/${owner.id}`);
+    await screen.findByText('Cookbook');
+    await press('button', menu);
+    await press('button', 'Remove contact');
+    mock.delayMs = 600;
+    await press('button', 'Remove contact');
+
+    await act(async () => router.navigate('/me'));
+    await settle();
+
+    expect(screen).toHavePathname('/me');
   });
 });

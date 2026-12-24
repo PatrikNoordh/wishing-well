@@ -128,7 +128,9 @@ The profile avatar in the header of **Wishes** also opens **Me**. Icons come fro
 ### Invite (opened from a link)
 - "Anna wants to add you as a contact." → "Accept" / "Not now".
 - After accepting: "You're now contacts. Anna chooses what you get to see.", then what Anna can see of mine: "Nothing of yours is shared with Anna yet.", or, when a list shared with all contacts, a link Anna had opened or an earlier choice already reaches them, "Anna can already see something you have shared." While that is not known it says "Checking what Anna can see…", and after a failed read "Try again"; neither is claimed. A "Share “…”" button for "All" and for each category opens the Share sheet. Nothing is shared by itself. "Done" goes to People.
-- Errors: used, expired, already contacts, not found — each with its own message, shown after "Accept". Before it, an unknown, used or expired invite answers alike: "This invite no longer works. Ask for a new one." My own invite says "This is your own invite.", with nothing to accept.
+- Errors: used, expired, already contacts, not found — each with its own message, shown after "Accept". Before it, an unknown, used or expired invite answers alike: "This invite no longer works. Ask for a new one." My own invite says "This is your own invite.", with nothing to accept. Until my invites have been read there is no "Accept" (skeleton, or the error with "Try again"), so my own is never offered as someone else's.
+- While "Accept" is on its way, "Not now" is off. If the screen is left some other way, a toast says "You and Anna are now contacts. What you share with all your contacts reaches Anna."
+- If Anna has ended the contact before it is read: "You and Anna are not contacts any more."
 - "Accept" with no answer keeps the question, with the error. If the invite then turns out to be used up, it says "This invite can no longer be used. If “Accept” went through, Anna is under People. Otherwise ask for a new one."
 - An "Accept" that fails after the screen is left is told in a toast ("Anna’s invite was not accepted." or "Anna’s invite could not be confirmed. Check People.", with the reason).
 

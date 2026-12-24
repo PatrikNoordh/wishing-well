@@ -5,16 +5,18 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Toast, type ToastProps } from '@/components/ui/Toast';
 import { spacing } from '@/theme/spacing';
 
-const NoticeContext = createContext<((message: string) => void) | null>(null);
+type Tell = (message: string, tone?: NonNullable<ToastProps['toast']>['tone']) => void;
 
-// A toast over whatever screen is up, for what fails when its own screen is not in front. It lies
+const NoticeContext = createContext<Tell | null>(null);
+
+// A toast over whatever screen is up, for what ends when its own screen is not in front. It lies
 // inside AuthProvider, so it lasts as long as the session: a message from an old one has
 // nowhere to go.
 export function NoticeProvider({ children }: PropsWithChildren) {
   const [toast, setToast] = useState<ToastProps['toast']>(null);
 
   return (
-    <NoticeContext value={(message) => setToast({ message, tone: 'error' })}>
+    <NoticeContext value={(message, tone = 'error') => setToast({ message, tone })}>
       <View style={styles.fill}>
         {children}
         {toast && (
@@ -31,7 +33,7 @@ export function NoticeProvider({ children }: PropsWithChildren) {
   );
 }
 
-/** Tells the signed-in person something, wherever they are. */
+/** Tells the signed-in person something, wherever they are. As an error unless said otherwise. */
 export function useNotice() {
   const tell = useContext(NoticeContext);
   if (!tell) throw new Error('useNotice needs a NoticeProvider');

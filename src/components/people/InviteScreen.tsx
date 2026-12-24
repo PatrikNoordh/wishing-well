@@ -58,6 +58,8 @@ export function InviteScreen({ code }: { code: string }) {
     try {
       // Not mutate(): its callbacks are dropped with the screen.
       await accept.mutateAsync(code);
+      // Left meanwhile: the contact is made all the same, so it is not left unsaid.
+      if (!isInFront()) tell(t('invite.acceptedElsewhere', { name }), 'default');
     } catch (error) {
       if (!isRefusal(error)) setUnanswered(true);
       if (!isInFront()) {
@@ -79,6 +81,17 @@ export function InviteScreen({ code }: { code: string }) {
       return <Empty text={t('errors.invite_own')} action={done} />;
     }
     if (preview.data) {
+      // Nothing is offered before it is known not to be my own invite. An older read is not
+      // enough, as it may be of my invites before this one. Once "Accept" is pressed it has
+      // been known, and the question stays.
+      if (!accept.isPending && !accept.error) {
+        if (invites.isFetching && !invites.isFetchedAfterMount) return <Loading shape="rows" />;
+        if (invites.error) {
+          return (
+            <ErrorState text={t(errorKey(invites.error))} onRetry={() => void invites.refetch()} />
+          );
+        }
+      }
       const { inviter_name: name } = preview.data;
       return (
         <Card padded>
@@ -91,7 +104,13 @@ export function InviteScreen({ code }: { code: string }) {
             loading={accept.isPending}
             onPress={() => void onAccept(name)}
           />
-          <Button label={t('invite.notNow')} variant="ghost" onPress={goBack} />
+          {/* Off while "Accept" is on its way: it could no longer be declined. */}
+          <Button
+            label={t('invite.notNow')}
+            variant="ghost"
+            disabled={accept.isPending}
+            onPress={goBack}
+          />
         </Card>
       );
     }

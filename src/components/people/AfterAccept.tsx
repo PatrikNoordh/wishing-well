@@ -40,6 +40,17 @@ export function AfterAccept({ name, connectionId, onDone }: AfterAcceptProps) {
   const { facts } = audiences;
   const error = wishes.error ?? audiences.error ?? access.error;
   const retry = () => void Promise.all([wishes.refetch(), audiences.refetch(), access.refetch()]);
+  // They have ended the contact since: the reads are in, and it is not there.
+  const ended = !person && contacts.isSuccess && contacts.fetchStatus === 'idle';
+  if (ended) {
+    return (
+      <Empty
+        text={t('invite.ended', { name })}
+        action={{ label: t('actions.done'), onPress: onDone }}
+      />
+    );
+  }
+
   const sharedText = () => {
     // Neither is claimed from old data, or while a sharing is being written.
     if (!person || !facts || !access.isSuccess || access.fetchStatus !== 'idle') {

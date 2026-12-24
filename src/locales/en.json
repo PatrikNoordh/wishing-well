@@ -362,7 +362,9 @@
     "notConfirmed": "{{name}}’s invite could not be confirmed. Check People.",
     "checking": "Checking what {{name}} can see…",
     "nothingShared": "Nothing of yours is shared with {{name}} yet.",
-    "alreadyShared": "{{name}} can already see something you have shared."
+    "alreadyShared": "{{name}} can already see something you have shared.",
+    "acceptedElsewhere": "You and {{name}} are now contacts. What you share with all your contacts reaches {{name}}.",
+    "ended": "You and {{name}} are not contacts any more."
   },
   "signIn": {
     "emailLabel": "Email",

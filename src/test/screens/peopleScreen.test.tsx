@@ -4,8 +4,10 @@ import { fireEvent, screen } from 'expo-router/testing-library';
 import { Share } from 'react-native';
 
 import * as connections from '@/lib/api/connections';
+import * as invitesApi from '@/lib/api/invites';
 import { PEOPLE, SEED_CODES } from '@/lib/api/mock/seed';
 import { mock } from '@/lib/api/mock/server';
+import { setSessionUserId } from '@/lib/api/session';
 import { i18n } from '@/lib/i18n';
 
 import { button, openAs, words } from '../helpers/screenQueries';
@@ -239,5 +241,50 @@ describe('a pasted link', () => {
     await fireEvent.changeText(screen.getByLabelText(field), 'wishingwell://');
 
     expect(screen.queryByText('Paste an invite or list link from Wishing Well.')).toBeNull();
+  });
+});
+
+describe('what lands after People is left, or its session ended', () => {
+  const settle = () => act(() => jest.advanceTimersByTimeAsync(1500));
+  const leaveWhilePressing = async (name: string | RegExp) => {
+    await openAs(owner, '/people');
+    await screen.findByText('Invite link');
+    mock.network = 'offline';
+    mock.delayMs = 600;
+    await press('button', name);
+    await press('button', 'Cleo');
+    await settle();
+  };
+
+  it('tells a failed "Invite"', async () => {
+    await leaveWhilePressing('Invite');
+
+    expect(
+      screen.getByText('No invite was shared. No network. Check the connection and try again.'),
+    ).toBeOnTheScreen();
+  });
+
+  it('tells a failed "Revoke"', async () => {
+    await leaveWhilePressing(/^Revoke the invite/);
+
+    expect(
+      screen.getByText(
+        'It could not be confirmed that the invite was revoked. No network. Check the connection and try again.',
+      ),
+    ).toBeOnTheScreen();
+  });
+
+  it('opens no share sheet once the session that pressed "Invite" is over', async () => {
+    const made = holdNextRead(invitesApi, 'createInvite');
+    await openAs(owner, '/people');
+    await screen.findByText('Invite link');
+    await press('button', 'Invite');
+
+    setSessionUserId(null);
+    setSessionUserId(owner.id);
+    await act(() => made.arrive());
+    await settle();
+
+    expect(Share.share).not.toHaveBeenCalled();
   });
 });

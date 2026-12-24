@@ -362,7 +362,9 @@
     "notConfirmed": "Det gick inte att bekräfta inbjudan från {{name}}. Titta under Folk.",
     "checking": "Kollar vad {{name}} kan se…",
     "nothingShared": "Inget av ditt är delat med {{name}} än.",
-    "alreadyShared": "{{name}} kan redan se något du har delat."
+    "alreadyShared": "{{name}} kan redan se något du har delat.",
+    "acceptedElsewhere": "Nu är du och {{name}} kontakter. Det du delar med alla dina kontakter når {{name}}.",
+    "ended": "Du och {{name}} är inte kontakter längre."
   },
   "signIn": {
     "emailLabel": "E-post",

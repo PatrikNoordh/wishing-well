@@ -1,8 +1,11 @@
 // An invite, opened by someone who can accept it and by those who cannot.
 import { act, waitFor } from '@testing-library/react-native';
+import { router } from 'expo-router';
 import { fireEvent, screen } from 'expo-router/testing-library';
 
 import * as acceptApi from '@/lib/api/acceptInvite';
+import * as invitesApi from '@/lib/api/invites';
+import * as linkAccessApi from '@/lib/api/listLinkAccess';
 import * as listsApi from '@/lib/api/lists';
 import { ApiError } from '@/lib/api/errors';
 import { PEOPLE, SEED_CODES } from '@/lib/api/mock/seed';
@@ -298,5 +301,192 @@ describe('an "Accept" that fails after the screen is left', () => {
         'Anna’s invite could not be confirmed. Check People. No network. Check the connection and try again.',
       ),
     ).toBeOnTheScreen();
+  });
+});
+
+describe('"Accept" on its way', () => {
+  const fromAnna = `/invite/${SEED_CODES.inviteFromOwner}`;
+  const made = 'You and Anna are now contacts. What you share with all your contacts reaches Anna.';
+  const settle = () => act(() => jest.advanceTimersByTimeAsync(1500));
+  const accept = async () => {
+    await openAs(stranger, fromAnna);
+    await screen.findByText('Anna wants to add you as a contact.');
+    mock.delayMs = 600;
+    await press('button', 'Accept');
+  };
+
+  it('cannot be followed by "Not now", which would look like a decline', async () => {
+    await accept();
+
+    expect(button('Not now')).toBeDisabled();
+  });
+
+  it('is told that it made the contact after the screen is left', async () => {
+    await accept();
+
+    await press('button', 'Back');
+    await settle();
+
+    expect(mock.db.connections).toHaveLength(3);
+    expect(screen.getByText(made)).toBeOnTheScreen();
+  });
+
+  it('says it in its place, and in no toast, while the screen is there', async () => {
+    await accept();
+
+    await settle();
+
+    expect(screen.getByText("You're now contacts.")).toBeOnTheScreen();
+    expect(screen.queryByText(made)).toBeNull();
+  });
+});
+
+describe('my own invite, while my invites are not read', () => {
+  const code = SEED_CODES.inviteFromOwner;
+  const question = 'Anna wants to add you as a contact.';
+  const own = 'This is your own invite.';
+  const settle = () => act(() => jest.advanceTimersByTimeAsync(50));
+
+  it('offers no "Accept" until they are', async () => {
+    const read = holdNextRead(invitesApi, 'fetchInvites');
+    await openAs(owner, `/invite/${code}`);
+    await settle();
+
+    expect(screen.queryByText(question)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Accept' })).toBeNull();
+    expect(screen.getByRole('progressbar')).toBeOnTheScreen();
+
+    await act(() => read.arrive());
+    expect(await screen.findByText(own)).toBeOnTheScreen();
+  });
+
+  it('offers none after a failed read, and "Try again"', async () => {
+    const real = invitesApi.fetchInvites;
+    let answer: typeof real = () => Promise.reject(new ApiError('network'));
+    jest.spyOn(invitesApi, 'fetchInvites').mockImplementation(() => answer());
+    await openAs(owner, `/invite/${code}`);
+
+    expect(
+      await screen.findByText('No network. Check the connection and try again.'),
+    ).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Accept' })).toBeNull();
+
+    answer = real;
+    await press('button', 'Try again');
+    expect(await screen.findByText(own)).toBeOnTheScreen();
+  });
+
+  // Made on another phone, after People was read here.
+  it.each([
+    ['is read again', 'held'],
+    ['cannot be read again', 'failed'],
+  ])('offers none from an older list that %s', async (_name, how) => {
+    const real = invitesApi.fetchInvites;
+    let answer = real;
+    jest.spyOn(invitesApi, 'fetchInvites').mockImplementation(() => answer());
+    await openAs(owner, '/people');
+    await screen.findByText('Invite link');
+    const made = 'b2'.repeat(16);
+    mock.db.invites.push({ ...mock.db.invites[0], id: 'later', code: made });
+    answer =
+      how === 'held'
+        ? () => new Promise<never>(() => {})
+        : () => Promise.reject(new ApiError('network'));
+
+    await act(async () => router.navigate(`/invite/${made}`));
+    await settle();
+
+    expect(screen.queryByText(question)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Accept' })).toBeNull();
+  });
+});
+
+describe('what is said after "Accept", about who sees what', () => {
+  const fromAnna = `/invite/${SEED_CODES.inviteFromOwner}`;
+  const nothing = 'Nothing of yours is shared with Anna yet.';
+  const already = 'Anna can already see something you have shared.';
+  const checking = 'Checking what Anna can see…';
+  const never = () => new Promise<never>(() => {});
+
+  const accept = async () => {
+    await openAs(stranger, fromAnna);
+    await screen.findByText('Anna wants to add you as a contact.');
+    await press('button', 'Accept');
+    await screen.findByText("You're now contacts.");
+  };
+
+  it('claims nothing until who opened my links has been read', async () => {
+    jest.spyOn(linkAccessApi, 'fetchMyListLinkAccess').mockImplementation(never);
+
+    await accept();
+
+    expect(await screen.findByText(checking)).toBeOnTheScreen();
+    expect(screen.queryByText(nothing)).toBeNull();
+    expect(screen.queryByText(already)).toBeNull();
+  });
+
+  it('says so when that read fails, and reads it again', async () => {
+    const real = linkAccessApi.fetchMyListLinkAccess;
+    let answer: typeof real = () => Promise.reject(new ApiError('network'));
+    jest.spyOn(linkAccessApi, 'fetchMyListLinkAccess').mockImplementation(() => answer());
+
+    await accept();
+
+    expect(
+      await screen.findByText('No network. Check the connection and try again.'),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText(checking)).toBeNull();
+    expect(screen.queryByText(nothing)).toBeNull();
+
+    answer = real;
+    await press('button', 'Try again');
+    expect(await screen.findByText(nothing)).toBeOnTheScreen();
+  });
+
+  it('claims nothing from an old read of it while it is read again', async () => {
+    const real = linkAccessApi.fetchMyListLinkAccess;
+    let answer = real;
+    jest.spyOn(linkAccessApi, 'fetchMyListLinkAccess').mockImplementation(() => answer());
+    mock.db.lists.push({
+      ...mock.db.lists.find((l) => l.owner_id === stranger.id)!,
+      id: 'gifts',
+      is_main: false,
+      title: 'Gifts',
+    });
+    await accept();
+    await screen.findByText(nothing);
+    answer = never;
+
+    await press('button', 'Share “Gifts”');
+    const everyone = await screen.findByRole('radio', { name: /^All my contacts/ });
+    await waitFor(() => expect(everyone).toBeEnabled());
+    await fireEvent.press(everyone);
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Done' })[1]);
+
+    expect(await screen.findByText(checking)).toBeOnTheScreen();
+    expect(screen.queryByText(already)).toBeNull();
+    expect(screen.queryByText(nothing)).toBeNull();
+  });
+
+  it('does not go on checking for a contact who has removed me already', async () => {
+    const real = acceptApi.acceptInvite;
+    jest.spyOn(acceptApi, 'acceptInvite').mockImplementation(async (code) => {
+      const id = await real(code);
+      mock.db.connections.splice(
+        mock.db.connections.findIndex((c) => c.id === id),
+        1,
+      );
+      return id;
+    });
+
+    await openAs(stranger, fromAnna);
+    await screen.findByText('Anna wants to add you as a contact.');
+    await press('button', 'Accept');
+
+    expect(await screen.findByText('You and Anna are not contacts any more.')).toBeOnTheScreen();
+    expect(screen.queryByText("You're now contacts.")).toBeNull();
+    expect(screen.queryByText(checking)).toBeNull();
+    await press('button', 'Done');
+    expect(await screen.findByRole('header', { name: 'People' })).toBeOnTheScreen();
   });
 });
