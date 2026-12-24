@@ -1072,6 +1072,29 @@ do $$ begin
   raise notice 'OK 43: a choice written past the API, as a restore is, is taken';
 end $$;
 
+-- A table a reservation reaches is granted column by column. A new column needs its own grant.
+do $$
+declare
+  t record;
+  missing text;
+begin
+  for t in
+    select c.confrelid::regclass as tbl from pg_constraint c
+    where c.conrelid = 'public.reservations'::regclass and c.contype = 'f'
+    union select 'public.connections'::regclass
+  loop
+    assert not has_table_privilege('authenticated', t.tbl, 'select'),
+      format('the whole of %s is granted to authenticated: grant select on named columns instead', t.tbl);
+    select string_agg(a.attname, ', ') into missing
+    from pg_attribute a
+    where a.attrelid = t.tbl and a.attnum > 0 and not a.attisdropped
+      and not has_column_privilege('authenticated', t.tbl, a.attnum, 'select');
+    assert missing is null,
+      format('authenticated cannot read %s of %s: grant select on each new column in its migration', missing, t.tbl);
+  end loop;
+  raise notice 'OK 44: the tables a reservation reaches are read column by column, and no column is forgotten';
+end $$;
+
 -- Who is signed in reads the columns of a row, and nothing else about it. The owner here is F.
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000f01","role":"authenticated"}', true);
@@ -1117,31 +1140,7 @@ select count(*) from ended;
 do $$ begin
   assert not exists (select 1 from public.wishes where title = 'Ball')
     and not exists (select 1 from public.connections), 'a delete did not go through';
-  raise notice 'OK 44: signed in, only the columns of a row can be read, and reading, changing and deleting still work';
-end $$;
-
--- A table a reservation reaches is granted column by column. A new column needs its own grant.
-reset role;
-do $$
-declare
-  t record;
-  missing text;
-begin
-  for t in
-    select c.confrelid::regclass as tbl from pg_constraint c
-    where c.conrelid = 'public.reservations'::regclass and c.contype = 'f'
-    union select 'public.connections'::regclass
-  loop
-    assert not has_table_privilege('authenticated', t.tbl, 'select'),
-      format('the whole of %s is granted to authenticated: grant select on named columns instead', t.tbl);
-    select string_agg(a.attname, ', ') into missing
-    from pg_attribute a
-    where a.attrelid = t.tbl and a.attnum > 0 and not a.attisdropped
-      and not has_column_privilege('authenticated', t.tbl, a.attnum, 'select');
-    assert missing is null,
-      format('authenticated cannot read %s of %s: grant select on each new column in its migration', missing, t.tbl);
-  end loop;
-  raise notice 'OK 45: the tables a reservation reaches are read column by column, and no column is forgotten';
+  raise notice 'OK 45: signed in, only the columns of a row can be read, and reading, changing and deleting still work';
 end $$;
 
 rollback;
