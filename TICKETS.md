@@ -126,12 +126,13 @@ All security rests on this. Above all: nothing is seen by someone it was not sha
 
 **Acceptance Criteria**
 - [ ] AC1: Supabase project created in the EU (Stockholm), because the app holds personal data
-- [ ] AC2: `supabase/migrations/20261116000000_init.sql` applied to the project
-- [ ] AC3: `supabase/tests/rls_test.sql` run in the SQL Editor: all 34 checks print `OK`
+- [ ] AC2: every migration in `supabase/migrations/` applied to the project, in order (`20261116000000_init.sql` and the one from WISH-39)
+- [ ] AC3: `supabase/tests/rls_test.sql` run in the SQL Editor: every check prints `OK`
 - [ ] AC4: `@supabase/supabase-js` added, client in `src/lib/supabase/client.ts` reading `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY`, session stored as in Supabase's Expo guide
 - [ ] AC5: Types generated into `src/lib/supabase/types.ts`
 - [ ] AC6: Database errors (the codes in `docs/error-codes.md`) map to translated messages through one helper, with a test
-- [ ] AC7: A database function lets the owner of a list read the name, never the birthday, of each person who has opened its link, for "Opened by" (WISH-34). It has its own check in `rls_test.sql`
+
+Moved: AC7 (names for "Opened by") to WISH-39.
 
 **Scope Boundary**
 Out of scope: screens.
@@ -152,6 +153,8 @@ Out of scope: screens.
 - [ ] AC2: Settings can change both
 - [ ] AC3: The name is never the email address
 
+Closes on mock data; the real database comes with WISH-43.
+
 ### WISH-9 · feat · Invite contacts
 
 **Context**
@@ -163,11 +166,20 @@ Being contacts is the only way anything can be shared, but connecting shares not
 - [ ] AC3: Every error code from `accept_invite()` has a clear translated message
 - [ ] AC4: People lists my contacts and open invites (with revoke), and lets me end a contact after a confirmation that says what goes with it: their access to everything I shared, and reservations between us
 - [ ] AC5: After connecting, the app says plainly that nothing is shared yet and offers to share "All" or a category
-- [ ] AC6: Manual test on the phone and the emulator: invite accepted, used and expired links refused
-- [ ] AC7: Block from a person's menu, after a confirmation that says what goes with it and that they are not told. Settings → Blocked lists them with "Unblock" (which brings nothing back). Manual test: after a block the other account sees nothing of mine, cannot open my invite or list link, and I am gone from their People (`rls_test.sql` check 33)
+- [ ] AC8: A field in the app takes a pasted invite or list link and opens it, for chat apps that do not make the link tappable
+
+Moved: AC6 (manual test with two accounts) to WISH-43, AC7 (block) to WISH-40. Closes on mock data; the real database comes with WISH-43.
 
 **Scope Boundary**
-Out of scope: reporting someone, groups of contacts ("Family"), an https link that opens a web page when the app is not installed.
+Out of scope: blocking (WISH-40), reporting someone, groups of contacts ("Family"), an https link that opens a web page when the app is not installed.
+
+### WISH-39 · fix · Links, blocks and removed contacts in the database
+
+Tracked in #60.
+
+### WISH-40 · feat · Block someone
+
+Tracked in #61.
 
 ### WISH-10 · feat · Delete my account
 
@@ -237,6 +249,10 @@ Tracked in #49.
 
 Tracked in #37.
 
+### WISH-38 · fix · Fix what the bug hunt found
+
+Tracked in #59.
+
 ### WISH-36 · feat · My wishes on Supabase
 
 Tracked in #50.
@@ -252,6 +268,7 @@ The camera is the heart of the app: two taps from start to photo. What can be tr
 - [ ] AC3: Uploaded to `wish-images/<owner_id>/<uuid>.jpg`; the wish is saved first and shows the photo as "Uploading…" until done; a failed upload can be retried
 - [ ] AC4: Photos are shown through signed URLs that are refreshed when they expire, with a placeholder while loading
 - [ ] AC5: Deleting a wish or changing its photo deletes the old file (photo first, then the row, so a failure never leaves a row pointing at nothing)
+- [ ] AC7: A photo whose address fails says so, with "Try again", and never looks like a wish without a photo
 
 Moved: AC1, AC2 and AC6, and the screen part of AC3 and AC5, to WISH-35.
 
@@ -269,6 +286,12 @@ Moved: AC1, AC2 and AC6, and the screen part of AC3 and AC5, to WISH-35.
 - [ ] AC3: Pull to refresh, and the screen handles losing access while open (a share taken back, a contact ended, a new link, a block)
 - [ ] AC4: Opening a list link (`wishingwell://l/<code>`) signs in if needed, calls `open_list_link()` and shows that list in the same screen, with reserving. `link_not_found` shows one message for every reason. Lists opened by link stay reachable from People under the owner's name
 
+Closes on mock data; the real database comes with WISH-43.
+
+### WISH-41 · feat · Open someone's wish
+
+Tracked in #62.
+
 ### WISH-16 · feat · Reserve and unreserve
 
 **Context**
@@ -279,13 +302,20 @@ The promise of the app: no duplicate gifts, and no spoiled surprises. Security r
 - [ ] AC2: Others see "Reserved" (with the name when they know the person); the owner sees nothing different, anywhere in the app
 - [ ] AC3: Two people reserving at once: the second gets a clear "Someone got there first" message (unique violation mapped to `already_reserved`)
 - [ ] AC4: Query keys and caches are checked so that switching accounts on one phone never shows reservations to the owner
-- [ ] AC5: Manual test with three accounts (phone, emulator, and a second emulator or another phone): one contact reserves, another who sees the wish sees it reserved, the owner sees nothing
+
+Moved: AC5 (manual test with three accounts) to WISH-43. Closes on mock data.
 
 ### WISH-17 · feat · My reservations
 
 **Acceptance Criteria**
 - [ ] AC1: A tab with everything I have reserved, grouped by person, with link and price, as a shopping list
 - [ ] AC2: Mark as bought (stored on the phone in v1) and remove a reservation from here
+
+Closes on mock data; the real database comes with WISH-43.
+
+### WISH-43 · feat · People and reservations on Supabase
+
+Tracked in #64.
 
 **Checkpoint:** with three accounts, one contact reserves, another sees it reserved, and the owner sees nothing.
 
@@ -386,9 +416,14 @@ Before building the feature, find out how well it can work. The test set and the
 ### WISH-27 · feat · First impression
 
 **Acceptance Criteria**
-- [ ] AC1: App icon and splash screen for "Wishing Well"; the icon label reads "Wishing Well" in full on a 360 dp launcher
 - [ ] AC2: Empty states that teach: the first list, the first wish (with the slogan `app.slogan`, `docs/decisions/0011-name-and-slogan.md`), no contacts yet, nothing shared yet
 - [ ] AC3: A short onboarding (three screens at most) that ends at the camera
+
+Moved: AC1 (icon and splash) to WISH-42.
+
+### WISH-42 · chore · Icon, splash and app settings
+
+Tracked in #63.
 
 ### WISH-28 · docs · README and screenshots
 
