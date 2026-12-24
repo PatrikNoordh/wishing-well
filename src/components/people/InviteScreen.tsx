@@ -133,6 +133,8 @@ export function InviteScreen({ code }: { code: string }) {
         <ErrorState text={t(errorKey(preview.error))} onRetry={() => void preview.refetch()} />
       );
     }
+    // Not "dead" while "Accept" is on its way: an earlier one may have used the invite.
+    if (accept.isPending) return <Loading shape="rows" />;
     // Unknown, used and expired answer the same before "Accept".
     return preview.data === null ? (
       <Empty text={t('invite.dead')} action={done} />

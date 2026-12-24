@@ -308,6 +308,18 @@ describe('a second "Accept" after a lost answer', () => {
     expect(screen.queryByText(/was not accepted/)).toBeNull();
   });
 
+  it('does not call the invite dead while it is on its way', async () => {
+    const { read, spy } = await acceptUnanswered();
+    spy.mockImplementation(() => new Promise<never>(() => {}));
+
+    await press('button', 'Accept');
+    await act(() => read.arrive());
+    await settle();
+
+    expect(screen.queryByText('This invite no longer works. Ask for a new one.')).toBeNull();
+    expect(screen.getByRole('progressbar')).toBeOnTheScreen();
+  });
+
   it('does not say the invite never existed when it is gone by then', async () => {
     const { spy, real } = await acceptUnanswered();
     spy.mockImplementation(real);
