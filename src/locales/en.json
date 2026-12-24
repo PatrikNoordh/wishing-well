@@ -9,7 +9,12 @@
     "birthdayToday": "Birthday today",
     "allICanSee": "All I can see",
     "goneText": "This person cannot be shown.",
-    "empty": "Nothing here yet."
+    "empty": "Nothing here yet.",
+    "menu": "Options for {{name}}",
+    "remove": "Remove contact",
+    "removeTitle": "Remove {{name}} as a contact?",
+    "removeText": "{{name}} can no longer see anything you have shared, also through a link opened before, and you can no longer see what {{name}} shares. Reservations between you are removed. Someone who still has a link can open it again.",
+    "notRemoved": "{{name}} was not removed."
   },
   "actions": {
     "back": "Back",

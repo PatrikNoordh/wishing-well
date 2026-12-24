@@ -9,7 +9,12 @@
     "birthdayToday": "Fyller år i dag",
     "allICanSee": "Allt jag kan se",
     "goneText": "Den här personen går inte att visa.",
-    "empty": "Inget här än."
+    "empty": "Inget här än.",
+    "menu": "Val för {{name}}",
+    "remove": "Ta bort kontakten",
+    "removeTitle": "Ta bort {{name}} som kontakt?",
+    "removeText": "{{name}} kan inte längre se något du har delat, inte heller genom en länk som öppnats tidigare, och du kan inte längre se det {{name}} delar. Reservationer mellan er tas bort. Den som har kvar en länk kan öppna den igen.",
+    "notRemoved": "{{name}} togs inte bort."
   },
   "actions": {
     "back": "Tillbaka",
