@@ -5,11 +5,13 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { PersonMenu } from '@/components/people/PersonMenu';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
 import { ListRow } from '@/components/ui/ListRow';
 import { Notice } from '@/components/ui/Notice';
+import { useBlockFromHere } from '@/hooks/useBlockFromHere';
 import { useListLink, useListOpeners } from '@/hooks/useListLink';
 import { errorKey } from '@/lib/api/errors';
 import { listLinkUrl } from '@/lib/listLink';
@@ -40,6 +42,8 @@ export function ListLinkSection({ listId, name, known, actions, onEnded }: ListL
   const { handOut, replace, renewing, handing, copied } = actions;
   // The code that was on screen when "New link" was pressed: only that one is replaced.
   const [asking, setAsking] = useState<string>();
+  const [blockProblem, setBlockProblem] = useState<string>();
+  const { blocking, blockPerson } = useBlockFromHere({ onFailed: setBlockProblem });
 
   // Not known either while "New link" is on its way: the sheet counts it as a write of the list.
   const code = known && link.isSuccess && link.fetchStatus === 'idle' ? link.data?.code : undefined;
@@ -109,9 +113,20 @@ export function ListLinkSection({ listId, name, known, actions, onEnded }: ListL
           key={user_id}
           title={display_name}
           leading={<Avatar name={display_name} id={user_id} />}
+          trailing={
+            <PersonMenu
+              name={display_name}
+              disabled={blocking}
+              onBlock={() => {
+                setBlockProblem(undefined);
+                void blockPerson(user_id, display_name);
+              }}
+            />
+          }
         />
       ))}
       {opened?.length === 0 && note(t('listLink.nobody'))}
+      {blockProblem && <Notice kind="error" text={blockProblem} />}
       {!opened && !readError && note(t('listLink.checking'))}
       {readError && (
         <Notice

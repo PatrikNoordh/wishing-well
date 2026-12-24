@@ -22,6 +22,7 @@ import * as regenerate from '@/lib/api/regenerateListLink';
 import { setSessionUserId } from '@/lib/api/session';
 import { i18n } from '@/lib/i18n';
 
+import { askToBlock, blockQuestion, confirmBlock, hasBlocked, notBlocked } from '../helpers/block';
 import { button, openAs, words } from '../helpers/screenQueries';
 import { freshApp, listId, openApp, press, seededId } from '../helpers/setupScreens';
 import { holdNextRead } from '../helpers/slowReads';
@@ -624,6 +625,51 @@ describe('the link', () => {
     await fireEvent.press(radio(/^Only me,/));
 
     expect(screen.queryByRole('button', { name: 'Copy link' })).toBeNull();
+  });
+});
+
+describe('"Block" on a name under "Opened by"', () => {
+  const openedByDan = async () => {
+    await as(dan, () => openListLink(SEED_CODES.birthdayLink));
+    await openShare();
+    await askToBlock('Dan');
+  };
+
+  it('asks first, then shuts them out and takes the name away', async () => {
+    await openedByDan();
+    expect(screen.getByText(blockQuestion('Dan'))).toBeOnTheScreen();
+
+    await confirmBlock();
+    await settle();
+
+    expect(hasBlocked(owner.id, dan.id)).toBe(true);
+    expect(screen.queryByText('Dan')).toBeNull();
+    expect(screen.getByText('Nobody has opened it yet.')).toBeOnTheScreen();
+    expect(canViewList(mock.db, dan.id, listId('Birthday'))).toBe(false);
+  });
+
+  it('says so in the sheet without network', async () => {
+    await openedByDan();
+    mock.network = 'offline';
+
+    await confirmBlock();
+    await settle();
+
+    expect(screen.getByText(notBlocked('Dan'))).toBeOnTheScreen();
+    expect(hasBlocked(owner.id, dan.id)).toBe(false);
+  });
+
+  it('says so in a toast when the sheet is closed by then', async () => {
+    await openedByDan();
+    mock.network = 'offline';
+    mock.delayMs = 600;
+
+    await confirmBlock();
+    await press('button', 'Close');
+    await settle();
+
+    expect(sheetTitle('Birthday')).toBeNull();
+    expect(screen.getByText(notBlocked('Dan'))).toBeOnTheScreen();
   });
 });
 
