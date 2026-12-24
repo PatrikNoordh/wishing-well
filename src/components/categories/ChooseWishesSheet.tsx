@@ -41,10 +41,6 @@ export function ChooseWishesSheet({ category, onClose }: ChooseWishesSheetProps)
   // Where one card fits in a row, the text does not fit under the wishes.
   const largeFont = useColumns() === 1;
   const rows = useRef<FlatList>(null);
-  // Over the wishes, an error may be scrolled out of sight.
-  useEffect(() => {
-    if (filing.error) rows.current?.scrollToOffset({ offset: 0 });
-  }, [filing.error]);
 
   const filed = (wishId: string) =>
     items.data?.some((item) => item.list_id === category.id && item.wish_id === wishId) ?? false;
@@ -66,6 +62,10 @@ export function ChooseWishesSheet({ category, onClose }: ChooseWishesSheetProps)
   const error = wishes.error ?? audiences.error;
   // Nor does it with an error beside it.
   const textFirst = largeFont || !!error || !!filing.error;
+  // Over the wishes, an error that arrives may be above what is in sight.
+  useEffect(() => {
+    if (error || filing.error) rows.current?.scrollToOffset({ offset: 0 });
+  }, [error, filing.error]);
 
   const body = () => {
     if (gone) return <Empty text={t('category.gone')} />;

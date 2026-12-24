@@ -1,8 +1,9 @@
 // The owner's categories: making, renaming and deleting them, and which wishes are in them.
+import { onlineManager } from '@tanstack/react-query';
 import { act } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
-import { StyleSheet, type ScaledSize } from 'react-native';
+import { FlatList, StyleSheet, type ScaledSize } from 'react-native';
 
 import { ApiError } from '@/lib/api/errors';
 import * as listItems from '@/lib/api/listItems';
@@ -1064,6 +1065,42 @@ describe('"Choose wishes" and the text above "Done"', () => {
 
     await screen.findByText(/^Not all wishes in “Home decor”/);
     expect(inRows()).not.toBeNull();
+  });
+
+  // Over the wishes, what is new may be above what is in sight.
+  it('scrolls up to a read that fails while the sheet is open', async () => {
+    narrowWindow(1);
+    const scroll = jest.spyOn(FlatList.prototype, 'scrollToOffset');
+    await openChooser('Home decor');
+    await tick(/^Sofa/);
+    await doneEnabled();
+    expect(scroll).not.toHaveBeenCalled();
+
+    jest.spyOn(lists, 'fetchLists').mockRejectedValue(new Error('boom'));
+    await act(async () => {
+      onlineManager.setOnline(false);
+      onlineManager.setOnline(true);
+    });
+
+    await act(() => jest.advanceTimersByTimeAsync(1000));
+    const notes = within(screen.getByTestId('choose-wishes-notes'));
+    expect(notes.getByText('Something went wrong. Try again.')).toBeOnTheScreen();
+    expect(scroll).toHaveBeenCalledWith({ offset: 0 });
+  });
+
+  it('scrolls up to a save that fails', async () => {
+    narrowWindow(2);
+    const scroll = jest.spyOn(FlatList.prototype, 'scrollToOffset');
+    jest.spyOn(listItems, 'addListItem').mockRejectedValueOnce(new Error('boom'));
+    await openChooser('Home decor');
+    await tick(/^Sofa/);
+    await doneEnabled();
+    expect(scroll).not.toHaveBeenCalled();
+
+    await press('button', 'Done');
+
+    await screen.findByText(/^Not all wishes in “Home decor”/);
+    expect(scroll).toHaveBeenCalledWith({ offset: 0 });
   });
 
   it('puts the text over the wishes at a large font, to scroll with them', async () => {
