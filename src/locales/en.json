@@ -441,5 +441,14 @@
     "wins": "Your choice here wins over the lists.",
     "byLink": "Someone who came by link and is not your contact cannot be checked, so they do not see it.",
     "notSaved": "Who can see “{{title}}” could not be saved."
+  },
+  "blocked": {
+    "title": "Blocked",
+    "empty": "You have not blocked anyone.",
+    "unblock": "Unblock",
+    "unblockNamed": "Unblock {{name}}",
+    "unblockTitle": "Unblock {{name}}?",
+    "unblockText": "Nothing comes back: the contact, opened links, reservations and what was chosen to share stay removed.",
+    "notUnblocked": "It could not be confirmed that {{name}} was unblocked."
   }
 }

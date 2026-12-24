@@ -441,5 +441,14 @@
     "wins": "Ditt val här gäller före listorna.",
     "byLink": "Den som kom via länk och inte är din kontakt kan inte kryssas i och ser den inte.",
     "notSaved": "Vem som ser ”{{title}}” kunde inte sparas."
+  },
+  "blocked": {
+    "title": "Blockerade",
+    "empty": "Du har inte blockerat någon.",
+    "unblock": "Avblockera",
+    "unblockNamed": "Avblockera {{name}}",
+    "unblockTitle": "Avblockera {{name}}?",
+    "unblockText": "Inget kommer tillbaka: kontakten, öppnade länkar, reservationer och det ni valt att dela är fortfarande borta.",
+    "notUnblocked": "Det gick inte att bekräfta att {{name}} avblockerades."
   }
 }

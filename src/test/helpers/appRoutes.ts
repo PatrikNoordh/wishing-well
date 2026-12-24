@@ -8,6 +8,7 @@ import MeRoute from '@/app/(tabs)/me';
 import PeopleRoute from '@/app/(tabs)/people';
 import ReservedRoute from '@/app/(tabs)/reserved';
 import AddRoute from '@/app/add';
+import BlockedRoute from '@/app/blocked';
 import DeveloperRoute from '@/app/developer';
 import EditWishRoute from '@/app/edit/[id]';
 import InviteRoute from '@/app/invite/[code]';
@@ -29,6 +30,7 @@ export const appRoutes = {
   '(tabs)/reserved': ReservedRoute,
   '(tabs)/me': MeRoute,
   add: AddRoute,
+  blocked: BlockedRoute,
   developer: DeveloperRoute,
   'wish/[id]': WishRoute,
   'edit/[id]': EditWishRoute,

@@ -62,6 +62,11 @@ export function MeScreen() {
         />
       </Card>
       {notRemembered && <Notice kind="error" text={t('me.notRemembered')} />}
+      <Button
+        label={t('blocked.title')}
+        variant="secondary"
+        onPress={() => router.push('/blocked')}
+      />
       <Button label={t('me.logOut')} variant="secondary" onPress={signOut} />
       <Button label={t('me.delete')} variant="destructive" onPress={() => setAsking(true)} />
       {deleteTried && <Notice kind="error" text={t('me.deleteNotBuilt')} />}
