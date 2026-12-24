@@ -13,7 +13,7 @@ import { useMyAudiences } from '@/hooks/useMyAudiences';
 import { useWishes } from '@/hooks/useWishes';
 import { errorKey } from '@/lib/api/errors';
 import type { List } from '@/lib/api/types';
-import { sizes } from '@/theme/sizes';
+import { flex, sizes } from '@/theme/sizes';
 import { spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
 import { useAppTheme } from '@/theme/useAppTheme';
@@ -64,6 +64,7 @@ export function ChooseWishesSheet({ category, onClose }: ChooseWishesSheetProps)
     return (
       <View testID="choose-wishes" style={styles.body}>
         <FlatList
+          testID="choose-wishes-rows"
           data={wishes.data}
           extraData={[filing, items.data]}
           keyExtractor={(wish) => wish.id}
@@ -126,7 +127,9 @@ export function ChooseWishesSheet({ category, onClose }: ChooseWishesSheetProps)
 
 const styles = StyleSheet.create({
   body: { flexShrink: 1, gap: spacing.space3 },
-  rows: { flexShrink: 1, flexGrow: 0, minHeight: sizes.sheetListMinHeight },
+  // The wishes give way long before the text under them: a part of a sentence says the wrong
+  // thing, and the wishes scroll anyway.
+  rows: { flexShrink: flex.shrinksFirst, flexGrow: 0, minHeight: sizes.sheetListMinHeight },
   notes: { flexShrink: 1, flexGrow: 0 },
   notesContent: { gap: spacing.space3 },
   text: typography.body,

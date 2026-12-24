@@ -2,6 +2,7 @@
 import { act } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
+import { StyleSheet } from 'react-native';
 
 import { ApiError } from '@/lib/api/errors';
 import * as listItems from '@/lib/api/listItems';
@@ -12,6 +13,7 @@ import * as reservations from '@/lib/api/reservations';
 import { mock } from '@/lib/api/mock/server';
 import * as wishesApi from '@/lib/api/wishes';
 import { i18n } from '@/lib/i18n';
+import { saveSetting } from '@/lib/settings';
 
 import { button, openAs, words } from '../helpers/screenQueries';
 import { freshApp, listId, openApp, press, seededId } from '../helpers/setupScreens';
@@ -40,7 +42,8 @@ const tick = (name: RegExp | string) => fireEvent.press(box(name));
 const gone = (name: string) =>
   waitFor(() => expect(screen.queryByRole('header', { name })).toBeNull());
 const sees = (text: string) => screen.findByText(text);
-const saveEnabled = () => waitFor(() => expect(button('Save')).toBeEnabled());
+const saveEnabledAs = (name: string) => waitFor(() => expect(button(name)).toBeEnabled());
+const saveEnabled = () => saveEnabledAs('Save');
 const doneEnabled = () => waitFor(() => expect(button('Done')).toBeEnabled());
 
 async function openWishes(category?: string) {
@@ -968,5 +971,70 @@ describe('a long list', () => {
     await screen.findAllByRole('checkbox');
 
     expect(screen.getAllByRole('checkbox').length).toBeLessThan(COUNT / 3);
+  });
+});
+
+describe('a name another language or another phone has', () => {
+  // The app's own setting: it would change the language back to the phone's otherwise.
+  afterEach(async () => {
+    saveSetting('language', 'phone');
+    await i18n.changeLanguage('en');
+  });
+
+  it.each([
+    ['en', 'sv'],
+    ['sv', 'en'],
+  ] as const)(
+    'refuses, with the app in %s, what "All" is called in %s',
+    async (language, other) => {
+      saveSetting('language', language);
+      await i18n.changeLanguage(language);
+      const name = i18n.getFixedT(other)('wishes.main');
+      await openApp('/');
+      await screen.findByRole('button', { name: /^Christmas$/ });
+      await press('button', i18n.t('category.new'));
+
+      await type(i18n.t('category.nameLabel'), name);
+      await saveEnabledAs(i18n.t('wishForm.save'));
+      await press('button', i18n.t('wishForm.save'));
+      await act(() => jest.advanceTimersByTimeAsync(1000));
+
+      expect(screen.getByText(i18n.t('category.name.taken'))).toBeOnTheScreen();
+      expect(titles()).not.toContain(name);
+    },
+  );
+
+  it('refuses a rename to what another phone has just taken', async () => {
+    await openWishes('Birthday');
+    await press('button', 'Options for Birthday');
+    await press('button', 'Rename');
+    await saveEnabled();
+    await lists.createList('Kitchen');
+
+    await type('Name', 'kitchen');
+    await press('button', 'Save');
+
+    expect(await sees('You already have a category with this name.')).toBeOnTheScreen();
+    expect(screen.queryByRole('alert', { name: /went wrong/ })).toBeNull();
+    expect(screen.queryByText('Something went wrong. Try again.')).toBeNull();
+    expect(titles()).toContain('Birthday');
+    expect(titles().filter((title) => title?.toLowerCase() === 'kitchen')).toEqual(['Kitchen']);
+
+    await type('Name', 'Garden');
+    await saveEnabled();
+    await press('button', 'Save');
+    await gone('Rename “Birthday”');
+    expect(titles()).toContain('Garden');
+  });
+});
+
+describe('"Choose wishes" with little room', () => {
+  // Layout cannot be measured here: the wishes must give way before the text under them does.
+  it('shrinks the wishes before the text above "Done"', async () => {
+    await openChooser('Christmas');
+    const shrink = (testID: string) =>
+      StyleSheet.flatten(screen.getByTestId(testID).props.style).flexShrink as number;
+
+    expect(shrink('choose-wishes-rows')).toBeGreaterThan(shrink('choose-wishes-notes') * 100);
   });
 });
