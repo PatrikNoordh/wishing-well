@@ -7,14 +7,16 @@ export const isSameCategoryName = (one: string, other: string) =>
 export function categoryNameProblem(
   typed: string,
   lists: readonly { id: string; title: string | null }[],
-  // What the main list is shown as, which no category can be called either.
-  mainName: string,
+  // What the main list is shown as in each language, which no category can be called either:
+  // the language may be changed later.
+  mainNames: readonly string[],
   ownId?: string,
 ): 'required' | 'taken' | undefined {
   const name = comparable(typed);
   if (!name) return 'required';
-  const taken = lists.some(
-    (list) => list.id !== ownId && comparable(list.title ?? mainName) === name,
-  );
+  const taken = [
+    ...mainNames,
+    ...lists.flatMap((list) => (list.id !== ownId && list.title !== null ? [list.title] : [])),
+  ].some((other) => comparable(other) === name);
   return taken ? 'taken' : undefined;
 }
