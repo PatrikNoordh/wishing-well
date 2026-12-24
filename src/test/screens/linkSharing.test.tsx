@@ -872,3 +872,39 @@ describe('Dan, through the link', () => {
     },
   );
 });
+
+describe('another phone stops sharing by link while "Share" is open', () => {
+  const ASKED = 'Stop sharing by link?';
+
+  it('takes the question back, and asks again only on a "Done" that wants it', async () => {
+    await openShare();
+    await fireEvent.press(radio(/^Only me,/));
+    await press('button', 'Done');
+    expect(screen.getByText(ASKED)).toBeOnTheScreen();
+
+    await lists.updateListShare(listId('Birthday'), 'private');
+    await reconnect();
+    expect(screen.queryByText(ASKED)).toBeNull();
+
+    await fireEvent.press(radio(LINK));
+    await press('button', 'Done');
+    await settle();
+    await press('button', 'Done');
+    await settle();
+
+    expect(list('Birthday').share).toBe('link');
+    expect(screen.queryByText(ASKED)).toBeNull();
+  });
+
+  it('stops "Checking the link…" when the link turns out to be gone', async () => {
+    await openShare();
+    await lists.updateListShare(listId('Birthday'), 'private');
+
+    await fireEvent.press(radio(/^Only me,/));
+    await fireEvent.press(radio(LINK));
+    await settle();
+
+    expect(screen.queryByText('Checking the link…')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Copy link' })).toBeNull();
+  });
+});
