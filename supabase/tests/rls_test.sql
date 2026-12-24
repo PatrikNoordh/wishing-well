@@ -999,4 +999,77 @@ do $$ begin
   raise notice 'OK 40: signed out, a left-behind code and one''s own link get nothing, and rows written past the API are taken';
 end $$;
 
+-- The guards on the chosen people refuse in the policy's own words. F chooses G, a contact,
+-- and is refused alike for H, who is none, for one who blocked F, and on a list or wish that is
+-- not F's, which the policy itself refuses.
+reset role;
+insert into auth.users (id) values
+  ('00000000-0000-0000-0000-000000000f01'), ('00000000-0000-0000-0000-000000000f02'),
+  ('00000000-0000-0000-0000-000000000f03'), ('00000000-0000-0000-0000-000000000f04');
+insert into public.connections (user_a, user_b)
+  values ('00000000-0000-0000-0000-000000000f01', '00000000-0000-0000-0000-000000000f02');
+insert into public.blocks (blocker_id, blocked_id)
+  values ('00000000-0000-0000-0000-000000000f04', '00000000-0000-0000-0000-000000000f01');
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000f01","role":"authenticated"}', true);
+insert into public.wishes (title) values ('Kite');
+do $$
+declare
+  target record;
+  person uuid;
+  msg text;
+  msgs text[];
+begin
+  for target in
+    select 'list_shares' as tbl, 'list_id' as col,
+      (select id from public.lists where owner_id = auth.uid() and is_main) as own,
+      current_setting('test.l_bo')::uuid as others
+    union all
+    select 'wish_audience', 'wish_id', (select id from public.wishes where owner_id = auth.uid()),
+      current_setting('test.w_bo')::uuid
+  loop
+    execute format('insert into public.%I (%I, person_id) values ($1, $2)', target.tbl, target.col)
+      using target.own, '00000000-0000-0000-0000-000000000f02'::uuid;
+    msgs := '{}';
+    foreach person in array array[
+      '00000000-0000-0000-0000-000000000f03', '00000000-0000-0000-0000-000000000f04',
+      '00000000-0000-0000-0000-000000000f01', gen_random_uuid()]::uuid[] loop
+      msg := 'no error';
+      begin
+        execute format('insert into public.%I (%I, person_id) values ($1, $2)', target.tbl, target.col)
+          using target.own, person;
+      exception when insufficient_privilege then msg := sqlerrm;
+      end;
+      msgs := msgs || msg;
+    end loop;
+    msg := 'no error';
+    begin
+      execute format('insert into public.%I (%I, person_id) values ($1, $2)', target.tbl, target.col)
+        using target.others, '00000000-0000-0000-0000-000000000f02'::uuid;
+    exception when insufficient_privilege then msg := sqlerrm;
+    end;
+    assert msg like 'new row violates row-level security%' and msgs = array_fill(msg, array[4]),
+      target.tbl || ' refuses differently: ' || msg || ' / ' || array_to_string(msgs, ' / ');
+  end loop;
+  raise notice 'OK 41: choosing someone who is not a contact reads like choosing on another''s list or wish';
+end $$;
+
+reset role;
+do $$ declare f text; begin
+  foreach f in array array['public.hold_contact(uuid, uuid)', 'public.list_shares_guard()',
+                           'public.wish_audience_guard()'] loop
+    assert not has_function_privilege('anon', f, 'execute'), 'anon can run ' || f;
+    assert not has_function_privilege('authenticated', f, 'execute'), 'a client can run ' || f;
+  end loop;
+  raise notice 'OK 42: the functions that hold a contact cannot be run by clients';
+end $$;
+-- Like reservations, a choice written past the API goes in.
+select set_config('request.jwt.claims', '', true);
+insert into public.list_shares (list_id, person_id)
+  select id, '00000000-0000-0000-0000-000000000f03' from public.lists
+  where owner_id = '00000000-0000-0000-0000-000000000f01' and is_main;
+do $$ begin
+  raise notice 'OK 43: a choice written past the API, as a restore is, is taken';
+end $$;
+
 rollback;

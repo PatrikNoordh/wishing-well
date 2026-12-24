@@ -12,7 +12,8 @@
 set -euo pipefail
 
 A=00000000-0000-0000-0000-00000000000a # Anna, the owner
-D=00000000-0000-0000-0000-00000000000d # Dan, who opens, accepts and reserves
+D=00000000-0000-0000-0000-00000000000d # Dan, who opens, accepts, reserves and is chosen
+E=00000000-0000-0000-0000-00000000000e # Eva, one more person
 
 q() { psql -qAtX -v ON_ERROR_STOP=1 -c "$1"; }
 
@@ -233,13 +234,118 @@ expect "16: Accept takes the pair's lock before the invite, so it cannot deadloc
   "$no_contact" invite_not_found
 
 # Each pair of people has its own lock, so what makes an invite single-use is its row lock.
-E=00000000-0000-0000-0000-00000000000e
 reset_world
 q "insert into auth.users (id) values ('$E')"
 invite
 race $D "select public.accept_invite('$invite_code')" $E "select public.accept_invite('$invite_code')"
 expect "17: two people accept one invite at once: only the first becomes a contact" \
   "(select count(*) from public.connections) = 1" invite_used
+
+# ------------------------------------------------------------------ I'll buy it against a removed contact
+# Anna and Dan are contacts, and Dan sees the lamp because of it.
+contacts() {
+  reset_world
+  q "insert into public.connections (user_a, user_b) values ('$A', '$D')"
+  do_as $A "update public.lists set share = 'contacts' where is_main"
+}
+remove_contact="delete from public.connections"
+n=17
+for who in $A $D; do
+  by=$([ "$who" = "$A" ] && echo "the owner" || echo "the one buying")
+
+  contacts
+  race $D "$(reserve)" "$who" "$remove_contact"
+  n=$((n + 1))
+  expect "$n: I'll buy it while $by removes the contact leaves no reservation" "$no_reservation"
+
+  contacts
+  race "$who" "$remove_contact" $D "$(reserve)"
+  n=$((n + 1))
+  expect "$n: $by removes the contact while I'll buy it is pressed: refused, no reservation" \
+    "$no_reservation" 'row-level security'
+done
+
+# A link opened before goes with the contact, and opening it again lets Dan buy after all.
+contacts
+do_as $D "$(open_link)" >/dev/null
+race $A "$remove_contact" $D "$(reserve)"
+expect "22: removed while pressing I'll buy it, with a link opened before: refused" \
+  "$no_reservation and $no_access" 'row-level security'
+second_out=$(do_as $D "$(open_link); $(reserve)" 2>&1) || true
+expect "23: opening the link again, they can buy it" "exists (select 1 from public.reservations)"
+
+# ------------------------------------------------------------------ choosing a person against the end of a contact
+# For a category and for a wish; the contact is removed or one blocks the other, by either of the two.
+choose_list() { echo "insert into public.list_shares (list_id, person_id) values ('$list', '$D')"; }
+choose_wish() { echo "insert into public.wish_audience (wish_id, person_id) values ('$wish', '$D')"; }
+no_choice="not exists (select 1 from public.list_shares) and not exists (select 1 from public.wish_audience)"
+
+n=23
+for choose in choose_list choose_wish; do
+  what=$([ "$choose" = choose_list ] && echo "a list" || echo "a wish")
+  for end in "$A|$remove_contact|the owner removes the contact" \
+    "$D|$remove_contact|the chosen person removes the contact" \
+    "$A|$block_dan|the owner blocks them" \
+    "$D|$block_anna|the chosen person blocks the owner"; do
+    IFS='|' read -r who sql told <<<"$end"
+
+    contacts
+    race $A "$($choose)" "$who" "$sql"
+    n=$((n + 1))
+    expect "$n: chosen for $what while $told: no choice left" "$no_choice and $no_contact"
+
+    contacts
+    race "$who" "$sql" $A "$($choose)"
+    n=$((n + 1))
+    expect "$n: $told while they are chosen for $what: refused" \
+      "$no_choice and $no_contact" 'row-level security'
+  done
+done
+
+# Several people chosen in one statement.
+two_contacts() {
+  contacts
+  q "insert into auth.users (id) values ('$E')"
+  q "insert into public.connections (user_a, user_b) values ('$A', '$E')"
+}
+choose_both() { echo "insert into public.list_shares (list_id, person_id) values ('$list', '$D'), ('$list', '$E')"; }
+block_eva="insert into public.blocks (blocked_id) values ('$E')"
+
+two_contacts
+race $A "$(choose_both)" $A "$block_eva"
+expect "40: two chosen at once while one is blocked: only the other stays chosen" \
+  "(select array_agg(person_id) from public.list_shares) = array['$D'::uuid]"
+
+two_contacts
+race $A "$block_eva" $A "$(choose_both)"
+expect "41: one blocked while two are chosen at once: refused whole" \
+  "$no_choice" 'row-level security'
+
+# ------------------------------------------------------------------ against an account that is being deleted
+# A deletion holds the profile and then ends the contacts. Holding the profile and removing the
+# contact in one session stands for it: whoever chooses or reserves must take the profile before
+# the contact, or the two can wait for each other.
+hold_profile() { echo "select 1 from public.profiles where id = '$1' for update"; }
+
+contacts
+race $D "$(hold_profile $D)" $A "$(choose_list)" "$remove_contact"
+expect "42: choosing someone whose account is going waits before the contact" \
+  "$no_choice" 'row-level security'
+
+contacts
+race $A "$(hold_profile $A)" $A "$(choose_wish)" "$remove_contact"
+expect "43: choosing while the owner's account is going waits before the contact" \
+  "$no_choice" 'row-level security'
+
+contacts
+race $D "$(hold_profile $D)" $D "$(reserve)" "$remove_contact"
+expect "44: I'll buy it while one's account is going waits before the contact" \
+  "$no_reservation" 'row-level security'
+
+contacts
+race $A "$(hold_profile $A)" $D "$(reserve)" "$remove_contact"
+expect "45: I'll buy it while the owner's account is going waits before the contact" \
+  "$no_reservation" 'row-level security'
 
 if [ "$failures" -ne 0 ]; then
   echo "$failures race checks FAILED"
