@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { StyleSheet, View } from 'react-native';
 
 import { Empty, ErrorState, Loading } from '@/components/States';
 import { Avatar } from '@/components/ui/Avatar';
@@ -56,23 +57,25 @@ export function BlockedScreen() {
         ) : (
           <Card padded>
             {blocked.data.map((person) => (
-              <ListRow
-                key={person.user_id}
-                title={person.display_name}
-                leading={<Avatar name={person.display_name} id={person.user_id} />}
-                trailing={
+              // "Unblock" is under the name: beside it, large text breaks the name.
+              <View key={person.user_id}>
+                <ListRow
+                  title={person.display_name}
+                  leading={<Avatar name={person.display_name} id={person.user_id} />}
+                />
+                <View style={styles.action}>
                   <Button
                     label={t('blocked.unblock')}
                     accessibilityLabel={t('blocked.unblockNamed', { name: person.display_name })}
-                    variant="secondary"
+                    variant="ghost"
                     size="small"
                     // One at a time: the other rows wait for the one on its way.
                     loading={unblock.isPending && unblock.variables === person.user_id}
                     disabled={unblock.isPending}
                     onPress={() => setAsking(person)}
                   />
-                }
-              />
+                </View>
+              </View>
             ))}
           </Card>
         )}
@@ -103,3 +106,7 @@ export function BlockedScreen() {
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  action: { alignSelf: 'flex-end' },
+});
