@@ -126,8 +126,9 @@ describe('"Blocked"', () => {
     expect(screen.getByText('You have not blocked anyone.')).toBeOnTheScreen();
   });
 
-  it('unblocks once when pressed twice at once, and not again while on its way', async () => {
+  it('unblocks once when pressed twice at once, and no other while on its way', async () => {
     block(bo.id);
+    block(dan.id);
     const unblock = jest.spyOn(blocksApi, 'unblockPerson');
     await open();
     await ask('Bo');
@@ -140,6 +141,7 @@ describe('"Blocked"', () => {
     });
 
     expect(button('Unblock Bo')).toBeDisabled();
+    expect(button('Unblock Dan')).toBeDisabled();
     await settle();
     expect(unblock).toHaveBeenCalledTimes(1);
   });
