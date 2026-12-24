@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { fireEvent, screen } from 'expo-router/testing-library';
 
 import * as acceptApi from '@/lib/api/acceptInvite';
+import * as connectionsApi from '@/lib/api/connections';
 import * as invitesApi from '@/lib/api/invites';
 import * as linkAccessApi from '@/lib/api/listLinkAccess';
 import * as listsApi from '@/lib/api/lists';
@@ -466,6 +467,26 @@ describe('what is said after "Accept", about who sees what', () => {
     expect(await screen.findByText(checking)).toBeOnTheScreen();
     expect(screen.queryByText(already)).toBeNull();
     expect(screen.queryByText(nothing)).toBeNull();
+  });
+
+  // People was open before, so there is an older read of my contacts, without the new one.
+  it.each([
+    ['is being read again', never],
+    ['could not be read again', () => Promise.reject(new ApiError('network'))],
+  ])('does not say the contact has ended while their list %s', async (_name, later) => {
+    const real = connectionsApi.fetchContacts;
+    let answer: typeof real = real;
+    jest.spyOn(connectionsApi, 'fetchContacts').mockImplementation(() => answer());
+    await openAs(stranger, '/people');
+    await screen.findByText('No contacts yet.');
+    answer = later;
+
+    await act(async () => router.navigate(`/invite/${SEED_CODES.inviteFromOwner}`));
+    await screen.findByText('Anna wants to add you as a contact.');
+    await press('button', 'Accept');
+
+    expect(await screen.findByText("You're now contacts.")).toBeOnTheScreen();
+    expect(screen.queryByText('You and Anna are not contacts any more.')).toBeNull();
   });
 
   it('does not go on checking for a contact who has removed me already', async () => {

@@ -412,6 +412,19 @@ describe('the contact menu', () => {
     expect(screen.queryByRole('button', { name: menu })).toBeNull();
   });
 
+  it('cannot be opened again while the removal is on its way', async () => {
+    await openAs(contact, `/person/${owner.id}`);
+    await screen.findByText('Cookbook');
+    await press('button', menu);
+    await press('button', 'Remove contact');
+    mock.delayMs = 600;
+
+    await press('button', 'Remove contact');
+    await act(() => jest.advanceTimersByTimeAsync(50));
+
+    expect(screen.getByRole('button', { name: menu })).toBeDisabled();
+  });
+
   it('pulls no one to People when the removal lands under another screen', async () => {
     await openAs(contact, `/person/${owner.id}`);
     await screen.findByText('Cookbook');

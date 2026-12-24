@@ -53,7 +53,7 @@ export function AfterAccept({ name, connectionId, onDone }: AfterAcceptProps) {
 
   const sharedText = () => {
     // Neither is claimed from old data, or while a sharing is being written.
-    if (!person || !facts || !access.isSuccess || access.fetchStatus !== 'idle') {
+    if (!person || !facts || !access.data || access.fetchStatus !== 'idle') {
       return t('invite.checking', { name });
     }
     const sees = seesSomething(person.id, wishes.data ?? [], facts, access.data);
