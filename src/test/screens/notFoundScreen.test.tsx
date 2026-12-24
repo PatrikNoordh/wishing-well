@@ -21,6 +21,21 @@ beforeEach(async () => {
   await i18n.changeLanguage('sv');
 });
 
+describe('an address no screen has, signed in without a name', () => {
+  it('leads back to onboarding', async () => {
+    mock.userId = PEOPLE.owner.id;
+    mock.db.profiles.find((profile) => profile.id === PEOPLE.owner.id)!.display_name = '';
+    await openApp('/hello');
+    await settle();
+
+    await press('button', i18n.t('actions.back'));
+    await settle();
+
+    expect(screen.queryByText(i18n.t('notFound.text'))).toBeNull();
+    expect(screen).toHavePathname('/onboarding');
+  });
+});
+
 describe.each([
   ['signed in', PEOPLE.owner.id],
   ['signed out', null],
