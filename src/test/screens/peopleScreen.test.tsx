@@ -168,7 +168,7 @@ describe('"Revoke"', () => {
 
     expect(
       await screen.findByText(
-        'The invite was not revoked. No network. Check the connection and try again.',
+        'It could not be confirmed that the invite was revoked. No network. Check the connection and try again.',
       ),
     ).toBeOnTheScreen();
     expect(screen.getByText('Invite link')).toBeOnTheScreen();

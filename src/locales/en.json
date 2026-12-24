@@ -14,7 +14,7 @@
     "remove": "Remove contact",
     "removeTitle": "Remove {{name}} as a contact?",
     "removeText": "{{name}} can no longer see anything you have shared, also through a link opened before, and you can no longer see what {{name}} shares. Reservations between you are removed. Someone who still has a link can open it again.",
-    "notRemoved": "{{name}} was not removed."
+    "notRemoved": "It could not be confirmed that {{name}} was removed."
   },
   "actions": {
     "back": "Back",
@@ -331,7 +331,7 @@
     "inviteNotShared": "No invite was shared. Press “Invite” again.",
     "revoke": "Revoke",
     "revokeNamed": "Revoke the invite valid until {{date}}",
-    "notRevoked": "The invite was not revoked.",
+    "notRevoked": "It could not be confirmed that the invite was revoked.",
     "pasteLabel": "A link someone sent you",
     "openLink": "Open link",
     "pasteInvalid": "Paste an invite or list link from Wishing Well."

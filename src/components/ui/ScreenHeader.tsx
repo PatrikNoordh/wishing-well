@@ -9,8 +9,6 @@ import { useAppTheme } from '@/theme/useAppTheme';
 
 import { IconButton } from './IconButton';
 
-// The title of a screen and its back button. Nothing when there is neither. A screen with its
-// own list puts it first in the list, so it scrolls away with the rest.
 type ScreenHeaderProps = {
   title?: string;
   onBack?: () => void;
@@ -18,6 +16,8 @@ type ScreenHeaderProps = {
   trailing?: ReactNode;
 };
 
+// The title of a screen and its back button. Nothing when there is neither. A screen with its
+// own list puts it first in the list, so it scrolls away with the rest.
 export function ScreenHeader({ title, onBack, trailing }: ScreenHeaderProps) {
   const { colors } = useAppTheme();
   const { t } = useTranslation();

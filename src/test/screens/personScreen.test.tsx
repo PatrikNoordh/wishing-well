@@ -6,6 +6,7 @@ import { renderRouter, screen } from 'expo-router/testing-library';
 import RootLayout from '@/app/_layout';
 import { PersonScreen } from '@/components/people/PersonScreen';
 import { ApiError } from '@/lib/api/errors';
+import * as connectionsApi from '@/lib/api/connections';
 import { canViewList, canViewWish } from '@/lib/api/mock/rules';
 import { PEOPLE } from '@/lib/api/mock/seed';
 import { mock } from '@/lib/api/mock/server';
@@ -333,7 +334,7 @@ describe('"Remove contact"', () => {
 
     expect(
       await screen.findByText(
-        'Bo was not removed. No network. Check the connection and try again.',
+        'It could not be confirmed that Bo was removed. No network. Check the connection and try again.',
       ),
     ).toBeOnTheScreen();
     expect(screen.getByRole('header', { name: 'Bo' })).toBeOnTheScreen();
@@ -350,7 +351,9 @@ describe('"Remove contact"', () => {
     await act(() => jest.advanceTimersByTimeAsync(1500));
 
     expect(
-      screen.getByText('Bo was not removed. No network. Check the connection and try again.'),
+      screen.getByText(
+        'It could not be confirmed that Bo was removed. No network. Check the connection and try again.',
+      ),
     ).toBeOnTheScreen();
   });
 
@@ -363,5 +366,28 @@ describe('"Remove contact"', () => {
     await screen.findByText('Tent');
 
     expect(screen.queryByRole('button', { name: 'Options for Dan' })).toBeNull();
+  });
+});
+
+describe('"Remove contact" whose answer is lost', () => {
+  it('does not claim that the contact is still there', async () => {
+    const real = connectionsApi.removeContact;
+    jest.spyOn(connectionsApi, 'removeContact').mockImplementation(async (id) => {
+      await real(id);
+      throw new ApiError('network');
+    });
+    await openAs(owner, `/person/${contact.id}`);
+    await screen.findByText('Running shoes');
+    await press('button', 'Options for Bo');
+    await press('button', 'Remove contact');
+
+    await press('button', 'Remove contact');
+
+    expect(await screen.findByText('This person cannot be shown.')).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        'It could not be confirmed that Bo was removed. No network. Check the connection and try again.',
+      ),
+    ).toBeOnTheScreen();
   });
 });
