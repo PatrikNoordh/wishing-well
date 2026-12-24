@@ -266,6 +266,60 @@ describe('an invite', () => {
   });
 });
 
+// The first "Accept" made the contact, but its answer was lost.
+describe('a second "Accept" after a lost answer', () => {
+  const fromAnna = `/invite/${SEED_CODES.inviteFromOwner}`;
+  const question = 'Anna wants to add you as a contact.';
+  const settle = () => act(() => jest.advanceTimersByTimeAsync(1500));
+
+  const loseTheAnswer = () => {
+    const real = acceptApi.acceptInvite;
+    const spy = jest.spyOn(acceptApi, 'acceptInvite').mockImplementationOnce(async (code) => {
+      await real(code);
+      throw new ApiError('network');
+    });
+    return { spy, real };
+  };
+
+  // The read after the failure is held, so the question is still up for a second "Accept".
+  const acceptUnanswered = async () => {
+    const read = holdNextRead(previewApi, 'previewInvite');
+    const accept = loseTheAnswer();
+    await openAs(stranger, fromAnna);
+    await act(() => read.arrive());
+    await screen.findByText(question);
+    read.holdAgain();
+    await press('button', 'Accept');
+    await screen.findByText('No network. Check the connection and try again.');
+    return { read, ...accept };
+  };
+
+  it('is not said to have failed when it lands after the screen is left', async () => {
+    await acceptUnanswered();
+    mock.delayMs = 600;
+
+    await press('button', 'Accept');
+    await press('button', 'Back');
+    await settle();
+
+    expect(
+      screen.getByText('Anna’s invite could not be confirmed. Check People.'),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText(/was not accepted/)).toBeNull();
+  });
+
+  it('does not say the invite never existed when it is gone by then', async () => {
+    const { spy, real } = await acceptUnanswered();
+    spy.mockImplementation(real);
+    mock.db.invites.splice(0, 1);
+
+    await press('button', 'Accept');
+
+    expect(await screen.findByText(/If “Accept” went through, Anna is/)).toBeOnTheScreen();
+    expect(screen.queryByText('This invite does not exist. Ask for a new one.')).toBeNull();
+  });
+});
+
 // Half of what the bug hunt found: a refusal that lands after the screen is left.
 describe('an "Accept" that fails after the screen is left', () => {
   const fromAnna = `/invite/${SEED_CODES.inviteFromOwner}`;

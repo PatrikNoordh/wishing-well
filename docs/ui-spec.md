@@ -131,8 +131,8 @@ The profile avatar in the header of **Wishes** also opens **Me**. Icons come fro
 - Errors: used, expired, already contacts, not found — each with its own message, shown after "Accept". Before it, an unknown, used or expired invite answers alike: "This invite no longer works. Ask for a new one." My own invite says "This is your own invite.", with nothing to accept. Until my invites have been read there is no "Accept" (skeleton, or the error with "Try again"), so my own is never offered as someone else's.
 - While "Accept" is on its way, "Not now" is off. If the screen is left some other way, a toast says "You and Anna are now contacts. What you share with all your contacts reaches Anna."
 - If Anna has ended the contact before it is read: "You and Anna are not contacts any more."
-- "Accept" with no answer keeps the question, with the error. If the invite then turns out to be used up, it says "This invite can no longer be used. If “Accept” went through, Anna is under People. Otherwise ask for a new one."
-- An "Accept" that fails after the screen is left is told in a toast ("Anna’s invite was not accepted." or "Anna’s invite could not be confirmed. Check People.", with the reason).
+- "Accept" with no answer keeps the question, with the error. If the invite then turns out to be used up, or gone, it says "This invite can no longer be used. If “Accept” went through, Anna is under People. Otherwise ask for a new one."
+- An "Accept" that fails after the screen is left is told in a toast ("Anna’s invite was not accepted." or "Anna’s invite could not be confirmed. Check People.", with the reason). Once one "Accept" has gone unanswered, a later refusal is told as "could not be confirmed", without a reason: the first may have gone through.
 
 ### A person
 - Name, birthday ("Birthday in 12 days").
