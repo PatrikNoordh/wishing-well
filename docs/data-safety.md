@@ -87,17 +87,19 @@ One phone can meet the message still: if a wish's photo is written to it while "
 
 Every table in `public` has RLS on. `anon` has no privilege on any of them (check 2).
 
+**Rule for migrations: `profiles`, `connections` and `wishes` are read by named columns.** `authenticated` has `select` on each of their columns and never on the whole table, so nothing about a row beyond its own columns can be read. A migration that adds a column to one of them grants `select` on it in the same migration, and no migration grants the whole table again. The same goes for any table a new foreign key on `reservations` points at. `rls_test.sql` checks 44 and 45 fail otherwise, and race 46 checks that reserving and "Undo" change nothing the owner can read.
+
 | Table | Policies | `authenticated` may | Column grants (insert / update) |
 |---|---|---|---|
-| `profiles` | select: `can_see_profile` (self; or not blocked and a contact or the owner of a list the caller can see); update: self | select, update | update `display_name, birthday, handle, discoverable` only (checks 9, 27, 32) |
+| `profiles` | select: `can_see_profile` (self; or not blocked and a contact or the owner of a list the caller can see); update: self | select (named columns), update | update `display_name, birthday, handle, discoverable` only (checks 9, 27, 32) |
 | `blocks` | select, insert, delete: the blocker | select, insert, delete | insert `blocked_id` only (check 33) |
-| `connections` | select and delete: either side | select, delete | none: created only by `accept_invite()` (check 8) |
+| `connections` | select and delete: either side | select (named columns), delete | none: created only by `accept_invite()` (check 8) |
 | `invites` | select, insert, delete: the inviter | select, insert, delete | insert `expires_at` only, and only shorter than 7 days (checks 3–5) |
 | `lists` | select: owner or `can_view_list`; insert, update, delete: owner | select, insert, update, delete | insert and update `title, share` (checks 10–12, 16, 17) |
 | `list_links` | select: the list's owner | select | none (checks 26, 29) |
 | `list_link_access` | select and delete: the person themself or the list's owner | select, delete | none: written by `open_list_link()` (checks 27, 28) |
 | `list_shares` | select, insert, delete: the list's owner; insert only for a contact | select, insert, delete | insert `list_id, person_id` (check 15) |
-| `wishes` | select: owner or `can_view_wish`; insert, update, delete: owner | select, insert, update, delete | insert and update `title, note, url, price, currency, store_name, image_path, audience` (checks 10–13, 16) |
+| `wishes` | select: owner or `can_view_wish`; insert, update, delete: owner | select (named columns), insert, update, delete | insert and update `title, note, url, price, currency, store_name, image_path, audience` (checks 10–13, 16) |
 | `list_items` | select: the list's owner, or someone who `can_view_list` **and** `can_view_wish`; insert: owner of both; delete: the list's owner | select, insert, delete | insert `list_id, wish_id` (checks 12, 14, 16) |
 | `wish_audience` | select, insert, delete: the wish's owner; insert only for a contact | select, insert, delete | insert `wish_id, person_id` (check 15) |
 | `reservations` | select: the reserver, or anyone who `can_view_wish` and does not `owns_wish`; insert: as self, on a wish you can see and do not own; delete: the reserver | select, insert, delete | insert `wish_id` only (checks 18–22) |
@@ -182,6 +184,7 @@ Each runs past RLS to answer one question about the caller, or to do one control
 | Try to reserve (refused only if taken?) | insert is refused for the owner before the unique key is checked, also with `on conflict do nothing` | check 20 |
 | Delete a reservation and count rows | delete only by the reserver | check 20 |
 | A column or count on `wishes` | there is none | schema review (`/wish-data-safety full`) |
+| Something about one's own rows other than their columns | `profiles`, `connections` and `wishes` are granted by named columns (§ 2) | checks 44, 45; race 46 |
 | A cached query in the app after switching accounts | query keys include the user id; a switch of person and a sign-out clear the cache and remount the screens | `src/test/rules/switchPerson.test.tsx`, `src/test/rules/logOut.test.tsx`, `src/lib/queryKeys.test.ts` (on mock data); WISH-7 AC4, WISH-16 AC4 |
 | The app reads reservations, or offers one, on the owner's own wish, reached by their own list link or own person address | Both addresses lead to the owner's own wishes (`src/app/person/[id].tsx`, `ListLinkScreen`), which read no reservations; `PersonScreen` renders no reserve control on a wish of the signed-in person | `src/test/screens/listLinkScreen.test.tsx`, `src/test/screens/personScreen.test.tsx` (on mock data) |
 | Deleting a reserved wish warns, takes longer or reads differently | the same question, requests and result for every wish, and the same message if it fails; the reservation goes by cascade, unseen | `src/test/rules/deleteReserved.test.tsx` compares the words on screen and the requests (on mock data) |
@@ -232,7 +235,7 @@ There is no shared transaction between Postgres and Storage, and none across two
 
 | Step | Who | Guard |
 |---|---|---|
-| Applying a migration to the project | developer, after `--dry-run` | `CLAUDE.md` § Workflow; `.claude/settings.json` refuses remote commands for Claude |
+| Applying a migration to the project | developer, after `--dry-run` | the column grants rule in § 2; `CLAUDE.md` § Workflow; `.claude/settings.json` refuses remote commands for Claude |
 | Setting Edge Function secrets (AI keys) | developer | never in the repo; `.env.example` lists none |
 | EAS builds and updates that reach phones | developer | `.claude/settings.json` refuses `eas` for Claude |
 | Merging a PR into `main` | developer, with **Squash and merge** | branch protection on `main`: a PR, the four CI jobs (`RLS tests` included) green on an up-to-date branch, also for admins; proven red in run 45352302606 (WISH-2) |

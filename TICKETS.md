@@ -187,6 +187,7 @@ Found in WISH-39 and proven with two sessions at once. Both leave a row behind t
 - [x] AC2: Choosing a person for a list or a wish at the instant one of the two blocks the other, or ends the contact, leaves no choice behind, so nothing counts again if they become contacts later
 - [x] AC3: A new migration with matching checks in `supabase/tests/rls_test.sql`, and race cases in `supabase/tests/race_test.sh` that fail without the fix. No refusal tells anyone about a block or a reservation
 - [x] AC4: `docs/data-safety.md` says what holds now, and the two lines under "Found while building" are ticked
+- [x] AC5: The app may read only named columns, so that nothing about a row beyond its own columns can be read
 
 **Scope Boundary**
 Out of scope: screens, and applying the migration to a project (WISH-6).
