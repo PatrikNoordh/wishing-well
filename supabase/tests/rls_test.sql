@@ -12,6 +12,8 @@
 --   C  Cleo   A's contact (chosen for the category "Home decor")
 --   E  Eva    A's contact
 --   D  Dan    a stranger to A (a contact of E)
+-- After check 34 has deleted A, the checks on removed contacts and names go on with B to E.
+-- What two sessions can do at once is in race_test.sh.
 --
 -- A's wishes and lists (built in section "wishes and lists"):
 --   main list "All"    every wish; private at first, later shared with all contacts
@@ -795,6 +797,144 @@ do $$ begin
   assert exists (select 1 from public.wishes where title = 'Bo''s wish'), 'B''s wish removed';
   assert exists (select 1 from public.lists where owner_id = current_setting('test.b')::uuid and is_main), 'B''s main list removed';
   raise notice 'OK 34: deleting an account removes all of the person''s data, the main list included, and nobody else''s';
+end $$;
+
+-- ---------------------------------------------------------------- removed contacts and names
+-- A is gone. B and C become contacts, each with a list shared by link that the other opens,
+-- and D, a stranger to B, opens B's. Then C ends the contact.
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
+insert into public.invites default values;
+update public.lists set share = 'link' where title = 'Bo''s list';
+insert into public.list_items (list_id, wish_id)
+  values (current_setting('test.l_bo')::uuid, current_setting('test.w_bo')::uuid);
+reset role;
+select set_config('test.code_bc', (select code from public.invites where inviter_id = current_setting('test.b')::uuid), true),
+       set_config('test.code_bo', (select code from public.list_links where list_id = current_setting('test.l_bo')::uuid), true);
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000c","role":"authenticated"}', true);
+select public.accept_invite(current_setting('test.code_bc'));
+insert into public.lists (title, share) values ('Cleo''s list', 'link');
+reset role;
+select set_config('test.l_cleo', (select id::text from public.lists where title = 'Cleo''s list'), true);
+select set_config('test.code_cleo', (select code from public.list_links where list_id = current_setting('test.l_cleo')::uuid), true);
+set local role authenticated;
+select public.open_list_link(current_setting('test.code_bo'));
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
+select public.open_list_link(current_setting('test.code_cleo'));
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000d","role":"authenticated"}', true);
+select public.open_list_link(current_setting('test.code_bo'));
+
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000c","role":"authenticated"}', true);
+delete from public.connections where current_setting('test.b')::uuid in (user_a, user_b);
+do $$ begin
+  assert not exists (select 1 from public.lists where owner_id = current_setting('test.b')::uuid),
+    'a removed contact still sees a list opened by link';
+  assert not exists (select 1 from public.wishes where owner_id = current_setting('test.b')::uuid),
+    'a removed contact still sees a wish through a link';
+  reset role;
+  assert not exists (select 1 from public.list_link_access
+                     where list_id = current_setting('test.l_cleo')::uuid and user_id = current_setting('test.b')::uuid),
+    'the one who was removed from keeps link access the other way';
+  assert exists (select 1 from public.list_link_access
+                 where list_id = current_setting('test.l_bo')::uuid and user_id = current_setting('test.d')::uuid),
+    'someone else''s link access went with the contact';
+  set local role authenticated;
+  perform public.open_list_link(current_setting('test.code_bo'));
+  assert exists (select 1 from public.lists where id = current_setting('test.l_bo')::uuid),
+    'the link stopped working for the removed contact';
+  raise notice 'OK 35: ending a contact ends link access both ways, and the link still works for whoever has it';
+end $$;
+
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
+do $$ begin
+  assert (select array_agg(display_name order by display_name)
+          from public.list_openers(current_setting('test.l_bo')::uuid)) = array['Cleo', 'Dan'],
+    'the owner does not get the names of those who opened the link';
+  assert pg_get_function_result('public.list_openers(uuid)'::regprocedure)
+         = 'TABLE(user_id uuid, display_name text)', 'list_openers gives out more than a name';
+  assert not exists (select 1 from public.profiles where id = current_setting('test.d')::uuid),
+    'naming an opener opened their profile';
+end $$;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000d","role":"authenticated"}', true);
+do $$ begin
+  assert not exists (select 1 from public.list_openers(current_setting('test.l_bo')::uuid)),
+    'someone who opened the link reads who else did';
+end $$;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000e","role":"authenticated"}', true);
+do $$ begin
+  assert not exists (select 1 from public.list_openers(current_setting('test.l_bo')::uuid)),
+    'a stranger reads who opened a link';
+  raise notice 'OK 36: the owner of a list, and nobody else, reads the names of those who opened its link';
+end $$;
+
+-- B blocks D (who opened the link) and E.
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
+insert into public.blocks (blocked_id) values (current_setting('test.d')::uuid), (current_setting('test.e')::uuid);
+reset role;
+-- A row left behind (planted past RLS) still names nobody across a block.
+insert into public.list_link_access (list_id, user_id)
+  values (current_setting('test.l_bo')::uuid, current_setting('test.d')::uuid);
+set local role authenticated;
+do $$ begin
+  assert (select array_agg(display_name) from public.list_openers(current_setting('test.l_bo')::uuid)) = array['Cleo'],
+    'a blocked person is named under a list';
+  assert (select array_agg(display_name order by display_name) from public.blocked_people()) = array['', 'Dan'],
+    'the blocker does not get the names of those they blocked';
+  assert pg_get_function_result('public.blocked_people()'::regprocedure)
+         = 'TABLE(user_id uuid, display_name text)', 'blocked_people gives out more than a name';
+  assert not exists (select 1 from public.profiles where id = current_setting('test.d')::uuid),
+    'naming a blocked person opened their profile';
+end $$;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000d","role":"authenticated"}', true);
+do $$ begin
+  assert not exists (select 1 from public.blocked_people()), 'the blocked person reads the block';
+end $$;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000c","role":"authenticated"}', true);
+do $$ begin
+  assert not exists (select 1 from public.blocked_people()), 'someone else reads a block';
+  raise notice 'OK 37: a person reads the names of those they have blocked, and nobody else does';
+end $$;
+
+-- The trigger that stands between "I'll buy it" and a block must not tell a blocked person
+-- anything: every refusal reads the same.
+do $$
+declare
+  as_stranger text;
+  as_blocked text;
+begin
+  -- C does not see Bo's wish as a stranger would not: her link access goes first.
+  delete from public.list_link_access where user_id = current_setting('test.c')::uuid;
+  begin
+    insert into public.reservations (wish_id) values (current_setting('test.w_bo')::uuid);
+  exception when insufficient_privilege then as_stranger := sqlerrm;
+  end;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000d","role":"authenticated"}', true);
+  begin
+    insert into public.reservations (wish_id) values (current_setting('test.w_bo')::uuid);
+  exception when insufficient_privilege then as_blocked := sqlerrm;
+  end;
+  assert as_stranger is not null and as_blocked = as_stranger,
+    'a block answers differently: ' || coalesce(as_blocked, 'no error') || ' / ' || coalesce(as_stranger, 'no error');
+  raise notice 'OK 38: a refused reservation reads the same across a block as for anyone who cannot see the wish';
+end $$;
+
+reset role;
+do $$ declare f text; begin
+  foreach f in array array['public.lock_pair(uuid, uuid)', 'public.blocks_lock()', 'public.reservations_guard()'] loop
+    assert not has_function_privilege('anon', f, 'execute'), 'anon can run ' || f;
+    assert not has_function_privilege('authenticated', f, 'execute'), 'a client can run ' || f;
+  end loop;
+  foreach f in array array['public.list_openers(uuid)', 'public.blocked_people()'] loop
+    assert not has_function_privilege('anon', f, 'execute'), 'anon can run ' || f;
+    assert has_function_privilege('authenticated', f, 'execute'), 'the app cannot run ' || f;
+  end loop;
+  assert not exists (
+    select 1 from pg_proc p
+    where p.pronamespace = 'public'::regnamespace and p.prosecdef
+      and not coalesce(array_to_string(p.proconfig, ',') like '%search_path=%', false)
+  ), 'a security definer function without a fixed search_path';
+  raise notice 'OK 39: the new internal functions cannot be run by clients, and anon can run none of the new ones';
 end $$;
 
 rollback;

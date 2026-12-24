@@ -1,0 +1,228 @@
+#!/usr/bin/env bash
+# Two sessions at once: what rls_test.sql cannot show in its one transaction. In each case the
+# first session does its action and stays open, the second does its own, and the first commits
+# only once the second has either finished or is waiting for a lock, so nothing hangs on timing.
+# Each pair of actions is tried in both orders.
+#
+# Runs against a throwaway database that already has local_stub.sql and the migrations, and
+# commits what it writes: run_local.sh and the CI rls job do that. Never point it at a
+# database with anyone in it (it refuses one).
+#
+# Usage: bash supabase/tests/race_test.sh   (uses the usual PG* environment variables)
+set -euo pipefail
+
+A=00000000-0000-0000-0000-00000000000a # Anna, the owner
+D=00000000-0000-0000-0000-00000000000d # Dan, who opens, accepts and reserves
+
+q() { psql -qAtX -v ON_ERROR_STOP=1 -c "$1"; }
+
+[ "$(q 'select count(*) from auth.users')" = 0 ] || {
+  echo "race_test.sh needs an empty throwaway database" >&2
+  exit 1
+}
+
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/wish-race.XXXXXX")
+first_pid=""
+second_pid=""
+cleanup() {
+  exec 3>&-
+  [ -z "$first_pid" ] || kill "$first_pid" 2>/dev/null || true
+  [ -z "$second_pid" ] || kill "$second_pid" 2>/dev/null || true
+  rm -r "$tmp"
+}
+trap cleanup EXIT
+
+# The statements that make a session a signed-in person.
+as() { echo "set role authenticated; set request.jwt.claims = '{\"sub\":\"$1\"}';"; }
+do_as() { q "$(as "$1") $2"; }
+
+# Waits until the query answers t, for at most ten seconds.
+wait_for() {
+  local i
+  for i in $(seq 1 200); do
+    [ "$(q "$1")" = t ] && return 0
+    sleep 0.05
+  done
+  echo "timed out waiting for: $1" >&2
+  return 1
+}
+
+# race <first person> <first sql> <second person> <second sql> [<first person's sql before commit>]
+# Leaves what the second session printed in $second_out.
+race() {
+  local fifo="$tmp/first.sql"
+  rm -f "$fifo"
+  mkfifo "$fifo"
+  PGAPPNAME=race_first psql -qAtX -v ON_ERROR_STOP=1 <"$fifo" >"$tmp/first.out" 2>&1 &
+  first_pid=$!
+  exec 3>"$fifo"
+  echo "$(as "$1") set statement_timeout = '20s'; begin; $2; select 'first_has_acted';" >&3
+  wait_for "select exists (select 1 from pg_stat_activity where application_name = 'race_first'
+              and state = 'idle in transaction' and query like '%first_has_acted%')" ||
+    { cat "$tmp/first.out" >&2; return 1; }
+
+  PGAPPNAME=race_second psql -qAtX -v ON_ERROR_STOP=1 \
+    -c "$(as "$3") set statement_timeout = '20s'; $4" >"$tmp/second.out" 2>&1 &
+  second_pid=$!
+  local i waiting=f
+  for i in $(seq 1 200); do
+    kill -0 "$second_pid" 2>/dev/null || break
+    waiting=$(q "select exists (select 1 from pg_stat_activity
+                   where application_name = 'race_second' and wait_event_type = 'Lock')")
+    [ "$waiting" = t ] && break
+    sleep 0.05
+  done
+
+  echo "${5:-} ${5:+;} commit;" >&3
+  exec 3>&-
+  wait "$first_pid" || { echo "the first session failed:" >&2; cat "$tmp/first.out" >&2; return 1; }
+  first_pid=""
+  wait "$second_pid" || true
+  second_pid=""
+  second_out=$(cat "$tmp/second.out")
+}
+
+failures=0
+ok() { echo "OK race $1"; }
+fail() {
+  echo "FAIL race $1"
+  failures=$((failures + 1))
+}
+# expect <name> <what must be true afterwards> [<error the second session must get>]
+expect() {
+  if [ "$(q "select $2")" != t ]; then
+    fail "$1"
+  elif [ -n "${3:-}" ] && ! grep -q "$3" <<<"$second_out"; then
+    fail "$1 (expected '$3', got: ${second_out:-no error})"
+  elif [ -z "${3:-}" ] && grep -q ERROR <<<"$second_out"; then
+    fail "$1 (the second session failed: $second_out)"
+  else
+    ok "$1"
+  fi
+}
+
+# Anna, and Dan with nothing between them. Anna has a category shared by link with a lamp in it.
+reset_world() {
+  q "delete from auth.users"
+  q "insert into auth.users (id, raw_user_meta_data) values
+       ('$A', '{\"display_name\":\"Anna\"}'), ('$D', '{\"display_name\":\"Dan\"}')"
+  do_as $A "insert into public.lists (title, share) values ('Christmas', 'link');
+            insert into public.wishes (title) values ('Lamp');
+            insert into public.list_items (list_id, wish_id)
+              select l.id, w.id from public.lists l, public.wishes w where l.title = 'Christmas'"
+  list=$(q "select id from public.lists where title = 'Christmas'")
+  code=$(q "select code from public.list_links")
+  wish=$(q "select id from public.wishes")
+}
+
+open_link() { echo "select public.open_list_link('$code')"; }
+new_link() { echo "select public.regenerate_list_link('$list')"; }
+stop_link="update public.lists set share = 'private' where not is_main"
+block_dan="insert into public.blocks (blocked_id) values ('$D')"
+block_anna="insert into public.blocks (blocked_id) values ('$A')"
+no_access="not exists (select 1 from public.list_link_access where user_id = '$D')"
+no_contact="not exists (select 1 from public.connections)"
+no_reservation="not exists (select 1 from public.reservations)"
+
+# ------------------------------------------------------------------ a link against a new link
+reset_world
+race $D "$(open_link)" $A "$(new_link)"
+expect "1: opened while a new link is made: no access afterwards" "$no_access"
+
+reset_world
+race $A "$(new_link)" $D "$(open_link)"
+expect "2: a new link made while the old one is opened: the old one is refused" \
+  "$no_access" link_not_found
+
+# ------------------------------------------------------------------ a link against stopping it
+share_again() { do_as $A "update public.lists set share = 'link' where not is_main"; }
+
+reset_world
+race $D "$(open_link)" $A "$stop_link"
+share_again
+expect "3: opened while sharing stops: no access, also once shared by link again" "$no_access"
+
+reset_world
+race $A "$stop_link" $D "$(open_link)"
+share_again
+expect "4: sharing stopped while the link is opened: refused, and no access later" \
+  "$no_access" link_not_found
+
+# Stopping takes the list first and the link second. Opening must take them in the same order,
+# or the two can wait for each other.
+reset_world
+race $A "select 1 from public.lists where id = '$list' for no key update" $D "$(open_link)" \
+  "$stop_link"
+expect "5: opening takes the list before the link, so stopping it cannot deadlock" \
+  "$no_access" link_not_found
+
+reset_world
+race $D "$(open_link)" $A "delete from public.lists where id = '$list'"
+expect "6: opened while the category is deleted: the delete goes through" \
+  "not exists (select 1 from public.lists where id = '$list') and $no_access"
+
+# ------------------------------------------------------------------ a link against a block
+unblock() { do_as "$1" "delete from public.blocks"; }
+
+reset_world
+race $D "$(open_link)" $A "$block_dan"
+unblock $A
+expect "7: opened while being blocked: no access, also after Unblock" "$no_access"
+
+reset_world
+race $A "$block_dan" $D "$(open_link)"
+unblock $A
+expect "8: blocked while opening the link: refused, and no access after Unblock" \
+  "$no_access" link_not_found
+
+reset_world
+race $D "$(open_link)" $D "$block_anna"
+unblock $D
+expect "9: opening a link while blocking its owner: no access afterwards" "$no_access"
+
+# ------------------------------------------------------------------ Accept against a block
+invite() {
+  do_as $A "insert into public.invites default values"
+  invite_code=$(q "select code from public.invites")
+}
+
+reset_world
+invite
+race $D "select public.accept_invite('$invite_code')" $A "$block_dan"
+expect "10: Accept while being blocked leaves no contact" "$no_contact"
+
+reset_world
+invite
+race $A "$block_dan" $D "select public.accept_invite('$invite_code')"
+expect "11: blocked while pressing Accept: refused, no contact" "$no_contact" invite_not_found
+
+reset_world
+invite
+race $D "select public.accept_invite('$invite_code')" $D "$block_anna"
+expect "12: Accept while blocking the inviter leaves no contact" "$no_contact"
+
+# ------------------------------------------------------------------ I'll buy it against a block
+open_first() {
+  reset_world
+  do_as $D "$(open_link)" >/dev/null
+}
+reserve() { echo "insert into public.reservations (wish_id) values ('$wish')"; }
+
+open_first
+race $D "$(reserve)" $A "$block_dan"
+expect "13: I'll buy it while being blocked leaves no reservation" "$no_reservation"
+
+open_first
+race $A "$block_dan" $D "$(reserve)"
+expect "14: blocked while pressing I'll buy it: refused, no reservation" \
+  "$no_reservation" 'row-level security'
+
+open_first
+race $D "$(reserve)" $D "$block_anna"
+expect "15: I'll buy it while blocking the owner leaves no reservation" "$no_reservation"
+
+if [ "$failures" -ne 0 ]; then
+  echo "$failures race checks FAILED"
+  exit 1
+fi
+echo "All race checks passed."
