@@ -347,6 +347,59 @@ race $A "$(hold_profile $A)" $D "$(reserve)" "$remove_contact"
 expect "45: I'll buy it while the owner's account is going waits before the contact" \
   "$no_reservation" 'row-level security'
 
+# ------------------------------------------------------------------ what the owner can read
+# Not two at once, but it takes what one transaction cannot show: reserving and "Undo" are
+# committed, and nothing Anna can read is different afterwards. Every column of every table,
+# the hidden ones too, or that it is refused, and what her own functions answer.
+owner_reads() {
+  do_as $A "do \$\$
+    declare t record; c record; v text;
+    begin
+      for t in select r.oid, n.nspname, r.relname from pg_class r
+               join pg_namespace n on n.oid = r.relnamespace
+               where n.nspname in ('public', 'storage') and r.relkind in ('r', 'v', 'm', 'p')
+               order by 2, 3 loop
+        for c in select attname from pg_attribute
+                 where attrelid = t.oid and not attisdropped order by attnum loop
+          begin
+            execute format('select string_agg(x.%I::text, %L order by x.%I::text) from %I.%I x',
+                           c.attname, ',', c.attname, t.nspname, t.relname) into v;
+          exception when insufficient_privilege then v := 'refused';
+          end;
+          raise notice '%.% = %', t.relname, c.attname, v;
+        end loop;
+      end loop;
+    end \$\$;
+    select * from public.list_openers('$list');
+    select * from public.blocked_people();
+    select * from public.preview_invite('$invite_code');
+    select * from public.search_profiles('dan')" 2>&1
+}
+
+contacts
+q "insert into auth.users (id, raw_user_meta_data) values ('$E', '{\"display_name\":\"Eva\"}')"
+do_as $E "$(open_link)" >/dev/null
+do_as $A "insert into public.wishes (title) values ('Vase')"
+vase=$(q "select id from public.wishes where title = 'Vase'")
+q "insert into storage.objects (bucket_id, name) values ('wish-images', '$A/lamp.jpg')"
+invite
+owner_reads >"$tmp/before"
+# Dan is a contact; Eva only opened the link.
+do_as $D "insert into public.reservations (wish_id) values ('$vase')"
+do_as $E "$(reserve)"
+owner_reads >"$tmp/reserved"
+do_as $D "delete from public.reservations"
+do_as $E "delete from public.reservations"
+owner_reads >"$tmp/undone"
+grep -q "wishes.title = Lamp,Vase" "$tmp/before" || { cat "$tmp/before" >&2; exit 1; }
+for after in reserved undone; do
+  if diff "$tmp/before" "$tmp/$after" >"$tmp/diff"; then
+    ok "46 ($after): nothing the owner can read has changed"
+  else
+    fail "46 ($after): the owner can read a change: $(grep '^>' "$tmp/diff" | sed 's/^> NOTICE:  //; s/ = .*//' | tr '\n' ' ')"
+  fi
+done
+
 if [ "$failures" -ne 0 ]; then
   echo "$failures race checks FAILED"
   exit 1
