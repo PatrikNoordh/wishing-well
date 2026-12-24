@@ -5,17 +5,22 @@ import { z } from 'zod';
 
 import { parseLink } from '@/lib/afterSignIn';
 import { APP_LINK_SCHEME, PASTED_TEXT_MAX_LENGTH } from '@/lib/constants';
+import { codeParams } from '@/lib/routeParams';
 
 const pasted = z.string().max(PASTED_TEXT_MAX_LENGTH);
-// The punctuation a sentence puts after a link.
-const AFTER_A_LINK = /[.,;:!?)\]}>"'”’»]+$/;
+// What a sentence or a chat puts after a link: punctuation, the marks for bold, italic, struck
+// and code text, and characters that are not seen.
+const AFTER_A_LINK = /[.,;:!?…)\]}>"'”’»*_~`\u00AD\u200B-\u200F\u2060\uFEFF]+$/;
 
 export function parsePastedLink(text: string): Href | null {
   const read = pasted.safeParse(text);
   if (!read.success) return null;
-  const word = read.data
-    .split(/\s+/)
-    .map((part) => part.slice(Math.max(part.toLowerCase().indexOf(APP_LINK_SCHEME), 0)))
-    .find((part) => part.toLowerCase().startsWith(APP_LINK_SCHEME));
-  return word ? parseLink(word.replace(AFTER_A_LINK, '')) : null;
+  for (const part of read.data.split(/\s+/)) {
+    const start = part.toLowerCase().indexOf(APP_LINK_SCHEME);
+    if (start < 0) continue;
+    const link = parseLink(part.slice(start).replace(AFTER_A_LINK, ''));
+    // Codes are made and compared in lower case, so what the screen would not take is no link.
+    if (link && codeParams.parse(link.params).code) return link;
+  }
+  return null;
 }

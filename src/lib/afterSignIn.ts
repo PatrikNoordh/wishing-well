@@ -8,8 +8,10 @@ const LINK = /^(?:[a-z][a-z0-9+.-]*:)?\/*(invite|l)\/([0-9a-f]{32})\/?(?:[?#].*)
 
 let afterSignIn: Href | null = null;
 
+type AppLink = { pathname: '/l/[code]' | '/invite/[code]'; params: { code: string } };
+
 /** The link in an address from outside the app, if it is one of the two kinds. */
-export function parseLink(path: string): Href | null {
+export function parseLink(path: string): AppLink | null {
   const [, kind, code] = LINK.exec(path) ?? [];
   if (!code) return null;
   return { pathname: kind === 'l' ? '/l/[code]' : '/invite/[code]', params: { code } };
