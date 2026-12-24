@@ -521,8 +521,13 @@ describe('shared by link', () => {
   });
 
   it('gives the owner the name, never the birthday, of each who opened the link', async () => {
-    const { link, code: linkCode } = await linked();
+    const { link, code: linkCode, christmas } = await linked();
     mock.db.profiles.find((p) => p.id === D)!.birthday = '1985-07-30';
+    // Who opened another list's link is not named under this one.
+    await updateListShare(christmas, 'link');
+    const otherCode = (await fetchListLink(christmas))!.code;
+    as(B);
+    await openListLink(otherCode);
 
     as(D);
     await openListLink(linkCode);

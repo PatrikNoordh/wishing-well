@@ -824,6 +824,9 @@ select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000
 select public.open_list_link(current_setting('test.code_cleo'));
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000d","role":"authenticated"}', true);
 select public.open_list_link(current_setting('test.code_bo'));
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
+insert into public.wish_audience (wish_id, person_id)
+  values (current_setting('test.w_bo')::uuid, current_setting('test.c')::uuid);
 
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000c","role":"authenticated"}', true);
 delete from public.connections where current_setting('test.b')::uuid in (user_a, user_b);
@@ -836,6 +839,9 @@ do $$ begin
   assert not exists (select 1 from public.list_link_access
                      where list_id = current_setting('test.l_cleo')::uuid and user_id = current_setting('test.b')::uuid),
     'the one who was removed from keeps link access the other way';
+  assert not exists (select 1 from public.wish_audience where person_id = current_setting('test.c')::uuid
+                     and wish_id = current_setting('test.w_bo')::uuid),
+    'a removed contact is still chosen for a wish';
   assert exists (select 1 from public.list_link_access
                  where list_id = current_setting('test.l_bo')::uuid and user_id = current_setting('test.d')::uuid),
     'someone else''s link access went with the contact';
@@ -846,6 +852,14 @@ do $$ begin
   raise notice 'OK 35: ending a contact ends link access both ways, and the link still works for whoever has it';
 end $$;
 
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
+insert into public.lists (title, share) values ('Bo''s other list', 'link');
+reset role;
+select set_config('test.code_other', (select k.code from public.list_links k join public.lists l on l.id = k.list_id
+                                      where l.title = 'Bo''s other list'), true);
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000e","role":"authenticated"}', true);
+select public.open_list_link(current_setting('test.code_other'));
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
 do $$ begin
   assert (select array_agg(display_name order by display_name)
@@ -942,6 +956,47 @@ do $$ declare f text; begin
       and not coalesce(array_to_string(p.proconfig, ',') like '%search_path=%', false)
   ), 'a security definer function without a fixed search_path';
   raise notice 'OK 39: the new internal functions cannot be run by clients, and anon can run none of the new ones';
+end $$;
+
+-- A code left on a list that is not shared by link (planted past RLS) opens nothing.
+insert into public.list_links (list_id, code)
+  select id, 'left-behind' from public.lists where owner_id = current_setting('test.b')::uuid and is_main;
+set local role authenticated;
+select set_config('request.jwt.claims', '', true);
+do $$ declare accept text; open text; begin
+  begin
+    perform public.accept_invite('nope');
+  exception when raise_exception then accept := sqlerrm;
+  end;
+  begin
+    perform public.open_list_link('nope');
+  exception when raise_exception then open := sqlerrm;
+  end;
+  assert accept = 'not_signed_in' and open = 'not_signed_in',
+    'no one signed in: ' || coalesce(accept, 'no error') || ' / ' || coalesce(open, 'no error');
+end $$;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000c","role":"authenticated"}', true);
+do $$ declare msg text; begin
+  begin
+    perform public.open_list_link('left-behind');
+  exception when raise_exception then msg := sqlerrm;
+  end;
+  assert msg = 'link_not_found', 'a code left behind opens a private list: ' || coalesce(msg, 'no error');
+end $$;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
+do $$ begin
+  perform public.open_list_link(current_setting('test.code_bo'));
+  assert not exists (select 1 from public.list_link_access where user_id = current_setting('test.b')::uuid
+                     and list_id = current_setting('test.l_bo')::uuid),
+    'opening one''s own link is recorded';
+end $$;
+-- The trigger is for the person signed in: a row written past the API, as a restore is, goes in.
+reset role;
+select set_config('request.jwt.claims', '', true);
+insert into public.reservations (wish_id, reserved_by)
+  values (current_setting('test.w_bo')::uuid, current_setting('test.c')::uuid);
+do $$ begin
+  raise notice 'OK 40: signed out, a left-behind code and one''s own link get nothing, and rows written past the API are taken';
 end $$;
 
 rollback;

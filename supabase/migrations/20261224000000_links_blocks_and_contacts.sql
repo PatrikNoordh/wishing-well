@@ -38,8 +38,8 @@ create trigger blocks_lock before insert on public.blocks
 -- The policy on reservations is checked against what was there when the insert
 -- began, so a block committed meanwhile would be missed. This asks again, after
 -- the lock. The refusal reads exactly like the policy's own, so it tells a blocked
--- person nothing. Someone reserving their own wish is left to the policy, the same
--- whether it is reserved or not.
+-- person nothing. An owner passes here, as they can see their own wish, and the
+-- policy refuses them, the same whether it is reserved or not.
 create function public.reservations_guard()
 returns trigger language plpgsql security definer set search_path = public as $$
 declare
@@ -49,7 +49,8 @@ begin
     return new;
   end if;
   select w.owner_id into owner from public.wishes w where w.id = new.wish_id;
-  if owner is null or owner = new.reserved_by then
+  -- No such wish: there is no pair to lock, and the policy refuses.
+  if owner is null then
     return new;
   end if;
   perform public.lock_pair(owner, new.reserved_by);

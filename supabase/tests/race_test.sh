@@ -232,6 +232,15 @@ race $A "$block_dan" $D "select public.accept_invite('$invite_code')" \
 expect "16: Accept takes the pair's lock before the invite, so it cannot deadlock" \
   "$no_contact" invite_not_found
 
+# Each pair of people has its own lock, so what makes an invite single-use is its row lock.
+E=00000000-0000-0000-0000-00000000000e
+reset_world
+q "insert into auth.users (id) values ('$E')"
+invite
+race $D "select public.accept_invite('$invite_code')" $E "select public.accept_invite('$invite_code')"
+expect "17: two people accept one invite at once: only the first becomes a contact" \
+  "(select count(*) from public.connections) = 1" invite_used
+
 if [ "$failures" -ne 0 ]; then
   echo "$failures race checks FAILED"
   exit 1
