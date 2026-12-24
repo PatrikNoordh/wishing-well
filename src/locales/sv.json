@@ -311,6 +311,9 @@
     "code_wrong": "Koden stämmer inte. Kolla mejlet och försök igen.",
     "code_expired": "Koden har gått ut. Skicka en ny."
   },
+  "notFound": {
+    "text": "Det finns inget på den här adressen."
+  },
   "people": {
     "empty": "Inga kontakter än.",
     "emptyHint": "När någon skickar en inbjudningslänk till dig öppnar du den för att lägga till dem.",
