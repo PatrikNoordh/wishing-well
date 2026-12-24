@@ -117,8 +117,8 @@ Each runs past RLS to answer one question about the caller, or to do one control
 | `can_see_profile(person)` | Self; or not blocked and a contact, or the owner of a list the caller can see. Being findable does **not** open the profile | `authenticated` (checks 9, 27, 32, 33) |
 | `can_view_image(path)` | Is there a wish the caller can see that uses this photo? | `authenticated` (check 23) |
 | `preview_invite(code)` | Inviter's name and expiry for a valid code, to a signed-in caller | `authenticated` (check 5) |
-| `accept_invite(code)` | Takes the pair's lock before it locks the invite, checks the invite and the caller, creates the connection once, marks the invite used. Across a block it answers `invite_not_found` | `authenticated` (checks 4–7, 33; races 10–12, 16) |
-| `open_list_link(code)` | For a signed-in caller and a current code, not across a block: records access and returns the list and owner. Otherwise `link_not_found`. Takes the pair's lock, then locks the list and the link until the access is written | `authenticated` (checks 26–30, 33; races 1–9) |
+| `accept_invite(code)` | Takes the pair's lock before it locks the invite, checks the invite and the caller, creates the connection once, marks the invite used. Across a block it answers `invite_not_found` | `authenticated` (checks 4–7, 33, 40; races 10–12, 16, 17) |
+| `open_list_link(code)` | For a signed-in caller and a current code, not across a block: records access and returns the list and owner. Otherwise `link_not_found`. Takes the pair's lock, then locks the list and the link until the access is written | `authenticated` (checks 26–30, 33, 40; races 1–9) |
 | `list_openers(list)` | The id and name, never the birthday, of each who has opened the list's link, to the list's owner only, nobody across a block | `authenticated` (check 36) |
 | `blocked_people()` | The id and current name, never the birthday, of each the caller has blocked | `authenticated` (check 37) |
 | `lock_pair(a, b)` | One lock for two people until the transaction ends | nobody directly (check 39) |
