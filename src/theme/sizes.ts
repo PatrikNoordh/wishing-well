@@ -32,8 +32,3 @@ export const pressedScale = 0.97;
 
 // The glass label (GlassLabel in the design system).
 export const glass = { labelHeight: 28, blurIntensity: 24 } as const;
-
-// Flex weights. Children of a box that is too small give way in proportion to their weight.
-export const flex = {
-  shrinksFirst: 1000, // gives way down to its minimum height before a sibling with weight 1 does
-} as const;

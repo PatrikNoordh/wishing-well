@@ -2,7 +2,7 @@
 import { act } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, type ScaledSize } from 'react-native';
 
 import { ApiError } from '@/lib/api/errors';
 import * as listItems from '@/lib/api/listItems';
@@ -1028,13 +1028,36 @@ describe('a name another language or another phone has', () => {
   });
 });
 
-describe('"Choose wishes" with little room', () => {
-  // Layout cannot be measured here: the wishes must give way before the text under them does.
-  it('shrinks the wishes before the text above "Done"', async () => {
-    await openChooser('Christmas');
-    const shrink = (testID: string) =>
-      StyleSheet.flatten(screen.getByTestId(testID).props.style).flexShrink as number;
+const dimensions = jest.requireActual<{ default: () => ScaledSize }>(
+  'react-native/Libraries/Utilities/useWindowDimensions',
+);
 
-    expect(shrink('choose-wishes-rows')).toBeGreaterThan(shrink('choose-wishes-notes') * 100);
+describe('"Choose wishes" and the text above "Done"', () => {
+  // Layout cannot be measured here: what is pinned down is what may be squeezed, and where the
+  // text is.
+  const narrowWindow = (fontScale: number) =>
+    jest
+      .spyOn(dimensions, 'default')
+      .mockReturnValue({ width: 360, height: 640, scale: 2, fontScale });
+  const inRows = () =>
+    within(screen.getByTestId('choose-wishes-rows')).queryByTestId('choose-wishes-notes');
+
+  it('keeps the text its own size under the wishes', async () => {
+    narrowWindow(1);
+    await openChooser('Christmas');
+
+    expect(inRows()).toBeNull();
+    const notes = screen.getByTestId('choose-wishes-notes');
+    expect(StyleSheet.flatten(notes.props.style).flexShrink).toBe(0);
+  });
+
+  it('puts the text over the wishes at a large font, to scroll with them', async () => {
+    narrowWindow(2);
+    await openChooser('Christmas');
+
+    expect(
+      await within(inRows()!).findByText(/this category lets all your contacts see/),
+    ).toBeOnTheScreen();
+    expect(button('Done')).toBeOnTheScreen();
   });
 });
