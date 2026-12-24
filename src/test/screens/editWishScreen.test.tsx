@@ -257,3 +257,28 @@ describe('editing a wish of mine', () => {
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Save' })).toBeNull());
   });
 });
+
+describe('"Save" with a field that cannot be read', () => {
+  beforeAll(() => i18n.changeLanguage('en'));
+  beforeEach(freshApp);
+
+  // The field may be far above "Save", out of sight.
+  it('names what to check beside "Save", and stops when it is put right', async () => {
+    await openForm('Ceramic vase');
+    await type('Title', ' ');
+    await type('Link', 'not an address');
+    await type('Price', '1 299 kr');
+    await type('Currency', 'kronor');
+
+    await press('button', 'Save');
+
+    const notice = 'Not saved. Check these above: Title, Link, Price, Currency.';
+    expect(screen.getByText(notice)).toBeOnTheScreen();
+    await type('Title', 'Vase');
+    await type('Link', '');
+    await type('Currency', 'SEK');
+    expect(screen.getByText('Not saved. Check these above: Price.')).toBeOnTheScreen();
+    await type('Price', '1299');
+    expect(screen.queryByText(/^Not saved\./)).toBeNull();
+  });
+});

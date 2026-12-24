@@ -275,6 +275,7 @@
   },
   "wishForm": {
     "titleLabel": "Titel",
+    "checkFields": "Inte sparad. Kontrollera ovan: {{fields}}.",
     "titleRequired": "Skriv en titel.",
     "linkLabel": "Länk",
     "linkInvalid": "Skriv en webbadress, till exempel example.com/lampa.",
