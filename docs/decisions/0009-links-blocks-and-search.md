@@ -19,6 +19,8 @@ Once lists can reach people outside your contacts, you also need a way to shut s
 - **The owner stays in control of a link.** "New link" (`regenerate_list_link()`) or leaving `link` shuts out everyone who came through the old one. The owner can see who opened it.
 - **A link needs an account.** That is what makes "shut them out" and "who has seen it" possible, and what lets a link viewer reserve. The owner still never sees reservations, also not those made through a link.
 - **Blocking.** `blocks` holds who blocked whom. A block hides the two from each other in every way (lists, wishes, profile, search, invites, links), ends the contact, link access and reservations between them, and is visible to the blocker only. Lifting a block brings nothing back.
+- **Removing a contact ends link access too** (2026-12-24, WISH-39), both ways. The link still works for whoever has it: to shut someone out for good, make a new link or block them.
+- **A block, a new link and a stopped link also hold at the same instant** as someone acts (WISH-39): the database orders the two requests with locks.
 - **Prepared, no screens in v1:**
   - `profiles.handle` (unique, `a-z 0-9 . _`, 3–30) and `profiles.discoverable` (off by default).
   - `search_profiles(query)`: name and handle of people who chose to be found, by handle prefix, at least 3 characters, at most 20 hits.

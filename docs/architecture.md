@@ -77,7 +77,7 @@ assets/                  App icon and splash pictures
 scripts/                 check-english.sh
 supabase/
   migrations/            Schema, RLS, grants
-  tests/                 local_stub.sql, rls_test.sql, run_local.sh
+  tests/                 local_stub.sql, rls_test.sql, race_test.sh (two sessions at once), run_local.sh
 docs/                    Requirements, UI spec, decisions, data safety, AI eval, journal
 ```
 
@@ -163,7 +163,7 @@ The owner sets a list to "Anyone with the link"; the database makes the code (`l
 
 ### Block (epic 1)
 
-Inserting a row in `blocks` runs `blocks_cleanup` in the same transaction: the contact goes (and with it `connections_cleanup`), link access both ways, reservations both ways. `is_blocked()` is checked in every visibility function, in search, invites and links.
+Inserting a row in `blocks` runs `blocks_cleanup` in the same transaction: the contact goes (and with it `connections_cleanup`), link access both ways, reservations both ways. `is_blocked()` is checked in every visibility function, in search, invites and links. A block first takes a lock on the two people, which opening a link, accepting an invite and reserving take too, so none of them slips past a block made at the same instant.
 
 ## Where the rules live
 

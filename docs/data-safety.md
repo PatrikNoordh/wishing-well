@@ -18,12 +18,12 @@ How Wishing Well keeps data from being lost, left half done, or seen or changed 
 |---|---|---|---|
 | `auth.users` | `id` | — | its `profiles` row (cascade), and through it everything below. Not its photos: Storage has no foreign key |
 | `profiles` | `id` = the Auth user's id | `auth.users(id)` cascade | its connections, blocks (both sides), link access, invites, lists (the main list included), wishes, and every row that names it as a chosen person or reserver (cascade). Invites it accepted keep the row with `accepted_by` set to null |
-| `connections` | the pair `(user_a, user_b)`, `user_a < user_b` | `profiles(id)` cascade, both sides | through the trigger `connections_cleanup`: each side's reservations on the other's wishes, and each side's rows in the other's `wish_audience` and `list_shares` (checks 24, 25) |
+| `connections` | the pair `(user_a, user_b)`, `user_a < user_b` | `profiles(id)` cascade, both sides | through the trigger `connections_cleanup`: each side's reservations on the other's wishes, and each side's rows in the other's `wish_audience`, `list_shares` and `list_link_access` (checks 24, 25, 35) |
 | `blocks` | `blocker_id`; the pair `(blocker_id, blocked_id)` is the key, never yourself | `profiles(id)` cascade, both sides | nothing. Creating one runs `blocks_cleanup` (check 33). Lifting one brings nothing back |
 | `invites` | `inviter_id` | `profiles(id)` cascade · `accepted_by` → `profiles(id)` set null | nothing |
 | `lists` | `owner_id`; one main list per owner (`is_main`, partial unique index) | `profiles(id)` cascade | its `list_shares` and `list_items` (cascade). **Not its wishes**: deleting a category leaves them in "All". The main list cannot be deleted while the profile exists (`main_list_protected`, check 17) |
 | `list_links` | the list's owner; one code per list | `lists(id)` cascade | nothing. Made by `lists_link_lifecycle` when `share` becomes `link`, deleted when it stops, given a new code by `regenerate_list_link()` (checks 26, 29, 30) |
-| `list_link_access` | the person who opened the link, `(list_id, user_id)` | `lists(id)` cascade · `profiles(id)` cascade | nothing. Cleared on a new code, when the list stops being shared by link, and by a block (checks 29, 30, 33) |
+| `list_link_access` | the person who opened the link, `(list_id, user_id)` | `lists(id)` cascade · `profiles(id)` cascade | nothing. Cleared on a new code, when the list stops being shared by link, when the contact between the owner and that person ends, and by a block (checks 29, 30, 33, 35) |
 | `list_shares` | the list's owner | `lists(id)` cascade · `profiles(id)` cascade | nothing |
 | `wishes` | `owner_id` | `profiles(id)` cascade | its `list_items`, `wish_audience` and reservation (cascade). Not its photo |
 | `list_items` | the list's and the wish's owner (always the same, `owner_mismatch`) | `lists(id)` cascade · `wishes(id)` cascade | nothing |
@@ -55,9 +55,9 @@ How Wishing Well keeps data from being lost, left half done, or seen or changed 
 | Wishes into and out of categories (several writes) | client insert and delete on `list_items` by the owner, on "Done" (`useFileWishes`) | one row at a time, only what differs from what was read, all removals before any addition, so that half way too few see a wish and never too many. It stops at the first failure, says so, and reads the categories, wishes and memberships again, so that a wish or category deleted on another phone leaves the sheet and "Done" again writes what is left. A sheet whose own category is gone says so and offers no "Done". No write starts once the session that asked is over (`src/test/screens/categories.test.tsx`, on mock data) |
 | Sharing a list (several writes) | client insert and delete on `list_shares`, then update of `lists.share`, by the owner, on "Done" (`useShareList`) | the list and its chosen people are read first, then people are taken out, then added, and the choice is switched last, so that half way nobody sees the list who saw it neither before nor after, and only a chosen person is new. Rows left from an earlier choice count for nothing until the switch. A list found shared by link is not taken off it unless the owner has said so, and the switch is written only while the list has not been written to since it was read (`updateListShare` with the share and `updated_at` it had), so a link made on another phone meanwhile is not ended unasked. Only the boxes that were tapped are changed: where that would not be what the sheet showed, because another phone took someone out or put someone in, nothing is written, the sheet shows what is read now and "Done" is pressed again. Two phones (below) applies. After the writes the list is read once more, and the sheet closes only if it is what the sheet said. What is left: what Two phones names, and, once the owner has said that the link may end, a new code made for it on another phone, which ends too. It stops at the first failure, says so, and "Done" again finishes. No write starts once the session that asked is over (`src/test/screens/sharing.test.tsx` breaks every change at each write, `src/test/rules/twoPhones.test.tsx`, `src/test/rules/twoPhonesWhileReading.test.tsx`, on mock data) |
 | Who sees one wish (several writes) | client insert and delete on `wish_audience`, then update of `wishes.audience`, by the owner, on "Done" (`useShareWish`) | the wish and everything that decides who sees it are read first, and nothing is written unless the choice still comes to what the sheet showed. People are taken out, then added, and the choice is switched last and only while the wish has not been written to since it was read, so that with one phone, half way nobody sees the wish who saw it neither before nor after. Rows left from an earlier choice count for nothing until the switch. Two phones (below) applies. After the writes it is read once more, and the sheet closes only if it is what the sheet said. What is left: what Two phones names. No write starts once the session that asked is over (`src/test/screens/whoCanSee.test.tsx` breaks the changes at each write, `src/lib/audience.access.test.ts`, `src/test/rules/twoPhones.test.tsx`, `src/test/rules/twoPhonesWhileReading.test.tsx`, on mock data) |
-| A connection | client delete by either side | the connection, then the cleanup trigger in the same transaction (check 24) |
-| A block (created) | client insert by the blocker | the block, then `blocks_cleanup` in the same transaction: the connection (and through it `connections_cleanup`), link access both ways, reservations both ways (check 33) |
-| A link | the owner sets `share` away from `link`, or asks for a new link | the code and every access row in the same statement (checks 29, 30) |
+| A connection | client delete by either side | the connection, then the cleanup trigger in the same transaction (checks 24, 35). Link access goes too, but the link still works for whoever has it |
+| A block (created) | client insert by the blocker | the pair's lock (`blocks_lock`), the block, then `blocks_cleanup` in the same transaction: the connection (and through it `connections_cleanup`), link access both ways, reservations both ways (check 33; race 7–15) |
+| A link | the owner sets `share` away from `link`, or asks for a new link | the code and every access row in the same statement (checks 29, 30), also the access of someone opening it at that instant (races 1–6) |
 | A new link ("New link", `useRegenerateListLink`) | the link is read, and `regenerate_list_link()` is called only if it is still the one on screen at the press and the session that asked is still on | one statement in the database. A failure of the read before the call is told as not made; a lost answer of the call as not confirmed. Either way the link is read again. What two phones can still do is in Two phones (`src/test/screens/linkSharing.test.tsx`, `src/test/rules/twoPhonesLink.test.tsx`, on mock data) |
 | An invite | client delete by the inviter | one row |
 | An account | the `delete-account` Edge Function (WISH-10) | the photo folder first, then the Auth user with the service role; the rest cascades in one statement, the main list included (check 34). If the folder delete fails, nothing else is deleted and the call can be repeated |
@@ -117,11 +117,14 @@ Each runs past RLS to answer one question about the caller, or to do one control
 | `can_see_profile(person)` | Self; or not blocked and a contact, or the owner of a list the caller can see. Being findable does **not** open the profile | `authenticated` (checks 9, 27, 32, 33) |
 | `can_view_image(path)` | Is there a wish the caller can see that uses this photo? | `authenticated` (check 23) |
 | `preview_invite(code)` | Inviter's name and expiry for a valid code, to a signed-in caller | `authenticated` (check 5) |
-| `accept_invite(code)` | Checks the invite and the caller, creates the connection once, marks the invite used. Across a block it answers `invite_not_found` | `authenticated` (checks 4–7, 33) |
-| `open_list_link(code)` | For a signed-in caller and a current code, not across a block: records access and returns the list and owner. Otherwise `link_not_found` | `authenticated` (checks 26–30, 33) |
+| `accept_invite(code)` | Checks the invite and the caller, takes the pair's lock, creates the connection once, marks the invite used. Across a block it answers `invite_not_found` | `authenticated` (checks 4–7, 33; races 10–12) |
+| `open_list_link(code)` | For a signed-in caller and a current code, not across a block: records access and returns the list and owner. Otherwise `link_not_found`. Takes the pair's lock, then locks the list and the link until the access is written | `authenticated` (checks 26–30, 33; races 1–9) |
+| `list_openers(list)` | The id and name, never the birthday, of each who has opened the list's link, to the list's owner only, nobody across a block | `authenticated` (check 36) |
+| `blocked_people()` | The id and current name, never the birthday, of each the caller has blocked | `authenticated` (check 37) |
+| `lock_pair(a, b)` | One lock for two people until the transaction ends | nobody directly (check 39) |
 | `regenerate_list_link(list)` | Owner only (`not_allowed`); gives the list a new code and clears all access (`list_not_shared_by_link` if not shared by link) | `authenticated` (check 29) |
 | `search_profiles(query)` | *Prepared, no screen in v1.* Name and handle of people who chose to be found, by handle prefix, at least 3 characters, wildcards escaped, never yourself, never across a block, at most 20 | `authenticated` (checks 32, 33) |
-| `handle_new_user()`, `lists_guard()`, `list_items_guard()`, `connections_cleanup()`, `lists_link_lifecycle()`, `blocks_cleanup()` | Triggers | nobody directly (check 2) |
+| `handle_new_user()`, `lists_guard()`, `list_items_guard()`, `connections_cleanup()`, `lists_link_lifecycle()`, `blocks_cleanup()`, `blocks_lock()`, `reservations_guard()` | Triggers | nobody directly (checks 2, 39) |
 
 ---
 
@@ -142,9 +145,10 @@ Each runs past RLS to answer one question about the caller, or to do one control
 | A reservation reveals a hidden wish exists | reservations follow `can_view_wish`; trying to reserve a hidden wish is refused before the unique key is checked | checks 18, 21 |
 | A former contact keeps access ("all contacts" still set) | every path needs a current connection; cleanup removes their choices | checks 24, 25 |
 | Sharing with a stranger | `list_shares` and `wish_audience` inserts need `is_connected` | check 15 |
-| The names under "Opened by" tell more than a name | the answer holds the id and the name, never the birthday, and goes to the list's owner only. **On mock data** (`fetchListOpeners`): the database function is WISH-6's, with its own check | `src/lib/api/sharing.test.ts`, `src/test/screens/linkSharing.test.tsx` |
+| The names under "Opened by" or "Blocked" tell more than a name | `list_openers()` and `blocked_people()` answer the id and the name, never the birthday, to the list's owner and to the blocker only. Neither opens the profile | checks 36, 37; `src/lib/api/sharing.test.ts`, `src/test/screens/linkSharing.test.tsx` (on mock data) |
 | Guessing a link | the code is 32 random hex characters, readable only by the owner | check 26 |
-| A link that is passed on too far | the owner makes a new link, or stops sharing by link; everyone who came through the old one loses access | checks 29, 30 |
+| A link that is passed on too far | the owner makes a new link, or stops sharing by link; everyone who came through the old one loses access, also someone opening it at that instant | checks 29, 30; races 1–6 |
+| A removed contact keeps access through a link they had opened | `connections_cleanup` removes link access both ways. Someone who still has the link can open it again: a new link or a block shuts them out | check 35 |
 | A link list shows wishes for chosen people or "only me" | the same `can_view_wish`; overrides win over a link too | check 27 |
 | A link viewer sees the owner's other lists | access is per list; other lists keep their own `share` | check 27 |
 | Being findable exposes the profile (birthday) or lists | `search_profiles` returns name and handle only; `can_see_profile` ignores `discoverable` | check 32 |
@@ -156,6 +160,8 @@ Each runs past RLS to answer one question about the caller, or to do one control
 | A new wish still being saved goes on after a log out | each step first asks whether the session Add was opened in is still on (`watchSession`); the same person signing in again does not resume it, so a wish may stay without its photo | `src/test/rules/saveNewWish.test.tsx` (on mock data) |
 | The mock sign-in, which takes any code, reaches a family's phone | every mock request and session write refuses outside a development build | `src/test/rules/mockSignInGuard.test.tsx` |
 | A blocked person still sees or reaches you | `is_blocked` in every visibility function, in search, invites and links; the block row is hidden from them | check 33 |
+| A link, an "Accept" or an "I'll buy it" crosses a block made at the same instant | the block and each of the three take `lock_pair` for the two and look again once they have it (`blocks_lock`, `open_list_link`, `accept_invite`, `reservations_guard`) | races 7–15 (`supabase/tests/race_test.sh`) |
+| The refusal of a reservation tells a blocked person about the block | `reservations_guard` refuses with the policy's own message | check 38 |
 
 ### The owner never learns a wish is reserved
 
@@ -203,6 +209,8 @@ There is no shared transaction between Postgres and Storage, and none across two
 - **Being findable opens nothing.** It only makes name and handle show up in search. Whether a found person can then send an invite is decided with the search screen.
 - **A photo Android held remembers where it was going.** Before the camera or the gallery opens, the app writes the signed-in person's id and the category or wish id to the phone, and clears it when the picker answers. A held photo of another person is dropped. It may be in Android's backup like the settings; it holds ids only.
 - **Language and theme may be in Android's backup.** `allowBackup` is on, and these two settings are harmless and welcome on a new phone. The session WISH-6 stores is a separate decision (`TICKETS.md`).
+- **Two requests at once** are ordered by a lock on the pair of people, not by the client: neither sees the other's uncommitted rows. It rests on READ COMMITTED, which the API runs in. `supabase/tests/race_test.sh` runs both orders of each pair with two sessions.
+- **Names under "Opened by" and "Blocked" are the current ones**, read past the closed profile.
 - **A block is silent and one-way to lift.** The blocked person is not told; lifting a block does not bring back the contact, link access or reservations.
 
 ## 6. Human steps
@@ -216,6 +224,6 @@ There is no shared transaction between Postgres and Storage, and none across two
 
 ## 7. Known gaps
 
-None known.
+- Two requests at once can still leave a row behind: a reservation made as the contact is removed, and a person chosen for a wish or list as one of the two blocks the other (`TICKETS.md`, WISH-39). Neither shows anything to anyone it was not shared with.
 
 **Second layers no test can separate.** The `is_blocked` checks in `can_view_wish` and `can_see_profile` survived being removed: a block already ends the contact and link access, and `can_view_list` refuses across a block, so every other path is shut too. They stay as a second layer in case a later path (for example a public wish) skips the list. Any new path that does not go through `can_view_list` needs its own block test.

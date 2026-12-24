@@ -7,7 +7,7 @@ The database and the Edge Functions never return user-facing text. They return a
 | Code | Raised by | When |
 |---|---|---|
 | `not_signed_in` | `accept_invite()`, `open_list_link()` | No session |
-| `invite_not_found` | `accept_invite()` | The code does not exist, or a block is in the way |
+| `invite_not_found` | `accept_invite()` | The code does not exist, or a block is in the way, also one made as "Accept" is pressed |
 | `invite_used` | `accept_invite()` | Already accepted |
 | `invite_expired` | `accept_invite()` | Past its expiry (at most 7 days) |
 | `invite_own` | `accept_invite()` | The inviter opened their own link |
@@ -18,7 +18,7 @@ The database and the Edge Functions never return user-facing text. They return a
 | `main_list_has_no_items` | `list_items_guard` | Putting a wish "in" the main list (every wish is in it already) |
 | `owner_mismatch` | `list_items_guard` | Putting a wish in a category that belongs to someone else, or a deleted wish or category. The app can only meet the second, and its text says so |
 | `image_path_not_owned` | `wishes_guard` | A wish's photo path is not in the owner's folder |
-| `link_not_found` | `open_list_link()` | The code does not exist, the list is no longer shared by link, a new link replaced it, or a block is in the way. One answer for all, so a link reveals nothing |
+| `link_not_found` | `open_list_link()` | The code does not exist, the list is no longer shared by link, a new link replaced it, or a block is in the way, also when this happens as the link is opened. One answer for all, so a link reveals nothing |
 | `list_not_shared_by_link` | `regenerate_list_link()` | Asking for a new link for a list that is not shared by link |
 | `not_allowed` | `regenerate_list_link()` | Someone other than the owner asks for a new link (also mapped from `42501`, below) |
 
@@ -28,7 +28,7 @@ The database and the Edge Functions never return user-facing text. They return a
 |---|---|---|
 | `already_reserved` | `23505` on `reservations` | Someone reserved the wish first |
 | `handle_taken` | `23505` on `profiles.handle` | Someone else has that handle (prepared, no screen in v1) |
-| `not_allowed` | `42501` | RLS or a grant refused the action (a share taken back, a contact ended) |
+| `not_allowed` | `42501` | RLS or a grant refused the action (a share taken back, a contact ended). The trigger `reservations_guard` refuses with the same class and message when a block lands as "I'll buy it" is pressed, so the two cannot be told apart |
 | `invalid_input` | `23514` | A check constraint failed (too long, bad URL, negative price, a title on "All") |
 | `network` | — | No connection or timeout |
 
