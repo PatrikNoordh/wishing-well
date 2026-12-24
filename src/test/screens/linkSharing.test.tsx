@@ -907,12 +907,27 @@ describe('another phone stops sharing by link while "Share" is open', () => {
   });
 
   it('asks only once more for a link that is not there', async () => {
-    const read = jest.spyOn(links, 'fetchListLink').mockResolvedValue(null);
+    // Answered a moment later, as a server does, so that the screen is drawn while it reads.
+    const read = jest
+      .spyOn(links, 'fetchListLink')
+      .mockImplementation(() => new Promise((resolve) => setTimeout(() => resolve(null), 10)));
 
     await openShare();
     await settle();
 
     expect(read).toHaveBeenCalledTimes(2);
+  });
+
+  it('asks once more again when a link that was read goes missing later', async () => {
+    const read = jest.spyOn(links, 'fetchListLink').mockResolvedValueOnce(null);
+    await openShare();
+    await settle();
+
+    read.mockResolvedValueOnce(null);
+    await reconnect();
+    await settle();
+
+    expect(screen.getByText(url(SEED_CODES.birthdayLink))).toBeOnTheScreen();
   });
 
   it('stops "Checking the link…" when the link turns out to be gone', async () => {

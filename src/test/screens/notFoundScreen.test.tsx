@@ -1,4 +1,5 @@
 // An address that no screen has, such as an invite or a list link without its code.
+import { router, type Href } from 'expo-router';
 import { act, screen } from 'expo-router/testing-library';
 
 import { PEOPLE } from '@/lib/api/mock/seed';
@@ -33,6 +34,21 @@ describe('an address no screen has, signed in without a name', () => {
 
     expect(screen.queryByText(i18n.t('notFound.text'))).toBeNull();
     expect(screen).toHavePathname('/onboarding');
+  });
+});
+
+describe('an address no screen has, opened on top of a screen', () => {
+  it('leads back to that screen', async () => {
+    mock.userId = PEOPLE.owner.id;
+    await openApp('/people');
+    await settle();
+    await act(async () => router.push('/hello' as Href));
+    await settle();
+
+    await press('button', i18n.t('actions.back'));
+    await settle();
+
+    expect(screen).toHavePathname('/people');
   });
 });
 

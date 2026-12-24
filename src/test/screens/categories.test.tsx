@@ -11,6 +11,7 @@ import * as lists from '@/lib/api/lists';
 import * as listShares from '@/lib/api/listShares';
 import { addManyWishes, PEOPLE, SEED_CODES } from '@/lib/api/mock/seed';
 import * as reservations from '@/lib/api/reservations';
+import { setSessionUserId } from '@/lib/api/session';
 import { mock } from '@/lib/api/mock/server';
 import * as wishesApi from '@/lib/api/wishes';
 import { i18n } from '@/lib/i18n';
@@ -1006,6 +1007,38 @@ describe('a name another language or another phone has', () => {
     },
   );
 
+  const startRename = async (to: string) => {
+    await openWishes('Birthday');
+    await press('button', 'Options for Birthday');
+    await press('button', 'Rename');
+    await saveEnabled();
+    await type('Name', to);
+  };
+
+  it('renames a category to its own name in other letters', async () => {
+    await startRename('BIRTHDAY');
+
+    await press('button', 'Save');
+    await gone('Rename “Birthday”');
+
+    expect(titles()).toContain('BIRTHDAY');
+  });
+
+  // The mock would let this one through: the same person, in a session that did not ask.
+  it('renames nothing once the same person has logged out and in again', async () => {
+    await startRename('Kitchen');
+    const read = holdNextRead(lists, 'fetchLists');
+    await press('button', 'Save');
+    setSessionUserId(null);
+    setSessionUserId(owner.id);
+
+    await act(async () => read.arrive());
+    await act(() => jest.advanceTimersByTimeAsync(1000));
+
+    expect(titles()).toContain('Birthday');
+    expect(titles()).not.toContain('Kitchen');
+  });
+
   it('refuses a rename to what another phone has just taken', async () => {
     await openWishes('Birthday');
     await press('button', 'Options for Birthday');
@@ -1085,6 +1118,7 @@ describe('"Choose wishes" and the text above "Done"', () => {
     await act(() => jest.advanceTimersByTimeAsync(1000));
     const notes = within(screen.getByTestId('choose-wishes-notes'));
     expect(notes.getByText('Something went wrong. Try again.')).toBeOnTheScreen();
+    expect(inRows()).not.toBeNull();
     expect(scroll).toHaveBeenCalledWith({ offset: 0 });
   });
 
