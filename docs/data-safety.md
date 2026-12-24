@@ -117,7 +117,7 @@ Each runs past RLS to answer one question about the caller, or to do one control
 | `can_see_profile(person)` | Self; or not blocked and a contact, or the owner of a list the caller can see. Being findable does **not** open the profile | `authenticated` (checks 9, 27, 32, 33) |
 | `can_view_image(path)` | Is there a wish the caller can see that uses this photo? | `authenticated` (check 23) |
 | `preview_invite(code)` | Inviter's name and expiry for a valid code, to a signed-in caller | `authenticated` (check 5) |
-| `accept_invite(code)` | Checks the invite and the caller, takes the pair's lock, creates the connection once, marks the invite used. Across a block it answers `invite_not_found` | `authenticated` (checks 4–7, 33; races 10–12) |
+| `accept_invite(code)` | Takes the pair's lock before it locks the invite, checks the invite and the caller, creates the connection once, marks the invite used. Across a block it answers `invite_not_found` | `authenticated` (checks 4–7, 33; races 10–12, 16) |
 | `open_list_link(code)` | For a signed-in caller and a current code, not across a block: records access and returns the list and owner. Otherwise `link_not_found`. Takes the pair's lock, then locks the list and the link until the access is written | `authenticated` (checks 26–30, 33; races 1–9) |
 | `list_openers(list)` | The id and name, never the birthday, of each who has opened the list's link, to the list's owner only, nobody across a block | `authenticated` (check 36) |
 | `blocked_people()` | The id and current name, never the birthday, of each the caller has blocked | `authenticated` (check 37) |
@@ -161,7 +161,7 @@ Each runs past RLS to answer one question about the caller, or to do one control
 | The mock sign-in, which takes any code, reaches a family's phone | every mock request and session write refuses outside a development build | `src/test/rules/mockSignInGuard.test.tsx` |
 | A blocked person still sees or reaches you | `is_blocked` in every visibility function, in search, invites and links; the block row is hidden from them | check 33 |
 | A link, an "Accept" or an "I'll buy it" crosses a block made at the same instant | the block and each of the three take `lock_pair` for the two and look again once they have it (`blocks_lock`, `open_list_link`, `accept_invite`, `reservations_guard`) | races 7–15 (`supabase/tests/race_test.sh`) |
-| The refusal of a reservation tells a blocked person about the block | `reservations_guard` refuses with the policy's own message | check 38 |
+| The refusal of a reservation tells a blocked person about the block | `reservations_guard` refuses with the policy's own message, so a hidden wish reads like one that does not exist, which the policy itself refuses | check 38 |
 
 ### The owner never learns a wish is reserved
 

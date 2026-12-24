@@ -494,6 +494,7 @@ Format: `- [ ] <What is wrong or could be better> — <file or screen> (found in
 - [ ] Writes outside the two sharing sheets and a wish's fields (categories, adding and deleting, contacts, blocks, invites, photos) have TanStack Query's default network mode: if its `onlineManager` is ever told about the network, they are held without a word and sent when it is back. Today nothing tells it, so they are sent at once and fail — `src/hooks/`, decide with the network wiring (found in WISH-34)
 - [ ] `wishingwell://_sitemap` opens expo-router's own page in English, which lists the routes: turn it off with the router plugin's `sitemap: false`, with the next build — `app.json`, WISH-42 (found in WISH-38)
 - [ ] "I'll buy it" at the instant the contact is removed keeps the reservation: the reserver cannot see the wish, others see it as reserved. A contact chosen for a wish or list at the instant of a block keeps their row, which counts again if the two become contacts later. Both seen with two sessions in a throwaway database — `connections_cleanup`, `wish_audience`, `list_shares`; `lock_pair` could order these too (found in WISH-39)
+- [ ] "Accept" at the instant the inviter's account is deleted can end in a deadlock error: the deletion holds the profile and waits for the invite, "Accept" holds the invite and needs the profile. To verify; nothing is left behind, as one of the two is undone whole — `accept_invite()`, WISH-10 (found in WISH-39)
 
 ## Found while reviewing PRs
 
