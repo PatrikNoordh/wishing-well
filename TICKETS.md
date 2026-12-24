@@ -177,6 +177,20 @@ Out of scope: blocking (WISH-40), reporting someone, groups of contacts ("Family
 
 Tracked in #60.
 
+### WISH-44 · fix · Close the last two races in the database
+
+**Context**
+Found in WISH-39 and proven with two sessions at once. Both leave a row behind that the other person's action should have removed.
+
+**Acceptance Criteria**
+- [ ] AC1: "I'll buy it" at the instant a contact is removed leaves no reservation, unless the person can still see the wish another way, such as through a list link they open again
+- [ ] AC2: Choosing a person for a list or a wish at the instant one of the two blocks the other, or ends the contact, leaves no choice behind, so nothing counts again if they become contacts later
+- [ ] AC3: A new migration with matching checks in `supabase/tests/rls_test.sql`, and race cases in `supabase/tests/race_test.sh` that fail without the fix. No refusal tells anyone about a block or a reservation
+- [ ] AC4: `docs/data-safety.md` says what holds now, and the two lines under "Found while building" are ticked
+
+**Scope Boundary**
+Out of scope: screens, and applying the migration to a project (WISH-6).
+
 ### WISH-40 · feat · Block someone
 
 Tracked in #61.
