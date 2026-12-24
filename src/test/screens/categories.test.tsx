@@ -804,9 +804,10 @@ describe('the wishes of a category', () => {
     await doneEnabled();
     jest.spyOn(listItems, 'addListItem').mockRejectedValueOnce(new Error('boom'));
     await press('button', 'Done');
-    const notes = within(await screen.findByTestId('choose-wishes-notes'));
+    await screen.findByText(/^Not all wishes in “Home decor”/);
+    const notes = within(screen.getByTestId('choose-wishes-notes'));
 
-    expect(await notes.findByText(/^Not all wishes in “Home decor”/)).toBeOnTheScreen();
+    expect(notes.getByText(/^Not all wishes in “Home decor”/)).toBeOnTheScreen();
     expect(notes.getByText(/this category lets Cleo see/)).toBeOnTheScreen();
     expect(notes.queryByRole('button', { name: 'Done' })).toBeNull();
   });
@@ -1049,6 +1050,20 @@ describe('"Choose wishes" and the text above "Done"', () => {
     expect(inRows()).toBeNull();
     const notes = screen.getByTestId('choose-wishes-notes');
     expect(StyleSheet.flatten(notes.props.style).flexShrink).toBe(0);
+  });
+
+  // An error and the text together may be too tall to lie under the wishes.
+  it('puts both over the wishes after a failure, also at the normal font', async () => {
+    narrowWindow(1);
+    jest.spyOn(listItems, 'addListItem').mockRejectedValueOnce(new Error('boom'));
+    await openChooser('Home decor');
+    await tick(/^Sofa/);
+    await doneEnabled();
+
+    await press('button', 'Done');
+
+    await screen.findByText(/^Not all wishes in “Home decor”/);
+    expect(inRows()).not.toBeNull();
   });
 
   it('puts the text over the wishes at a large font, to scroll with them', async () => {

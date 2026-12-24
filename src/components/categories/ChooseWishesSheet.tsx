@@ -38,13 +38,13 @@ export function ChooseWishesSheet({ category, onClose }: ChooseWishesSheetProps)
   const name = current.title ?? '';
   const notSaved = t('category.wishesNotFiled', { name });
   const filing = useFiling(onClose, notSaved);
-  // Where one thing fits in a row, the text under the wishes does not fit under them.
-  const stacked = useColumns() === 1;
+  // Where one card fits in a row, the text does not fit under the wishes.
+  const largeFont = useColumns() === 1;
   const rows = useRef<FlatList>(null);
   // Over the wishes, an error may be scrolled out of sight.
   useEffect(() => {
-    if (stacked && filing.error) rows.current?.scrollToOffset({ offset: 0 });
-  }, [stacked, filing.error]);
+    if (filing.error) rows.current?.scrollToOffset({ offset: 0 });
+  }, [filing.error]);
 
   const filed = (wishId: string) =>
     items.data?.some((item) => item.list_id === category.id && item.wish_id === wishId) ?? false;
@@ -64,6 +64,8 @@ export function ChooseWishesSheet({ category, onClose }: ChooseWishesSheetProps)
   const gone = lists.isSuccess && !lists.data.some((list) => list.id === category.id);
   const retry = () => void Promise.all([wishes.refetch(), audiences.refetch()]);
   const error = wishes.error ?? audiences.error;
+  // Nor does it with an error beside it.
+  const textFirst = largeFont || !!error || !!filing.error;
 
   const body = () => {
     if (gone) return <Empty text={t('category.gone')} />;
@@ -105,12 +107,12 @@ export function ChooseWishesSheet({ category, onClose }: ChooseWishesSheetProps)
               onPress={() => filing.toggle(wish.id, filed(wish.id))}
             />
           )}
-          // At a large font the text comes first and scrolls with the wishes, whole.
-          ListHeaderComponent={stacked ? notes : undefined}
+          // Over the wishes, the text scrolls with them and stays whole.
+          ListHeaderComponent={textFirst ? notes : undefined}
           ListEmptyComponent={<Empty text={t('category.noWishes')} />}
           style={styles.rows}
         />
-        {!stacked && notes}
+        {!textFirst && notes}
         <Button
           label={t('actions.done')}
           loading={filing.saving}
