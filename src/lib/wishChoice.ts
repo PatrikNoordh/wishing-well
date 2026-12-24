@@ -63,8 +63,8 @@ export function outcomeOf(
     case 'people':
       return `${choice}:${ticked(contactsSeeing(wish, facts), ticks).join()}`;
     case 'lists': {
-      const { people, links } = reachOf(listsOf(wish, facts), facts);
-      return `${choice}:${[...people].sort().join()}:${[...links].sort().join()}`;
+      const { people, links, later } = reachOf(listsOf(wish, facts), facts);
+      return `${choice}:${[...people].sort().join()}:${[...links].sort().join()}:${later}`;
     }
   }
 }

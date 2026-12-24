@@ -811,3 +811,26 @@ describe('the reads behind the sheet', () => {
     expect(read2).not.toHaveBeenCalled();
   });
 });
+
+describe('a list opened to all contacts after the sheet showed who sees the wish', () => {
+  it('is told, and "Same as the lists" is not saved without a word', async () => {
+    const christmas = mock.db.lists.find((l) => l.id === listId('Christmas'))!;
+    christmas.share = 'people';
+    [bo, cleo].forEach((person) =>
+      mock.db.list_shares.push({ list_id: christmas.id, person_id: person.id }),
+    );
+    wish('Cookbook').audience = 'only_me';
+    await openAs(owner, '/');
+    await fireEvent.press(
+      await screen.findByRole('button', { name: /^Who can see “Cookbook”: Only me/ }),
+    );
+    await waitFor(() => expect(radio(SAME)).toHaveAccessibleName(/Via Christmas: Bo, Cleo/));
+    await choose(SAME);
+
+    await lists.updateListShare(christmas.id, 'contacts');
+    await press('button', 'Done');
+
+    expect(await screen.findByText(/^This has changed since you looked\./)).toBeOnTheScreen();
+    expect(wish('Cookbook').audience).toBe('only_me');
+  });
+});

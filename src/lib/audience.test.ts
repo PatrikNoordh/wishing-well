@@ -1,6 +1,6 @@
 import type { List, ListShareMode, Wish } from '@/lib/api/types';
 
-import { listsAudience, wishAudienceOf } from './audience';
+import { listLine, listsAudience, othersSee, wishAudienceOf } from './audience';
 
 const contacts = [
   { id: 'bo', name: 'Bo' },
@@ -101,5 +101,54 @@ describe('who sees a wish', () => {
 
   it('is only me when a list is shared with chosen people and nobody is chosen', () => {
     expect(listsAudience([list('xmas', 'people')], [], contacts)).toEqual({ kind: 'onlyMe' });
+  });
+});
+
+// A list shared with all contacts reaches those added later, also while there is none.
+describe('a list shared with all contacts, by someone with no contact yet', () => {
+  const list = (id: string, share: List['share'], is_main = false): List => ({
+    id,
+    owner_id: 'anna',
+    is_main,
+    title: is_main ? null : id,
+    share,
+    created_at: '',
+    updated_at: '',
+  });
+  const main = list('All', 'private', true);
+  const christmas = list('Christmas', 'contacts');
+  const sofa: Wish = {
+    id: 'sofa',
+    owner_id: 'anna',
+    title: 'Sofa',
+    note: null,
+    url: null,
+    price: null,
+    currency: null,
+    store_name: null,
+    image_path: null,
+    audience: 'lists',
+    created_at: '',
+    updated_at: '',
+  };
+  const sharing = {
+    lists: [main, christmas],
+    items: [{ list_id: 'Christmas', wish_id: 'sofa', created_at: '' }],
+    shares: [],
+    audiences: [],
+    contacts: [],
+  };
+
+  it('makes "All" not shared, not "Only you"', () => {
+    expect(listLine(main, [sofa], sharing)).toEqual({ kind: 'notShared' });
+    expect(othersSee(main, [sofa], sharing)).toBe(true);
+  });
+
+  it.each(['only_me', 'people'] as const)('says nothing of a wish with "%s"', (audience) => {
+    expect(listLine(main, [{ ...sofa, audience }], sharing)).toEqual({ kind: 'onlyMe' });
+  });
+
+  it('says nothing of others for the list that is itself shared with them', () => {
+    expect(othersSee(christmas, [sofa], sharing, { besidesAll: true })).toBe(false);
   });
 });
