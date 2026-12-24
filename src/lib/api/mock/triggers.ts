@@ -24,11 +24,13 @@ export function endConnection(db: Db, a: string, b: string) {
   remove(db.reservations, (r) => between(a, b, r.reserved_by, wishOwner(db, r.wish_id)));
   remove(db.wish_audience, (row) => between(a, b, row.person_id, wishOwner(db, row.wish_id)));
   remove(db.list_shares, (row) => between(a, b, row.person_id, listOwner(db, row.list_id)));
+  remove(db.list_link_access, (row) => between(a, b, row.user_id, listOwner(db, row.list_id)));
 }
 
 /** blocks_cleanup */
 export function cleanUpBlock(db: Db, blocker: string, blocked: string) {
   endConnection(db, blocker, blocked);
+  // Again, for two who were not contacts.
   remove(db.list_link_access, (row) =>
     between(blocker, blocked, row.user_id, listOwner(db, row.list_id)),
   );

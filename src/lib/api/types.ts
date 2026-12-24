@@ -47,6 +47,9 @@ export type ListLinkAccess = { list_id: string; user_id: string; created_at: str
 // Someone who has opened a list link, as its owner is told: a name and nothing else.
 export type ListOpener = { user_id: string; display_name: string };
 
+// Someone the caller has blocked: a name and nothing else.
+export type BlockedPerson = { user_id: string; display_name: string };
+
 export type Wish = {
   id: string;
   owner_id: string;
