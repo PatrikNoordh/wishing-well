@@ -28,7 +28,7 @@ The database and the Edge Functions never return user-facing text. They return a
 |---|---|---|
 | `already_reserved` | `23505` on `reservations` | Someone reserved the wish first |
 | `handle_taken` | `23505` on `profiles.handle` | Someone else has that handle (prepared, no screen in v1) |
-| `not_allowed` | `42501` | RLS or a grant refused the action (a share taken back, a contact ended). The trigger `reservations_guard` refuses with the same class and message when a block lands as "I'll buy it" is pressed, so the two cannot be told apart |
+| `not_allowed` | `42501` | RLS or a grant refused the action (a share taken back, a contact ended). The trigger `reservations_guard` refuses with the same class and message when a block or a removed contact lands as "I'll buy it" is pressed, and `list_shares_guard` and `wish_audience_guard` do the same when choosing a person, so the two cannot be told apart |
 | `invalid_input` | `23514` | A check constraint failed (too long, bad URL, negative price, a title on "All") |
 | `network` | — | No connection or timeout |
 

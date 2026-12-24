@@ -126,7 +126,7 @@ All security rests on this. Above all: nothing is seen by someone it was not sha
 
 **Acceptance Criteria**
 - [ ] AC1: Supabase project created in the EU (Stockholm), because the app holds personal data
-- [ ] AC2: every migration in `supabase/migrations/` applied to the project, in order (`20261116000000_init.sql` and the one from WISH-39)
+- [ ] AC2: every migration in `supabase/migrations/` applied to the project, in order (`20261116000000_init.sql` and the ones from WISH-39 and WISH-44)
 - [ ] AC3: `supabase/tests/rls_test.sql` run in the SQL Editor: every check prints `OK`
 - [ ] AC4: `@supabase/supabase-js` added, client in `src/lib/supabase/client.ts` reading `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY`, session stored as in Supabase's Expo guide
 - [ ] AC5: Types generated into `src/lib/supabase/types.ts`
@@ -183,10 +183,10 @@ Tracked in #60.
 Found in WISH-39 and proven with two sessions at once. Both leave a row behind that the other person's action should have removed.
 
 **Acceptance Criteria**
-- [ ] AC1: "I'll buy it" at the instant a contact is removed leaves no reservation, unless the person can still see the wish another way, such as through a list link they open again
-- [ ] AC2: Choosing a person for a list or a wish at the instant one of the two blocks the other, or ends the contact, leaves no choice behind, so nothing counts again if they become contacts later
-- [ ] AC3: A new migration with matching checks in `supabase/tests/rls_test.sql`, and race cases in `supabase/tests/race_test.sh` that fail without the fix. No refusal tells anyone about a block or a reservation
-- [ ] AC4: `docs/data-safety.md` says what holds now, and the two lines under "Found while building" are ticked
+- [x] AC1: "I'll buy it" at the instant a contact is removed leaves no reservation, unless the person can still see the wish another way, such as through a list link they open again
+- [x] AC2: Choosing a person for a list or a wish at the instant one of the two blocks the other, or ends the contact, leaves no choice behind, so nothing counts again if they become contacts later
+- [x] AC3: A new migration with matching checks in `supabase/tests/rls_test.sql`, and race cases in `supabase/tests/race_test.sh` that fail without the fix. No refusal tells anyone about a block or a reservation
+- [x] AC4: `docs/data-safety.md` says what holds now, and the two lines under "Found while building" are ticked
 
 **Scope Boundary**
 Out of scope: screens, and applying the migration to a project (WISH-6).
@@ -510,7 +510,7 @@ Format: `- [ ] <What is wrong or could be better> — <file or screen> (found in
 - [ ] The `app` job in CI took 8 min 37 s for WISH-34, against about 2 for WISH-37: the large two-phone tables render the app for every row. Split the tests over several CI jobs — `.github/workflows/`, `src/test/rules/` (found in WISH-34)
 - [ ] Writes outside the two sharing sheets and a wish's fields (categories, adding and deleting, contacts, blocks, invites, photos) have TanStack Query's default network mode: if its `onlineManager` is ever told about the network, they are held without a word and sent when it is back. Today nothing tells it, so they are sent at once and fail — `src/hooks/`, decide with the network wiring (found in WISH-34)
 - [ ] `wishingwell://_sitemap` opens expo-router's own page in English, which lists the routes: turn it off with the router plugin's `sitemap: false`, with the next build — `app.json`, WISH-42 (found in WISH-38)
-- [ ] "I'll buy it" at the instant the contact is removed keeps the reservation: the reserver cannot see the wish, others see it as reserved. A contact chosen for a wish or list at the instant of a block keeps their row, which counts again if the two become contacts later. Both seen with two sessions in a throwaway database — `connections_cleanup`, `wish_audience`, `list_shares`; `lock_pair` could order these too (found in WISH-39)
+- [x] "I'll buy it" at the instant the contact is removed keeps the reservation: the reserver cannot see the wish, others see it as reserved. A contact chosen for a wish or list at the instant of a block keeps their row, which counts again if the two become contacts later. Both seen with two sessions in a throwaway database — `connections_cleanup`, `wish_audience`, `list_shares`; `lock_pair` could order these too (found in WISH-39)
 - [ ] "Accept" at the instant the inviter's account is deleted can end in a deadlock error: the deletion holds the profile and waits for the invite, "Accept" holds the invite and needs the profile. To verify; nothing is left behind, as one of the two is undone whole — `accept_invite()`, WISH-10 (found in WISH-39)
 - [ ] Open invites made the same day read alike, so "Revoke" cannot tell which was sent to whom, and one whose share sheet was closed cannot be shared again — `src/components/people/OpenInviteRow.tsx` (found in WISH-9)
 - [ ] A test that renders the app can pass Jest's 5 s limit when the machine is starved or sleeps, and what it left running then fails the cases after it (seen once as 39 failures from one timeout, and once in the "Block" cases). Passed again with the machine awake, also in shuffled order — `src/test/`, consider with the CI split (found in WISH-40's review)
