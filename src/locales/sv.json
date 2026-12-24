@@ -14,7 +14,11 @@
     "remove": "Ta bort kontakten",
     "removeTitle": "Ta bort {{name}} som kontakt?",
     "removeText": "{{name}} kan inte längre se något du har delat, inte heller genom en länk som öppnats tidigare, och du kan inte längre se det {{name}} delar. Reservationer mellan er tas bort. Den som har kvar en länk kan öppna den igen.",
-    "notRemoved": "Det gick inte att bekräfta att {{name}} togs bort."
+    "notRemoved": "Det gick inte att bekräfta att {{name}} togs bort.",
+    "block": "Blockera",
+    "blockTitle": "Blockera {{name}}?",
+    "blockText": "Ni kan inte längre se eller nå varandra. En eventuell kontakt mellan er, det ni har valt att dela med varandra och eventuella reservationer mellan er tas bort. {{name}} får inget veta.",
+    "notBlocked": "Det gick inte att bekräfta att {{name}} blockerades."
   },
   "actions": {
     "back": "Tillbaka",

@@ -14,7 +14,11 @@
     "remove": "Remove contact",
     "removeTitle": "Remove {{name}} as a contact?",
     "removeText": "{{name}} can no longer see anything you have shared, also through a link opened before, and you can no longer see what {{name}} shares. Reservations between you are removed. Someone who still has a link can open it again.",
-    "notRemoved": "It could not be confirmed that {{name}} was removed."
+    "notRemoved": "It could not be confirmed that {{name}} was removed.",
+    "block": "Block",
+    "blockTitle": "Block {{name}}?",
+    "blockText": "You will no longer see or reach each other. Any contact between you, what you have chosen to share with each other and any reservations between you are removed. {{name}} is not told.",
+    "notBlocked": "It could not be confirmed that {{name}} was blocked."
   },
   "actions": {
     "back": "Back",
