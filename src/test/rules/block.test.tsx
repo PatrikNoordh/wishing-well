@@ -6,8 +6,10 @@ import { screen } from 'expo-router/testing-library';
 import { AppProviders } from '@/components/AppProviders';
 import { useBlockPerson } from '@/hooks/useBlocks';
 import { useContacts } from '@/hooks/useContacts';
+import { useListItems } from '@/hooks/useListItems';
+import { useLists } from '@/hooks/useLists';
 import { useProfile } from '@/hooks/useProfile';
-import { useMyReservations } from '@/hooks/useReservations';
+import { useMyReservations, useReservations } from '@/hooks/useReservations';
 import { useWishes } from '@/hooks/useWishes';
 import { blockPerson, unblockPerson } from '@/lib/api/blocks';
 import { ApiError } from '@/lib/api/errors';
@@ -15,6 +17,8 @@ import { PEOPLE, SEED_CODES } from '@/lib/api/mock/seed';
 import { mock } from '@/lib/api/mock/server';
 import { openListLink } from '@/lib/api/openListLink';
 import * as connectionsApi from '@/lib/api/connections';
+import * as listItemsApi from '@/lib/api/listItems';
+import * as listsApi from '@/lib/api/lists';
 import * as profilesApi from '@/lib/api/profiles';
 import * as reservationsApi from '@/lib/api/reservations';
 import * as wishesApi from '@/lib/api/wishes';
@@ -136,24 +140,35 @@ describe('what is cached about a person when I block them', () => {
 
   it('is gone at once, not shown until the new reads land', async () => {
     mock.userId = owner.id;
+    const stops = [
+      canStopAnswering(profilesApi, 'fetchProfile'),
+      canStopAnswering(listsApi, 'fetchLists'),
+      canStopAnswering(wishesApi, 'fetchWishes'),
+      canStopAnswering(listItemsApi, 'fetchListItems'),
+      canStopAnswering(reservationsApi, 'fetchReservations'),
+    ];
     const { result } = await renderHook(
       () => ({
         profile: useProfile(contact.id),
+        lists: useLists(contact.id),
         wishes: useWishes(contact.id),
+        items: useListItems(contact.id),
+        reservations: useReservations(contact.id),
         block: useBlockPerson(),
       }),
       { wrapper: AppProviders },
     );
-    await waitFor(() => expect(result.current.wishes.data).toHaveLength(2));
-    const never = () => new Promise<never>(() => {});
-    jest.spyOn(wishesApi, 'fetchWishes').mockImplementation(never);
-    jest.spyOn(profilesApi, 'fetchProfile').mockImplementation(never);
+    const held = () => {
+      const { profile, lists, wishes, items, reservations } = result.current;
+      return [profile, lists, wishes, items, reservations].map((read) => read.data);
+    };
+    await waitFor(() => expect(held()).not.toContain(undefined));
+    stops.forEach((stop) => stop());
 
     await act(() => result.current.block.mutateAsync(contact.id));
     await settle();
 
-    expect(result.current.wishes.data).toBeUndefined();
-    expect(result.current.profile.data).toBeUndefined();
+    expect(held()).toEqual([undefined, undefined, undefined, undefined, undefined]);
   });
 
   it('is not put back by a read that was on its way', async () => {

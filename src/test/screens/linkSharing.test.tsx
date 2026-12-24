@@ -648,6 +648,17 @@ describe('"Block" on a name under "Opened by"', () => {
     expect(canViewList(mock.db, dan.id, listId('Birthday'))).toBe(false);
   });
 
+  it('cannot be asked for again while it is on its way', async () => {
+    await openedByDan();
+    mock.delayMs = 600;
+
+    await confirmBlock();
+    await act(() => jest.advanceTimersByTimeAsync(50));
+
+    expect(button('Options for Dan')).toBeDisabled();
+    await settle();
+  });
+
   it('says so in the sheet without network', async () => {
     await openedByDan();
     mock.network = 'offline';
