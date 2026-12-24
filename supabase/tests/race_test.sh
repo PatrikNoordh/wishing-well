@@ -221,6 +221,17 @@ open_first
 race $D "$(reserve)" $D "$block_anna"
 expect "15: I'll buy it while blocking the owner leaves no reservation" "$no_reservation"
 
+# ------------------------------------------------------------------ Accept holds nothing while it waits
+# A block holds the pair's lock and can wait for someone deleting an account, who
+# needs the invite row. So Accept must not hold that row while it waits for the lock.
+# The inviter taking the invite back inside the block's session stands for that.
+reset_world
+invite
+race $A "$block_dan" $D "select public.accept_invite('$invite_code')" \
+  "delete from public.invites"
+expect "16: Accept takes the pair's lock before the invite, so it cannot deadlock" \
+  "$no_contact" invite_not_found
+
 if [ "$failures" -ne 0 ]; then
   echo "$failures race checks FAILED"
   exit 1

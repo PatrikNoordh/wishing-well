@@ -64,11 +64,14 @@ $$;
 create trigger reservations_guard before insert on public.reservations
   for each row execute function public.reservations_guard();
 
--- As before, with the pair's lock before the block is looked for.
+-- As before, with the pair's lock before the block is looked for. The lock comes
+-- before the invite row too: a block holding it can be waiting for an account
+-- deletion that needs that row. Who made an invite never changes.
 create or replace function public.accept_invite(p_code text)
 returns uuid language plpgsql security definer set search_path = public as $$
 declare
   caller  uuid := auth.uid();
+  inviter uuid;
   inv     public.invites%rowtype;
   conn_id uuid;
 begin
@@ -76,6 +79,10 @@ begin
     raise exception 'not_signed_in';
   end if;
 
+  select i.inviter_id into inviter from public.invites i where i.code = p_code;
+  if found then
+    perform public.lock_pair(inviter, caller);
+  end if;
   select * into inv from public.invites where code = p_code for update;
   if not found then
     raise exception 'invite_not_found';
@@ -89,7 +96,6 @@ begin
   if inv.inviter_id = caller then
     raise exception 'invite_own';
   end if;
-  perform public.lock_pair(inv.inviter_id, caller);
   -- Across a block, the invite looks like it does not exist.
   if public.is_blocked(inv.inviter_id) then
     raise exception 'invite_not_found';

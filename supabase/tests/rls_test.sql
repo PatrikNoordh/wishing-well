@@ -902,6 +902,7 @@ do $$
 declare
   as_stranger text;
   as_blocked text;
+  as_unknown text;
 begin
   -- C does not see Bo's wish as a stranger would not: her link access goes first.
   delete from public.list_link_access where user_id = current_setting('test.c')::uuid;
@@ -914,9 +915,15 @@ begin
     insert into public.reservations (wish_id) values (current_setting('test.w_bo')::uuid);
   exception when insufficient_privilege then as_blocked := sqlerrm;
   end;
-  assert as_stranger is not null and as_blocked = as_stranger,
-    'a block answers differently: ' || coalesce(as_blocked, 'no error') || ' / ' || coalesce(as_stranger, 'no error');
-  raise notice 'OK 38: a refused reservation reads the same across a block as for anyone who cannot see the wish';
+  -- A wish that does not exist is refused by the policy itself, not by the trigger.
+  begin
+    insert into public.reservations (wish_id) values (gen_random_uuid());
+  exception when insufficient_privilege then as_unknown := sqlerrm;
+  end;
+  assert as_unknown is not null and as_stranger = as_unknown and as_blocked = as_unknown,
+    'a hidden wish answers differently from one that does not exist: ' || coalesce(as_blocked, 'no error')
+    || ' / ' || coalesce(as_stranger, 'no error') || ' / ' || coalesce(as_unknown, 'no error');
+  raise notice 'OK 38: a refused reservation reads the same across a block, for a hidden wish and for no wish at all';
 end $$;
 
 reset role;
