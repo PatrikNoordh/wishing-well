@@ -224,6 +224,6 @@ There is no shared transaction between Postgres and Storage, and none across two
 
 ## 7. Known gaps
 
-- Two requests at once can still leave a row behind: a reservation made as the contact is removed, and a person chosen for a wish or list as one of the two blocks the other (`TICKETS.md`, WISH-39). Neither shows anything to anyone it was not shared with.
+- Two requests at once can still leave a row behind: a reservation made as the contact is removed, and a person chosen for a wish or list as one of the two blocks the other (`TICKETS.md`, WISH-39). The reservation shows nothing to anyone it was not shared with. The choice of a person does not either while the block stands, but its row stays: once the block is lifted and the two become contacts again, the old choice counts again and the person sees it without the owner choosing again.
 
 **Second layers no test can separate.** The `is_blocked` checks in `can_view_wish` and `can_see_profile` survived being removed: a block already ends the contact and link access, and `can_view_list` refuses across a block, so every other path is shut too. They stay as a second layer in case a later path (for example a public wish) skips the list. Any new path that does not go through `can_view_list` needs its own block test.
