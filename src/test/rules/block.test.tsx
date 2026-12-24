@@ -131,6 +131,9 @@ describe('after "Unblock"', () => {
 });
 
 describe('what is cached about a person when I block them', () => {
+  // Also when these cases run alone, with no screen before them to turn the fake timers on.
+  beforeEach(() => jest.useFakeTimers());
+
   it('is gone at once, not shown until the new reads land', async () => {
     mock.userId = owner.id;
     const { result } = await renderHook(
