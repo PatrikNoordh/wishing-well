@@ -12,8 +12,13 @@ import { keepWrittenAt } from '@/lib/chosenWishes';
 import { NEW_WISH_AUDIENCE } from '@/lib/constants';
 import type { Photo } from '@/lib/preparePhoto';
 
-// What a category that was removed meanwhile answers. The wish is in "All" either way.
-const CATEGORY_GONE: readonly ErrorCode[] = ['owner_mismatch', 'not_allowed'];
+// What filing a wish answers when there is nothing to do: the category was removed meanwhile, or
+// it is "All", as after my own link to it. The wish is in "All" either way.
+const NOTHING_TO_FILE: readonly ErrorCode[] = [
+  'owner_mismatch',
+  'not_allowed',
+  'main_list_has_no_items',
+];
 
 export type SaveState =
   | { status: 'idle' }
@@ -64,7 +69,7 @@ export function useSaveNewWish(categoryId?: string) {
       const wishId = current.wishId;
       if (categoryId) {
         await step(() => addToCategory({ list_id: categoryId, wish_id: wishId })).catch((error) => {
-          if (!(error instanceof ApiError && CATEGORY_GONE.includes(error.code))) throw error;
+          if (!(error instanceof ApiError && NOTHING_TO_FILE.includes(error.code))) throw error;
         });
       }
       setState({ status: 'saved', uri: current.photo.uri, wishId });
