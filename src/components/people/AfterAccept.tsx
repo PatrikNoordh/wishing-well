@@ -37,12 +37,15 @@ export function AfterAccept({ name, connectionId, onDone }: AfterAcceptProps) {
   const [shared, setShared] = useState<string>();
 
   const person = contacts.data?.find(({ id }) => id === connectionId)?.person;
-  const known = audiences.facts && access.isSuccess && access.fetchStatus === 'idle' && person;
+  const { facts } = audiences;
   const error = wishes.error ?? audiences.error ?? access.error;
   const retry = () => void Promise.all([wishes.refetch(), audiences.refetch(), access.refetch()]);
-  const seen = () => {
-    if (!known) return t('invite.checking', { name });
-    const sees = seesSomething(person.id, wishes.data ?? [], audiences.facts!, access.data);
+  const sharedText = () => {
+    // Neither is claimed from old data, or while a sharing is being written.
+    if (!person || !facts || !access.isSuccess || access.fetchStatus !== 'idle') {
+      return t('invite.checking', { name });
+    }
+    const sees = seesSomething(person.id, wishes.data ?? [], facts, access.data);
     return t(sees ? 'invite.alreadyShared' : 'invite.nothingShared', { name });
   };
 
@@ -57,7 +60,7 @@ export function AfterAccept({ name, connectionId, onDone }: AfterAcceptProps) {
             action={{ label: t('actions.retry'), onPress: retry }}
           />
         ) : (
-          <Text style={[styles.text, { color: colors.ink }]}>{seen()}</Text>
+          <Text style={[styles.text, { color: colors.ink }]}>{sharedText()}</Text>
         )}
         {audiences.lists.data?.map((list) => (
           <Button

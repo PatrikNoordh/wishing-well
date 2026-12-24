@@ -1,6 +1,7 @@
 import LinkIcon from 'lucide-react-native/icons/link';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
@@ -33,24 +34,29 @@ export function OpenInviteRow({ invite }: { invite: Invite }) {
     });
   };
 
+  // "Revoke" is under the row: beside it, large text breaks the words.
   return (
     <>
       <ListRow
         title={t('people.inviteLink')}
         subtitle={t('people.validUntil', { date })}
         leading={<Icon icon={LinkIcon} />}
-        trailing={
-          <Button
-            label={t('people.revoke')}
-            accessibilityLabel={t('people.revokeNamed', { date })}
-            variant="ghost"
-            size="small"
-            loading={revoke.isPending}
-            onPress={onRevoke}
-          />
-        }
       />
+      <View style={styles.action}>
+        <Button
+          label={t('people.revoke')}
+          accessibilityLabel={t('people.revokeNamed', { date })}
+          variant="ghost"
+          size="small"
+          loading={revoke.isPending}
+          onPress={onRevoke}
+        />
+      </View>
       {problem && <Notice kind="error" text={problem} />}
     </>
   );
 }
+
+const styles = StyleSheet.create({
+  action: { alignSelf: 'flex-end' },
+});
