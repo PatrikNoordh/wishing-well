@@ -1,6 +1,6 @@
 import type { List, ListShareMode, Wish } from '@/lib/api/types';
 
-import { listLine, listsAudience, othersSee, wishAudienceOf } from './audience';
+import { listLine, listsAudience, othersSee, seesSomething, wishAudienceOf } from './audience';
 
 const contacts = [
   { id: 'bo', name: 'Bo' },
@@ -150,5 +150,48 @@ describe('a list shared with all contacts, by someone with no contact yet', () =
 
   it('says nothing of others for the list that is itself shared with them', () => {
     expect(othersSee(christmas, [sofa], sharing, { besidesAll: true })).toBe(false);
+  });
+});
+
+describe('whether a contact sees anything of mine', () => {
+  const sharing = {
+    lists: [list('main', 'private', true), list('xmas', 'private')],
+    items: [],
+    shares: [],
+    audiences: [],
+    contacts,
+  };
+  const sees = (changes: Partial<typeof sharing>, wishes: Wish[] = [], opened = ['']) =>
+    seesSomething(
+      'bo',
+      wishes,
+      { ...sharing, ...changes },
+      opened.map((user_id) => ({ user_id })),
+    );
+
+  it('not while everything is private', () => {
+    expect(sees({})).toBe(false);
+  });
+
+  it.each([
+    ['all contacts', { lists: [list('xmas', 'contacts')] }],
+    [
+      'chosen people with them among them',
+      { lists: [list('xmas', 'people')], shares: [{ list_id: 'xmas', person_id: 'bo' }] },
+    ],
+  ])('through a list shared with %s', (_name, changes) => {
+    expect(sees(changes as Partial<typeof sharing>)).toBe(true);
+  });
+
+  it('through a link they have opened', () => {
+    expect(sees({ lists: [list('main', 'link', true)] }, [], ['bo'])).toBe(true);
+    expect(sees({ lists: [list('main', 'link', true)] }, [], ['cleo'])).toBe(false);
+  });
+
+  it('through a wish they are chosen for, and only while it is for chosen people', () => {
+    const chosen = { audiences: [{ wish_id: 'lamp', person_id: 'bo' }] } as Partial<typeof sharing>;
+
+    expect(sees(chosen, [wish('people')])).toBe(true);
+    expect(sees(chosen, [wish('only_me')])).toBe(false);
   });
 });

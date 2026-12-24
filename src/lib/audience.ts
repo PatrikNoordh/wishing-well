@@ -115,6 +115,27 @@ export function reachOf(lists: readonly List[], { shares, contacts }: Sharing): 
   };
 }
 
+/**
+ * Whether one contact can see anything of the owner's: a list shared with them or with all
+ * contacts, a link they have opened, or a wish they were chosen for.
+ */
+export function seesSomething(
+  personId: string,
+  wishes: readonly Wish[],
+  sharing: Sharing,
+  opened: readonly { user_id: string }[],
+): boolean {
+  return (
+    reachOf(sharing.lists, sharing).people.includes(personId) ||
+    opened.some((access) => access.user_id === personId) ||
+    wishes.some(
+      (wish) =>
+        wish.audience === 'people' &&
+        sharing.audiences.some((row) => row.wish_id === wish.id && row.person_id === personId),
+    )
+  );
+}
+
 export const isIn = (wish: Wish, list: List, items: readonly ListItem[]) =>
   list.is_main || items.some((item) => item.wish_id === wish.id && item.list_id === list.id);
 

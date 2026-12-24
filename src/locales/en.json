@@ -351,7 +351,13 @@
     "notNow": "Not now",
     "accepted": "You're now contacts.",
     "acceptedText": "{{name}} chooses what you get to see.",
-    "dead": "This invite no longer works. Ask for a new one."
+    "dead": "This invite no longer works. Ask for a new one.",
+    "unsure": "This invite can no longer be used. If “Accept” went through, {{name}} is under People. Otherwise ask for a new one.",
+    "notAccepted": "{{name}}’s invite was not accepted.",
+    "notConfirmed": "{{name}}’s invite could not be confirmed. Check People.",
+    "checking": "Checking what {{name}} can see…",
+    "nothingShared": "Nothing of yours is shared with {{name}} yet.",
+    "alreadyShared": "{{name}} can already see something you have shared."
   },
   "signIn": {
     "emailLabel": "Email",

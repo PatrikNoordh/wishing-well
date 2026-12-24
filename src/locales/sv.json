@@ -351,7 +351,13 @@
     "notNow": "Inte nu",
     "accepted": "Nu är ni kontakter.",
     "acceptedText": "{{name}} väljer vad du får se.",
-    "dead": "Inbjudan fungerar inte längre. Be om en ny."
+    "dead": "Inbjudan fungerar inte längre. Be om en ny.",
+    "unsure": "Inbjudan går inte längre att använda. Om ”Godkänn” gick fram finns {{name}} under Folk. Annars får du be om en ny.",
+    "notAccepted": "Inbjudan från {{name}} godkändes inte.",
+    "notConfirmed": "Det gick inte att bekräfta inbjudan från {{name}}. Titta under Folk.",
+    "checking": "Kollar vad {{name}} kan se…",
+    "nothingShared": "Inget av ditt är delat med {{name}} än.",
+    "alreadyShared": "{{name}} kan redan se något du har delat."
   },
   "signIn": {
     "emailLabel": "E-post",

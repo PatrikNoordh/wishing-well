@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text } from 'react-native';
 
@@ -8,14 +8,21 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Notice } from '@/components/ui/Notice';
 import { Screen } from '@/components/ui/Screen';
+import { useNotice } from '@/contexts/NoticeContext';
 import { useGoBack } from '@/hooks/useGoBack';
-import { useAcceptInvite, useInvitePreview } from '@/hooks/useInvites';
+import { useAcceptInvite, useInvitePreview, useInvites } from '@/hooks/useInvites';
+import { useIsInFront } from '@/hooks/useIsInFront';
 import { ApiError, errorKey } from '@/lib/api/errors';
 import { typography } from '@/theme/typography';
 import { useAppTheme } from '@/theme/useAppTheme';
 
+import { AfterAccept } from './AfterAccept';
+
 // What may work on a second try. Any other refusal of an invite is final.
 const PASSING: readonly string[] = ['network', 'unknown'];
+
+// Whether the server said no. Otherwise "Accept" may have gone through, its answer lost.
+const isRefusal = (error: unknown) => error instanceof ApiError && !PASSING.includes(error.code);
 
 // An invite opened from a link. Nothing happens before "Accept".
 export function InviteScreen({ code }: { code: string }) {
@@ -23,26 +30,54 @@ export function InviteScreen({ code }: { code: string }) {
   const { colors } = useAppTheme();
   const router = useRouter();
   const goBack = useGoBack();
+  const tell = useNotice();
+  const isInFront = useIsInFront();
+  // My own open invites: the preview does not say whose an invite is.
+  const invites = useInvites();
   const preview = useInvitePreview(code);
   const accept = useAcceptInvite();
   // The preview is gone once the invite is used, so the name is kept from before.
   const [inviter, setInviter] = useState('');
+  // An "Accept" that got no answer: it may have made the two contacts.
+  const [unanswered, setUnanswered] = useState(false);
+  // A second press can land before the first is drawn.
+  const sending = useRef(false);
 
-  const done = { label: t('actions.done'), onPress: () => router.dismissTo('/people') };
-  const refused =
-    accept.error && !(accept.error instanceof ApiError && PASSING.includes(accept.error.code));
+  const leave = () => router.dismissTo('/people');
+  const done = { label: t('actions.done'), onPress: leave };
+  const refused = isRefusal(accept.error);
+  // Not "used" or "dead" when it was this person who may have used it.
+  const unsure =
+    (unanswered && accept.error instanceof ApiError && accept.error.code === 'invite_used') ||
+    (!!accept.error && !refused && preview.data === null);
+
+  const onAccept = async (name: string) => {
+    if (sending.current) return;
+    sending.current = true;
+    setInviter(name);
+    try {
+      // Not mutate(): its callbacks are dropped with the screen.
+      await accept.mutateAsync(code);
+    } catch (error) {
+      if (!isRefusal(error)) setUnanswered(true);
+      if (!isInFront()) {
+        const failed = isRefusal(error) ? 'invite.notAccepted' : 'invite.notConfirmed';
+        tell(`${t(failed, { name })} ${t(errorKey(error))}`);
+      }
+    } finally {
+      sending.current = false;
+    }
+  };
 
   const body = () => {
     if (accept.isSuccess) {
-      return (
-        <Empty
-          title={t('invite.accepted')}
-          text={t('invite.acceptedText', { name: inviter })}
-          action={done}
-        />
-      );
+      return <AfterAccept name={inviter} connectionId={accept.data} onDone={leave} />;
     }
+    if (unsure) return <Empty text={t('invite.unsure', { name: inviter })} action={done} />;
     if (refused) return <Empty text={t(errorKey(accept.error))} action={done} />;
+    if (invites.data?.some((invite) => invite.code === code)) {
+      return <Empty text={t('errors.invite_own')} action={done} />;
+    }
     if (preview.data) {
       const { inviter_name: name } = preview.data;
       return (
@@ -54,10 +89,7 @@ export function InviteScreen({ code }: { code: string }) {
           <Button
             label={t('invite.accept')}
             loading={accept.isPending}
-            onPress={() => {
-              setInviter(name);
-              accept.mutate(code);
-            }}
+            onPress={() => void onAccept(name)}
           />
           <Button label={t('invite.notNow')} variant="ghost" onPress={goBack} />
         </Card>
