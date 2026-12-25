@@ -3,12 +3,14 @@ import ShoppingBag from 'lucide-react-native/icons/shopping-bag';
 import { useTranslation } from 'react-i18next';
 import { View, StyleSheet } from 'react-native';
 
+import { PullToRefresh } from '@/components/PullToRefresh';
 import { Empty, ErrorState, Loading } from '@/components/States';
 import { Avatar } from '@/components/ui/Avatar';
 import { Icon } from '@/components/ui/Icon';
 import { ListRow } from '@/components/ui/ListRow';
 import { ReadNotice } from '@/components/ui/ReadNotice';
 import { Screen } from '@/components/ui/Screen';
+import { useReadOnReturn } from '@/hooks/useReadOnReturn';
 import { useMyReservations } from '@/hooks/useReservations';
 import { errorKey } from '@/lib/api/errors';
 import type { MyReservation } from '@/lib/api/reservations';
@@ -39,6 +41,7 @@ export function ReservedScreen() {
   const router = useRouter();
   const reserved = useMyReservations();
   const retry = () => void reserved.refetch();
+  useReadOnReturn();
 
   const body = () => {
     if (!reserved.data) {
@@ -77,7 +80,11 @@ export function ReservedScreen() {
     );
   };
 
-  return <Screen title={t('tabs.reserved')}>{body()}</Screen>;
+  return (
+    <Screen title={t('tabs.reserved')} refreshControl={<PullToRefresh />}>
+      {body()}
+    </Screen>
+  );
 }
 
 const styles = StyleSheet.create({

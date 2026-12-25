@@ -3,6 +3,7 @@ import Users from 'lucide-react-native/icons/users';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text } from 'react-native';
 
+import { PullToRefresh } from '@/components/PullToRefresh';
 import { Empty, ErrorState, Loading } from '@/components/States';
 import { Avatar } from '@/components/ui/Avatar';
 import { Card } from '@/components/ui/Card';
@@ -12,6 +13,7 @@ import { ReadNotice } from '@/components/ui/ReadNotice';
 import { Screen } from '@/components/ui/Screen';
 import { useContacts } from '@/hooks/useContacts';
 import { useInvites } from '@/hooks/useInvites';
+import { useReadOnReturn } from '@/hooks/useReadOnReturn';
 import { errorKey } from '@/lib/api/errors';
 import { typography } from '@/theme/typography';
 import { useAppTheme } from '@/theme/useAppTheme';
@@ -30,6 +32,7 @@ export function PeopleScreen() {
   const birthdayText = useBirthdayText();
   const contacts = useContacts();
   const invites = useInvites();
+  useReadOnReturn();
   const error = contacts.error ?? invites.error;
   const retry = () => void Promise.all([contacts.refetch(), invites.refetch()]);
 
@@ -84,7 +87,11 @@ export function PeopleScreen() {
     );
   };
 
-  return <Screen title={t('tabs.people')}>{body()}</Screen>;
+  return (
+    <Screen title={t('tabs.people')} refreshControl={<PullToRefresh />}>
+      {body()}
+    </Screen>
+  );
 }
 
 const styles = StyleSheet.create({

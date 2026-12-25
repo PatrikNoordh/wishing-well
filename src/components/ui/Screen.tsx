@@ -1,6 +1,12 @@
 import { BottomTabBarHeightContext } from 'expo-router/js-tabs';
-import { useContext, type PropsWithChildren, type ReactNode } from 'react';
-import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
+import { useContext, type PropsWithChildren, type ReactElement, type ReactNode } from 'react';
+import {
+  KeyboardAvoidingView,
+  ScrollView,
+  StyleSheet,
+  View,
+  type RefreshControlProps,
+} from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
 import { spacing } from '@/theme/spacing';
@@ -22,6 +28,8 @@ export type ScreenProps = PropsWithChildren<{
   padded?: boolean;
   // Stays in place over the content, for a Toast.
   overlay?: ReactNode;
+  // Pull to refresh, on a screen that scrolls here.
+  refreshControl?: ReactElement<RefreshControlProps>;
 }>;
 
 // The background, safe area, keyboard handling and edge padding every screen has.
@@ -31,6 +39,7 @@ export function Screen({
   scroll = true,
   padded = true,
   overlay,
+  refreshControl,
   children,
 }: ScreenProps) {
   const hasTabBar = useContext(BottomTabBarHeightContext) !== undefined;
@@ -51,6 +60,7 @@ export function Screen({
               <ScrollView
                 contentContainerStyle={styles.content}
                 keyboardShouldPersistTaps="handled"
+                refreshControl={refreshControl}
               >
                 {content}
               </ScrollView>
