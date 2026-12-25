@@ -107,8 +107,8 @@ export function InviteScreen({ code }: { code: string }) {
             <ErrorState text={t(errorKey(invites.error))} onRetry={() => void invites.refetch()} />
           );
         }
+        setOffered(true);
       }
-      if (!offered) setOffered(true);
       const { inviter_name: name } = preview.data;
       const readError = invites.error ?? preview.error;
       const retry = () => void Promise.all([invites.refetch(), preview.refetch()]);
