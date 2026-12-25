@@ -459,12 +459,13 @@ describe('my own invite, while my invites are not read', () => {
     await comeBack();
     answer = () => new Promise<never>(() => {});
 
-    await act(async () => router.navigate(`/invite/${code}`));
+    await act(async () => router.navigate(`/invite/${SEED_CODES.inviteFromStranger}`));
     await settle();
 
     expect(screen.getByRole('progressbar')).toBeOnTheScreen();
     expect(screen.queryByText('No network. Check the connection and try again.')).toBeNull();
-    offersNothing();
+    expect(screen.queryByText('Dan wants to add you as a contact.')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Accept' })).toBeNull();
   });
 
   // A read that failed has said nothing about whose the invite is, so neither does the next
