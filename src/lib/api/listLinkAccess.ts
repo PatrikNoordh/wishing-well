@@ -1,4 +1,4 @@
-import { canSeeProfile, canViewList, ownsList } from './mock/rules';
+import { canViewList, ownsList } from './mock/rules';
 import { request } from './mock/server';
 import type { List, ListLinkAccess, Profile } from './types';
 
@@ -28,9 +28,8 @@ export function fetchOpenedLists(): Promise<OpenedList[]> {
       .filter((row) => row.user_id === me)
       .flatMap((row) => {
         const list = db.lists.find((l) => l.id === row.list_id && canViewList(db, me, l.id));
-        const owner = db.profiles.find(
-          (p) => p.id === list?.owner_id && canSeeProfile(db, me, p.id),
-        );
+        // Whoever may see a list may see whose it is.
+        const owner = db.profiles.find((p) => p.id === list?.owner_id);
         return list && owner ? [{ list, owner }] : [];
       })
       .sort(
