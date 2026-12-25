@@ -4,7 +4,9 @@ import { fireEvent, screen } from 'expo-router/testing-library';
 import { Share } from 'react-native';
 
 import * as connections from '@/lib/api/connections';
+import { ApiError } from '@/lib/api/errors';
 import * as invitesApi from '@/lib/api/invites';
+import * as linkAccess from '@/lib/api/listLinkAccess';
 import { PEOPLE, SEED_CODES } from '@/lib/api/mock/seed';
 import { mock } from '@/lib/api/mock/server';
 import { setSessionUserId } from '@/lib/api/session';
@@ -372,13 +374,38 @@ describe('"Lists opened by link"', () => {
     expect(heading()).toBeNull();
   });
 
+  it('are listed once, however many others have opened the same link', async () => {
+    opened(contact.id);
+    opened(stranger.id);
+
+    await openPeople(stranger);
+
+    expect(screen.getAllByRole('button', { name: /^Anna/ })).toHaveLength(1);
+  });
+
+  it('leave out a list that is not shared by link any more, whatever is left behind', async () => {
+    const main = mock.db.lists.find((l) => l.owner_id === owner.id && l.is_main)!;
+    main.share = 'link';
+    mock.db.list_link_access.push({ list_id: main.id, user_id: stranger.id, created_at: '' });
+    opened(stranger.id);
+    birthday().share = 'private';
+
+    await openPeople(stranger);
+
+    expect(screen.queryByRole('button', { name: 'Anna, Birthday' })).toBeNull();
+    expect(button('Anna, All')).toBeOnTheScreen();
+  });
+
   it('go at once with a "Block" from the list itself', async () => {
+    const read = jest.spyOn(linkAccess, 'fetchOpenedLists');
     opened(stranger.id);
     await openPeople(stranger);
     await press('button', 'Anna, Birthday');
     await settle();
 
     await askToBlock('Anna');
+    // Gone at once, not only when the lists have been read again.
+    read.mockRejectedValue(new ApiError('network'));
     await confirmBlock();
     await settle();
 
