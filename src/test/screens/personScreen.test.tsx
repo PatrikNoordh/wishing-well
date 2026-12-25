@@ -50,6 +50,25 @@ describe("a person's wishes", () => {
     expect(screen.getByText('Cookbook')).toBeOnTheScreen();
   });
 
+  // The address can name one list, as a row under "Lists opened by link" does.
+  it('shows nothing of a list in the address that is not shared with me', async () => {
+    const hidden = mock.db.lists.find((l) => l.title === 'Present for Bo')!;
+
+    await openAs(contact, `/person/${owner.id}?list=${hidden.id}`);
+
+    expect(
+      await screen.findByText('This link no longer works. Ask for a new one.'),
+    ).toBeOnTheScreen();
+    expect(words()).not.toMatch(/Present for Bo|Wool socks|Cookbook/);
+  });
+
+  it('takes a list in the address that is no id as none', async () => {
+    await openAs(contact, `/person/${owner.id}?list=nonsense`);
+
+    expect(await screen.findByText('Cookbook')).toBeOnTheScreen();
+    expect(button('All I can see')).toBeSelected();
+  });
+
   it('has one chip for everything, also for someone who shares "All"', async () => {
     await openAs(owner, `/person/${contact.id}`);
     await screen.findByText('Running shoes');

@@ -405,6 +405,21 @@ describe('"Lists opened by link"', () => {
     expect(button('Anna, All')).toBeOnTheScreen();
   });
 
+  it('that could not be read are said so, with "Try again"', async () => {
+    const real = linkAccess.fetchOpenedLists;
+    let answer: typeof real = () => Promise.reject(new ApiError('network'));
+    jest.spyOn(linkAccess, 'fetchOpenedLists').mockImplementation(() => answer());
+    opened(stranger.id);
+
+    await openPeople(stranger);
+
+    expect(screen.getByText('No network. Check the connection and try again.')).toBeOnTheScreen();
+    answer = real;
+    await press('button', 'Try again');
+    await settle();
+    expect(button('Anna, Birthday')).toBeOnTheScreen();
+  });
+
   it('go at once with a "Block" from the list itself', async () => {
     const read = jest.spyOn(linkAccess, 'fetchOpenedLists');
     opened(stranger.id);
