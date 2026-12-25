@@ -5,15 +5,13 @@ import { AppState } from 'react-native';
 import { MIDNIGHT_MARGIN_MS } from '@/lib/constants';
 
 /**
- * A moment of today. It changes with the date: at midnight while the screen is open, and when
- * the app or the screen is shown again, as a timer may stand still meanwhile.
+ * A moment of today, taken anew at midnight while the screen is open and each time the app or
+ * the screen is shown again. Each of those sets the midnight timer again: it stands still while
+ * the phone sleeps, and a changed clock leaves it wrong.
  */
 export function useToday(): Date {
   const [today, setToday] = useState(() => new Date());
-  const look = useCallback(() => {
-    const now = new Date();
-    setToday((before) => (now.toDateString() === before.toDateString() ? before : now));
-  }, []);
+  const look = useCallback(() => setToday(new Date()), []);
 
   useFocusEffect(look);
   useEffect(() => {
