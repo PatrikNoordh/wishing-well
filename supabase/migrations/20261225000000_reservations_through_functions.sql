@@ -12,8 +12,7 @@
 -- =============================================================================
 
 -- The three functions look up only what the caller may already know about: their
--- own reservations, and those on wishes they can see. Which ids to look for is
--- settled before reservations is read, in a step the planner cannot merge with it.
+-- own reservations, and those on wishes they can see.
 
 -- The reservations on one person's wishes: the caller's own, and the others' on
 -- wishes the caller can see. Asking about yourself, or nobody, answers nothing.
