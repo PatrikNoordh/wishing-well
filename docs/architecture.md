@@ -156,7 +156,7 @@ sequenceDiagram
   DB-->>O: refused, whether or not it is reserved
 ```
 
-The `reservations` table is only ever added to by the app. It is read through two functions and "Undo" is `unreserve_wish()`, which removes only the caller's own. What each may answer is in `docs/data-safety.md` § 2.
+The `reservations` table is only ever added to by the app. It is read through two functions and "Undo" is `unreserve_wish()`, which removes only the caller's own. Each looks up only what the caller may already know about. What each may answer is in `docs/data-safety.md` § 2.
 
 ### Invite (epic 1)
 
