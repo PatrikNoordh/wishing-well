@@ -439,17 +439,32 @@ insert into public.reservations (wish_id) values (current_setting('test.w_lamp')
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
 insert into public.reservations (wish_id) values (current_setting('test.w_book')::uuid),
                                                  (current_setting('test.w_intimate')::uuid);
+reset role;
+update public.reservations set created_at = timestamptz '2020-01-01' + (case wish_id
+  when current_setting('test.w_lamp')::uuid then 1 when current_setting('test.w_book')::uuid then 2 else 3 end)
+  * interval '1 day';
+create temp table t_reserved on commit drop as select * from public.reservations;
+grant select on t_reserved to authenticated;
+set local role authenticated;
 do $$ begin
-  assert (select count(*) from public.reservations_of(current_setting('test.a')::uuid)) = 3, 'B sees all three reservations';
-  assert (select count(*) from public.my_reservations()) = 2, 'B misses his own two';
+  assert (select count(*) from public.reservations_of(current_setting('test.a')::uuid)) = 3
+    and not exists (select * from t_reserved except select * from public.reservations_of(current_setting('test.a')::uuid)),
+    'B does not get all three reservations as they are';
+  assert (select count(*) from public.my_reservations()) = 2
+    and not exists (select * from t_reserved where reserved_by = current_setting('test.b')::uuid
+                    except select * from public.my_reservations()),
+    'B does not get his own two as they are';
 end $$;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000c","role":"authenticated"}', true);
 do $$ begin
-  assert (select array_agg(wish_id order by wish_id) from public.reservations_of(current_setting('test.a')::uuid))
-         = (select array_agg(w order by w) from unnest(array[current_setting('test.w_lamp'), current_setting('test.w_book')]::uuid[]) w),
+  assert (select count(*) from public.reservations_of(current_setting('test.a')::uuid)) = 2
+    and not exists (select * from t_reserved where wish_id <> current_setting('test.w_intimate')::uuid
+                    except select * from public.reservations_of(current_setting('test.a')::uuid)),
     'C sees Lamp and Book, not the hidden Intimate';
-  assert (select array_agg(wish_id) from public.my_reservations()) = array[current_setting('test.w_lamp')::uuid],
-    'C gets another''s reservation as her own';
+  assert (select count(*) from public.my_reservations()) = 1
+    and not exists (select * from t_reserved where reserved_by = current_setting('test.c')::uuid
+                    except select * from public.my_reservations()),
+    'C does not get her own, and only that';
   raise notice 'OK 18: others see a reservation exactly when they can see the wish';
 end $$;
 
@@ -1242,10 +1257,13 @@ do $$ declare f text; p record; begin
   raise notice 'OK 47: the three functions are for signed-in people only, and give a reservation''s columns';
 end $$;
 
+-- Each reservation gets a time of its own, so that one given out for another shows.
+update public.reservations set created_at = timestamptz '2021-01-01'
+  + (('x' || left(md5(wish_id::text), 6))::bit(24)::int) * interval '1 second';
 -- Each person, asking about every owner there is, gets what the policy on the table allows them.
 -- That policy is the guide: it is read here past the grants, as whoever it would apply to.
 create temp table t_policy_says on commit drop as
-  select u.id as person, r.wish_id, w.owner_id from auth.users u, public.reservations r
+  select u.id as person, w.owner_id, r.wish_id, r.reserved_by, r.created_at from auth.users u, public.reservations r
   join public.wishes w on w.id = r.wish_id where false;
 grant select on t_policy_says to authenticated;
 create temp table t_people on commit drop as select id from auth.users;
@@ -1259,7 +1277,8 @@ begin
   where polrelid = 'public.reservations'::regclass and polname = 'reservations_select';
   for u in select id from t_people loop
     perform set_config('request.jwt.claims', json_build_object('sub', u.id)::text, true);
-    execute format('insert into t_policy_says select $1, reservations.wish_id, w.owner_id
+    execute format('insert into t_policy_says select $1, w.owner_id, reservations.wish_id,
+                      reservations.reserved_by, reservations.created_at
                     from public.reservations join public.wishes w on w.id = reservations.wish_id
                     where %s', expression) using u.id;
   end loop;
@@ -1276,17 +1295,25 @@ begin
     perform set_config('request.jwt.claims', json_build_object('sub', u.id)::text, true);
     for o in select id from t_people loop
       select count(*) into wrong from (
-        (select wish_id from public.reservations_of(o.id)
-         except select wish_id from t_policy_says where person = u.id and owner_id = o.id)
+        (select * from public.reservations_of(o.id)
+         except select wish_id, reserved_by, created_at from t_policy_says where person = u.id and owner_id = o.id)
         union all
-        (select wish_id from t_policy_says where person = u.id and owner_id = o.id
-         except select wish_id from public.reservations_of(o.id))) d;
+        (select wish_id, reserved_by, created_at from t_policy_says where person = u.id and owner_id = o.id
+         except select * from public.reservations_of(o.id))) d;
       assert wrong = 0, format('%s is answered differently about %s than the policy allows', u.id, o.id);
       compared := compared + (select count(*) from public.reservations_of(o.id));
     end loop;
+    -- Their own, which the policy always allows.
+    select count(*) into wrong from (
+      (select * from public.my_reservations()
+       except select wish_id, reserved_by, created_at from t_policy_says where person = u.id and reserved_by = u.id)
+      union all
+      (select wish_id, reserved_by, created_at from t_policy_says where person = u.id and reserved_by = u.id
+       except select * from public.my_reservations())) d;
+    assert wrong = 0, format('%s is given other reservations as their own than they made', u.id);
   end loop;
   assert compared > 0, 'nothing was compared';
-  raise notice 'OK 48: reservations_of answers each person what the policy on the table allows';
+  raise notice 'OK 48: each person is answered what the policy on the table allows, every column of it';
 end $$;
 
 -- The owner, a stranger and no one signed in get nothing, taken or not.
@@ -1316,6 +1343,10 @@ begin
   raise notice 'OK 49: the owner, a stranger and no one signed in get no reservation and can undo none';
 end $$;
 
+reset role;
+select set_config('test.tent_row', (select (wish_id, reserved_by, created_at)::text from public.reservations
+                                    where wish_id = current_setting('test.w_tent')::uuid), true);
+set local role authenticated;
 -- The owner takes the share back. Who reserved still sees it and can undo it; nobody else does.
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000e01"}', true);
 update public.lists set share = 'private' where owner_id = '00000000-0000-0000-0000-000000000e01' and is_main;
@@ -1327,14 +1358,41 @@ begin
   assert not exists (select 1 from public.reservations_of('00000000-0000-0000-0000-000000000e01')),
     'a reservation on an unshared wish is given to a contact';
   perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000e02"}', true);
-  assert (select array_agg(wish_id) from public.reservations_of('00000000-0000-0000-0000-000000000e01')) = array[tent]
-    and (select array_agg(wish_id) from public.my_reservations()) = array[tent],
-    'who reserved no longer sees their own';
+  assert (select array_agg((wish_id, reserved_by, created_at)::text)
+          from public.reservations_of('00000000-0000-0000-0000-000000000e01'))
+         = array[current_setting('test.tent_row')]
+    and (select array_agg((wish_id, reserved_by, created_at)::text) from public.my_reservations())
+         = array[current_setting('test.tent_row')],
+    'who reserved no longer sees their own, as it is';
   perform public.unreserve_wish(tent);
   assert not exists (select 1 from public.my_reservations()), 'still there after "Undo"';
   reset role;
   assert not exists (select 1 from public.reservations where wish_id = tent), '"Undo" removed nothing';
   raise notice 'OK 50: who reserved sees and undoes their own also when the wish is no longer shared with them';
+end $$;
+
+-- "Undo" takes the one wish named. e02 has two of the owner's wishes reserved and e03 a third.
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000e01"}', true);
+update public.lists set share = 'contacts' where owner_id = '00000000-0000-0000-0000-000000000e01' and is_main;
+insert into public.wishes (title) values ('Rope');
+reset role;
+select set_config('test.w_rope', (select id::text from public.wishes where title = 'Rope'), true);
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000e02"}', true);
+insert into public.reservations (wish_id) values (current_setting('test.w_tent')::uuid),
+                                                 (current_setting('test.w_map')::uuid);
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000e03"}', true);
+insert into public.reservations (wish_id) values (current_setting('test.w_rope')::uuid);
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000e02"}', true);
+select public.unreserve_wish(current_setting('test.w_tent')::uuid);
+do $$ begin
+  assert (select array_agg(wish_id) from public.my_reservations()) = array[current_setting('test.w_map')::uuid],
+    '"Undo" took more, or less, than the wish named';
+  assert exists (select 1 from public.reservations_of('00000000-0000-0000-0000-000000000e01')
+                 where wish_id = current_setting('test.w_rope')::uuid),
+    '"Undo" took another person''s reservation';
+  raise notice 'OK 51: "Undo" removes the caller''s reservation on the wish named, and no other';
 end $$;
 
 rollback;
