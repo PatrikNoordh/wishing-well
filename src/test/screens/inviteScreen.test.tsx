@@ -444,6 +444,29 @@ describe('my own invite, while my invites are not read', () => {
     expect(await screen.findByText(own)).toBeOnTheScreen();
   });
 
+  const offersNothing = () => {
+    expect(screen.queryByText(question)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Accept' })).toBeNull();
+  };
+
+  it('waits for its own read, and says nothing of one that failed before', async () => {
+    const real = invitesApi.fetchInvites;
+    let answer = real;
+    jest.spyOn(invitesApi, 'fetchInvites').mockImplementation(() => answer());
+    await openAs(owner, '/people');
+    await screen.findByText('Invite link');
+    answer = () => Promise.reject(new ApiError('network'));
+    await comeBack();
+    answer = () => new Promise<never>(() => {});
+
+    await act(async () => router.navigate(`/invite/${code}`));
+    await settle();
+
+    expect(screen.getByRole('progressbar')).toBeOnTheScreen();
+    expect(screen.queryByText('No network. Check the connection and try again.')).toBeNull();
+    offersNothing();
+  });
+
   // A read that failed has said nothing about whose the invite is, so neither does the next
   // one before it answers.
   const WAYS = [
@@ -451,10 +474,6 @@ describe('my own invite, while my invites are not read', () => {
     ['"Try again"', () => press('button', 'Try again')],
   ] as const;
   const noNetwork = 'No network. Check the connection and try again.';
-  const offersNothing = () => {
-    expect(screen.queryByText(question)).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Accept' })).toBeNull();
-  };
   const failTheFirstRead = async (as: typeof owner) => {
     const read = holdNextRead(invitesApi, 'fetchInvites');
     await openAs(as, `/invite/${code}`);
