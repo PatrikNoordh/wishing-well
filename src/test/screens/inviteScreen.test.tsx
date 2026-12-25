@@ -14,6 +14,7 @@ import { mock } from '@/lib/api/mock/server';
 import * as previewApi from '@/lib/api/previewInvite';
 import { i18n } from '@/lib/i18n';
 
+import { comeBack } from '../helpers/appState';
 import { button, openAs } from '../helpers/screenQueries';
 import { freshApp, press } from '../helpers/setupScreens';
 import { holdNextRead } from '../helpers/slowReads';
@@ -441,6 +442,18 @@ describe('my own invite, while my invites are not read', () => {
     answer = real;
     await press('button', 'Try again');
     expect(await screen.findByText(own)).toBeOnTheScreen();
+  });
+
+  // Shown once it was known not to be my own: a later read that fails takes nothing away.
+  it('keeps the question on coming back without network', async () => {
+    await openAs(stranger, `/invite/${code}`);
+    await screen.findByText(question);
+
+    await comeBack(() => (mock.network = 'offline'));
+
+    expect(screen.getByText(question)).toBeOnTheScreen();
+    expect(button('Accept')).toBeEnabled();
+    expect(screen.getByText('No network. Showing what was loaded before.')).toBeOnTheScreen();
   });
 
   // Made on another phone, after People was read here.

@@ -7,6 +7,7 @@ import { Empty, ErrorState, Loading } from '@/components/States';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Notice } from '@/components/ui/Notice';
+import { ReadNotice } from '@/components/ui/ReadNotice';
 import { Screen } from '@/components/ui/Screen';
 import { useNotice } from '@/contexts/NoticeContext';
 import { useGoBack } from '@/hooks/useGoBack';
@@ -40,6 +41,9 @@ export function InviteScreen({ code }: { code: string }) {
   const invites = useInvites();
   const preview = useInvitePreview(code);
   const accept = useAcceptInvite();
+  // Whether the question has been up, which it only is once the invite is known not to be my
+  // own. A read that fails later takes nothing away.
+  const [offered, setOffered] = useState(false);
   // The preview is gone once the invite is used, so the name is kept from before.
   const [inviter, setInviter] = useState('');
   // An "Accept" that got no answer: it may have made the two contacts.
@@ -95,9 +99,8 @@ export function InviteScreen({ code }: { code: string }) {
     }
     if (preview.data) {
       // Nothing is offered before it is known not to be my own invite. An older read is not
-      // enough, as it may be of my invites before this one. Once "Accept" is pressed it has
-      // been known, and the question stays.
-      if (!accept.isPending && !accept.error) {
+      // enough, as it may be of my invites before this one.
+      if (!offered) {
         if (invites.isFetching && !invites.isFetchedAfterMount) return <Loading shape="rows" />;
         if (invites.error) {
           return (
@@ -105,9 +108,13 @@ export function InviteScreen({ code }: { code: string }) {
           );
         }
       }
+      if (!offered) setOffered(true);
       const { inviter_name: name } = preview.data;
+      const readError = invites.error ?? preview.error;
+      const retry = () => void Promise.all([invites.refetch(), preview.refetch()]);
       return (
         <Card padded>
+          {readError && <ReadNotice error={readError} onRetry={retry} />}
           <Text style={[styles.question, { color: colors.ink }]}>
             {t('invite.question', { name })}
           </Text>
