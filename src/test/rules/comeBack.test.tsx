@@ -12,7 +12,11 @@ import { ApiError } from '@/lib/api/errors';
 import { PEOPLE, SEED_CODES } from '@/lib/api/mock/seed';
 import * as server from '@/lib/api/mock/server';
 import { mock } from '@/lib/api/mock/server';
-import { openListLink } from '@/lib/api/openListLink';
+import * as contactsApi from '@/lib/api/connections';
+import { newId } from '@/lib/api/mock/db';
+import * as openListLinkApi from '@/lib/api/openListLink';
+import * as profilesApi from '@/lib/api/profiles';
+import * as reservationsApi from '@/lib/api/reservations';
 import { regenerateListLink } from '@/lib/api/regenerateListLink';
 import * as wishesApi from '@/lib/api/wishes';
 import { i18n } from '@/lib/i18n';
@@ -21,6 +25,7 @@ import { preparePhoto } from '@/lib/preparePhoto';
 import { comeBack, pull, toBack, toFront } from '../helpers/appState';
 import { button, openAs, words } from '../helpers/screenQueries';
 import { freshApp, listId, press, pressSave, seededId } from '../helpers/setupScreens';
+import { holdNextRead } from '../helpers/slowReads';
 import { settle } from '../helpers/twoPhones';
 
 jest.mock('expo-font', () => ({ useFonts: () => [true, null] }));
@@ -180,10 +185,15 @@ describe('a tab that is shown again', () => {
   it('People shows a contact who has gone, and one who has come', async () => {
     await open(owner, '/people');
     expect(button(/^Bo/)).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /^Dan/ })).toBeNull();
 
-    await awayAndBack('People', () => endContact(bo.id));
+    await awayAndBack('People', () => {
+      endContact(bo.id);
+      mock.db.connections.push({ id: newId(), user_a: owner.id, user_b: dan.id, created_at: '' });
+    });
 
     expect(screen.queryByRole('button', { name: /^Bo/ })).toBeNull();
+    expect(button(/^Dan/)).toBeOnTheScreen();
   });
 
   it('Reserved leaves out a wish taken back', async () => {
@@ -198,12 +208,38 @@ describe('a tab that is shown again', () => {
   it('Wishes shows one added on another phone', async () => {
     await open(owner, '/');
 
-    await awayAndBack(
-      'Wishes',
-      () => (mock.db.wishes.find((w) => w.title === 'Sofa')!.title = 'Armchair'),
-    );
+    await awayAndBack('Wishes', () => {
+      const sofa = mock.db.wishes.find((w) => w.title === 'Sofa')!;
+      mock.db.wishes.push({ ...sofa, id: newId(), title: 'Armchair' });
+    });
 
     expect(see('Armchair')).toBeOnTheScreen();
+    expect(see('Sofa')).toBeOnTheScreen();
+  });
+
+  it('Me shows a name changed on another phone', async () => {
+    await open(owner, '/me');
+
+    await press('tab', 'People');
+    await settle();
+    mock.db.profiles.find((p) => p.id === owner.id)!.display_name = 'Annika';
+    await press('tab', 'Me');
+    await settle();
+
+    expect(see('Annika')).toBeOnTheScreen();
+  });
+
+  it('a person’s page shows a share taken back while another screen lay over it', async () => {
+    await open(bo, `/person/${owner.id}`);
+    await act(async () => router.push('/blocked'));
+    await settle();
+
+    list('Christmas').share = 'private';
+    await act(async () => router.back());
+    await settle();
+
+    expect(see('Cookbook')).toBeNull();
+    expect(see('Headphones')).toBeOnTheScreen();
   });
 
   it('People keeps what it had when the reads fail', async () => {
@@ -213,6 +249,82 @@ describe('a tab that is shown again', () => {
 
     expect(button(/^Bo/)).toBeOnTheScreen();
     expect(screen.getByText(offline)).toBeOnTheScreen();
+  });
+});
+
+// A pull asks anew, also when a read is on its way, and its spinner ends with the answer.
+describe('pulling down while a read is on its way', () => {
+  const spinning = () => screen.getByTestId('pull-to-refresh').props.refreshing;
+  const gonePage = `/person/${owner.id}`;
+  const SCREENS = [
+    {
+      screen: 'People',
+      as: owner,
+      url: '/people',
+      api: contactsApi,
+      name: 'fetchContacts',
+      happen: () => endContact(bo.id),
+      then: () => expect(screen.queryByRole('button', { name: /^Bo/ })).toBeNull(),
+    },
+    {
+      screen: 'Reserved',
+      as: owner,
+      url: '/reserved',
+      api: reservationsApi,
+      name: 'fetchMyReservations',
+      happen: () => (mainOf(bo.id).share = 'private'),
+      then: () => expect(see('Board game')).toBeNull(),
+    },
+    {
+      screen: 'a person who cannot be shown',
+      as: dan,
+      url: gonePage,
+      api: profilesApi,
+      name: 'fetchProfile',
+      happen: () => {},
+      then: () => expect(screen.getByText(gone)).toBeOnTheScreen(),
+    },
+  ];
+
+  it.each(SCREENS)('on $screen', async ({ as, url, api, name, happen, then }) => {
+    const read = holdNextRead(api, name);
+    await openAs(as, url);
+    await settle();
+    await act(async () => read.arrive());
+    await settle();
+    expect(spinning()).toBe(false);
+    // On its way, and never answered.
+    read.holdAgain();
+    await comeBack();
+    const before = read.calls();
+    read.holdAgain();
+
+    await pull();
+
+    expect(read.calls()).toBe(before + 1);
+    expect(spinning()).toBe(true);
+    happen();
+    await act(async () => read.arrive());
+    await settle();
+    expect(spinning()).toBe(false);
+    then();
+  });
+});
+
+describe('a read already on its way', () => {
+  it('is not made a second time by coming back', async () => {
+    const read = holdNextRead(contactsApi, 'fetchContacts');
+    await openAs(owner, '/people');
+    await settle();
+    await act(async () => read.arrive());
+    await settle();
+    read.holdAgain();
+    await comeBack();
+    const before = read.calls();
+
+    await comeBack();
+
+    expect(read.calls()).toBe(before);
   });
 });
 
@@ -405,13 +517,12 @@ describe('coming back disturbs nothing', () => {
   });
 
   it('the list of a link stays, and the link is not opened twice', async () => {
-    mock.userId = dan.id;
-    await openListLink(SEED_CODES.birthdayLink);
+    const opening = jest.spyOn(openListLinkApi, 'openListLink');
     await open(dan, `/l/${SEED_CODES.birthdayLink}`);
 
     await comeBack();
 
     expect(see('Coffee grinder')).toBeOnTheScreen();
-    expect(mock.db.list_link_access.filter((r) => r.user_id === dan.id)).toHaveLength(1);
+    expect(opening).toHaveBeenCalledTimes(1);
   });
 });
