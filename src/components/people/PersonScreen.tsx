@@ -57,9 +57,7 @@ export function PersonScreen({ personId, listId }: PersonScreenProps) {
   const items = useListItems(personId);
   const [chosen, setChosen] = useState<string>();
   const [toast, setToast] = useState<ToastProps['toast']>(null);
-  const actions = useReserveActions((refusal) =>
-    setToast({ message: t(errorKey(refusal)), tone: 'error' }),
-  );
+  const actions = useReserveActions((message) => setToast({ message, tone: 'error' }));
   const { reservations, controlFor } = useReserveControls(personId, actions);
   const { blocking, blockPerson } = useBlockFromHere({
     onBlocked: () => router.dismissTo('/people'),

@@ -352,7 +352,13 @@
     "reserved": "Reserved",
     "mine": "You're buying it",
     "undo": "Undo",
-    "undoNamed": "Undo: {{title}}"
+    "undoNamed": "Undo: {{title}}",
+    "reservedBy": "Reserved by {{name}}",
+    "nowMine": "You're buying “{{title}}”",
+    "undone": "You're no longer buying “{{title}}”",
+    "notReserved": "“{{title}}” was not reserved.",
+    "notConfirmed": "It could not be confirmed that you are buying “{{title}}”.",
+    "undoNotConfirmed": "It could not be confirmed that you are no longer buying “{{title}}”."
   },
   "reserved": {
     "empty": "Nothing reserved yet.",

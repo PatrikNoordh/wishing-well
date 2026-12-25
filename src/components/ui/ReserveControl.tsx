@@ -16,6 +16,8 @@ export type ReserveControlProps = {
   state: 'free' | 'taken' | 'mine';
   // Tells the buttons of one card from the next for a screen reader.
   wishTitle: string;
+  // Who has it, when that is someone the viewer knows.
+  takenBy?: string;
   // While a reservation is on its way, or it is not known what is taken.
   disabled: boolean;
   onReserve: () => void;
@@ -26,6 +28,7 @@ export type ReserveControlProps = {
 export function ReserveControl({
   state,
   wishTitle,
+  takenBy,
   disabled,
   onReserve,
   onUndo,
@@ -33,38 +36,35 @@ export function ReserveControl({
   const { colors } = useAppTheme();
   const { t } = useTranslation();
 
-  if (state === 'free') {
-    return (
-      <Button
-        label={t('reserve.reserve')}
-        accessibilityLabel={t('reserve.reserveNamed', { title: wishTitle })}
-        variant="secondary"
-        size="small"
-        disabled={disabled}
-        onPress={onReserve}
-      />
-    );
-  }
-
   const fill: ColorName = state === 'mine' ? 'successBg' : 'surfaceSunken';
   const color: ColorName = state === 'mine' ? 'successText' : 'inkMuted';
+  const badge =
+    state === 'mine'
+      ? t('reserve.mine')
+      : takenBy
+        ? t('reserve.reservedBy', { name: takenBy })
+        : t('reserve.reserved');
 
+  // The button keeps its place from "I'll buy it" to "Undo" and back, so it stays the same
+  // control and a screen reader stays on it.
   return (
     <View style={styles.control}>
-      <View style={[styles.badge, { backgroundColor: colors[fill] }]}>
-        <Icon icon={Check} color={color} size="small" />
-        <Text style={[styles.text, { color: colors[color] }]}>
-          {state === 'mine' ? t('reserve.mine') : t('reserve.reserved')}
-        </Text>
-      </View>
-      {state === 'mine' && (
+      {state !== 'free' && (
+        <View style={[styles.badge, { backgroundColor: colors[fill] }]}>
+          <Icon icon={Check} color={color} size="small" />
+          <Text style={[styles.text, { color: colors[color] }]}>{badge}</Text>
+        </View>
+      )}
+      {state !== 'taken' && (
         <Button
-          label={t('reserve.undo')}
-          accessibilityLabel={t('reserve.undoNamed', { title: wishTitle })}
-          variant="ghost"
+          label={t(state === 'free' ? 'reserve.reserve' : 'reserve.undo')}
+          accessibilityLabel={t(state === 'free' ? 'reserve.reserveNamed' : 'reserve.undoNamed', {
+            title: wishTitle,
+          })}
+          variant={state === 'free' ? 'secondary' : 'ghost'}
           size="small"
           disabled={disabled}
-          onPress={onUndo}
+          onPress={state === 'free' ? onReserve : onUndo}
         />
       )}
     </View>

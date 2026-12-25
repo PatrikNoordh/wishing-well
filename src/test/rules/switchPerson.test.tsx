@@ -15,6 +15,8 @@ import { keepRecoveredPhoto, peekRecoveredPhoto } from '@/lib/recoveredPhoto';
 
 const { owner, contact, stranger } = PEOPLE;
 const DELAY_MS = 500;
+// A reservation is written for a wish: its id and whose it is.
+const target = (id: string) => mock.db.wishes.find((w) => w.id === id)!;
 
 // One hook that stays mounted, as a screen would.
 function useScreen() {
@@ -109,7 +111,7 @@ describe('switching person', () => {
     await waitFor(() => expect(result.current.reservations.data).toHaveLength(1));
     await waitFor(() => expect(result.current.wishes.data).toBeDefined());
     const free = result.current.wishes.data?.find((w) => w.title === 'Headphones');
-    await act(() => result.current.reserve.mutateAsync(free?.id ?? ''));
+    await act(() => result.current.reserve.mutateAsync(target(free?.id ?? '')));
     await waitFor(() => expect(result.current.reservations.data).toHaveLength(2));
   });
 });
