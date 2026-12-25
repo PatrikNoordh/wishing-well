@@ -444,6 +444,76 @@ describe('my own invite, while my invites are not read', () => {
     expect(await screen.findByText(own)).toBeOnTheScreen();
   });
 
+  // A read that failed has said nothing about whose the invite is, so neither does the next
+  // one before it answers.
+  const WAYS = [
+    ['coming back', () => comeBack()],
+    ['"Try again"', () => press('button', 'Try again')],
+  ] as const;
+  const noNetwork = 'No network. Check the connection and try again.';
+  const offersNothing = () => {
+    expect(screen.queryByText(question)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Accept' })).toBeNull();
+  };
+  const failTheFirstRead = async (as: typeof owner) => {
+    const read = holdNextRead(invitesApi, 'fetchInvites');
+    await openAs(as, `/invite/${code}`);
+    await settle();
+    mock.network = 'offline';
+    await act(async () => read.arrive());
+    await settle();
+    expect(screen.getByText(noNetwork)).toBeOnTheScreen();
+    mock.network = 'online';
+    read.holdAgain();
+    return read;
+  };
+
+  describe.each(WAYS)('after a failed first read, by %s', (_name, again) => {
+    it('offers nothing while the next one is on its way, nor when it fails too', async () => {
+      const read = await failTheFirstRead(owner);
+
+      await again();
+      await settle();
+      offersNothing();
+
+      mock.network = 'offline';
+      await act(async () => read.arrive());
+      await settle();
+      offersNothing();
+      expect(screen.getByText(noNetwork)).toBeOnTheScreen();
+    });
+
+    it('offers the invite of someone else once the next one has answered', async () => {
+      const read = await failTheFirstRead(stranger);
+
+      await again();
+      await settle();
+      offersNothing();
+      await act(async () => read.arrive());
+      await settle();
+
+      expect(screen.getByText(question)).toBeOnTheScreen();
+    });
+  });
+
+  it('offers nothing when the invite itself is read after a failed read of mine', async () => {
+    const preview = holdNextRead(previewApi, 'previewInvite');
+    const read = holdNextRead(invitesApi, 'fetchInvites');
+    await openAs(owner, `/invite/${code}`);
+    await settle();
+    mock.network = 'offline';
+    await act(async () => read.arrive());
+    await settle();
+    mock.network = 'online';
+    read.holdAgain();
+    await comeBack();
+
+    await act(async () => preview.arrive());
+    await settle();
+
+    offersNothing();
+  });
+
   // Shown once it was known not to be my own: a later read that fails takes nothing away.
   it('keeps the question on coming back without network', async () => {
     await openAs(stranger, `/invite/${code}`);

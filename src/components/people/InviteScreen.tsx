@@ -98,13 +98,15 @@ export function InviteScreen({ code }: { code: string }) {
       return <Empty text={t('errors.invite_own')} action={done} />;
     }
     if (preview.data) {
-      // Nothing is offered before it is known not to be my own invite. An older read is not
-      // enough, as it may be of my invites before this one.
+      // Nothing is offered before it is known not to be my own invite: only a read of my invites
+      // that answered while this screen was up says so. An older one may be of my invites before
+      // this one, and a failed one says nothing, also while the next is on its way.
       if (!offered) {
-        if (invites.isFetching && !invites.isFetchedAfterMount) return <Loading shape="rows" />;
-        if (invites.error) {
-          return (
+        if (!invites.isSuccess || !invites.isFetchedAfterMount) {
+          return invites.error && invites.isFetchedAfterMount ? (
             <ErrorState text={t(errorKey(invites.error))} onRetry={() => void invites.refetch()} />
+          ) : (
+            <Loading shape="rows" />
           );
         }
         setOffered(true);
