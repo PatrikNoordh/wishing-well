@@ -31,7 +31,7 @@ The profile avatar in the header of **Wishes** also opens **Me**. Icons come fro
 ### Onboarding (first sign-in)
 - "What's your name?" (display name, required), birthday (optional, year optional), then one sentence: "Everything you add is yours alone until you choose to share it." Then "Continue", and straight to the camera (or to the link that was opened). "Log out" leaves it.
 - Birthday is day, month and an optional year. The day must exist. A year has four digits, from 1905, and does not lie ahead; a wrong year gets its own message. The three fields are side by side, or under each other when the text is large.
-- A name is required and is never an email address: one with an address in it is refused ("Write a name, not an email address. Others see it.").
+- A name is required, has to show something (spaces and invisible characters alone are no name) and is never an email address: one with an address in it is refused ("Write a name, not an email address. Others see it.").
 
 ### An address no screen has
 - Such as an invite or a list link without its code, signed in or out: "There is nothing at this address." in the app's language, with "Back", which leads to the start screen, or to the way in for someone signed out or not set up.
@@ -157,7 +157,7 @@ The profile avatar in the header of **Wishes** also opens **Me**. Icons come fro
 ### Me (profile and settings)
 - Name, birthday, language (follow the phone / Swedish / English), theme (follow the phone / light / dark), app version, "Blocked", "Log out", "Delete my account" (confirmation lists what disappears).
 - "Edit profile", under my name and birthday, opens a form with the fields and the rules of onboarding. The year stays optional, and emptying all three birthday fields removes the birthday. My contacts, and whoever can see a list of mine, see the name and the birthday.
-  - "Save" writes only what was changed, so a change made on another phone stays, and leaves the form. A failed one is told on the form, which keeps what is typed, or in a toast when the form was left ("Your name and birthday could not be saved."). Without network it fails at once and is not sent later.
+  - "Save" writes only what was changed, so a change made on another phone stays, and leaves the form. A failed one is told on the form, which keeps what is typed, or in a toast when the form was left ("Your name and birthday could not be saved."). Without network it fails at once and is not sent later. A failed one may still have gone through, so what is then put back is written back when the profile holds what was sent; a field changed elsewhere meanwhile is left alone.
   - Leaving with something typed asks first ("Discard your changes?", "Leaving now does not save what you have typed.").
   - A name that already holds an email address has to be changed before anything is saved, and the form says so above "Save".
 - "Delete my account" asks and then says it is not built yet (WISH-10).

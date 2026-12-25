@@ -499,6 +499,7 @@ Format: `- [ ] <What is wrong or could be better> — <file or screen> (found in
 - [ ] A test that renders the app can pass Jest's 5 s limit when the machine is starved or sleeps, and what it left running then fails the cases after it (seen once as 39 failures from one timeout, and once in the "Block" cases). Passed again with the machine awake, also in shuffled order — `src/test/`, consider with the CI split (found in WISH-40's review)
 - [ ] A name with an email address in it is refused by the app only; `profiles.display_name` takes any text, and `handle_new_user` copies `display_name` from the sign-up data. Decide whether a check in the database is wanted, and keep real sign-in from filling the name from the address — `supabase/migrations/`, WISH-7 (found in WISH-8)
 - [ ] Onboarding says "Everything you add is yours alone until you choose to share it." under the birthday field, but contacts see the name and birthday without anything shared — `onboarding.privacy`, `src/components/onboarding/OnboardingScreen.tsx` (found in WISH-8)
+- [ ] Writes of the profile do not take turns as a wish's writes do: a second "Save" from a form opened again while the first is on its way could be applied before it on a real network — `src/hooks/useProfile.ts`, WISH-43 (found in WISH-8)
 
 ## Found while reviewing PRs
 
@@ -516,3 +517,4 @@ Format: `- [ ] <What could be better> — <file> (PR #<n>, WISH-<N>)`
 - [ ] No test fails when Add stops clearing the held photo it has taken, so a later visit could save it twice unnoticed — `src/components/wishes/AddWishScreen.tsx` (found in WISH-32's self-review, the line is from WISH-30)
 - [ ] The header's "Back" pressed twice before the screen is drawn again goes back two screens, on every screen that uses it; seen in a test, not on a phone — `src/hooks/useGoBack.ts` (WISH-11)
 - [ ] While "All" is shared with chosen people who are all of the contacts, and a category with all contacts, "Share" for "All" does not say that contacts added later will see the category's wishes; it needs a note of its own, as nobody else sees them yet — `src/lib/audience.ts` `othersSee`, `src/components/sharing/ShareSheet.tsx` (WISH-38)
+- [ ] A name may start with an invisible character, which leaves the avatar's first letter blank, or hold a direction override that turns the text around — `src/lib/initials.ts`, `src/lib/profileForm.ts` (WISH-8)
