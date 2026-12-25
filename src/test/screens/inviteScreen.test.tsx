@@ -456,6 +456,24 @@ describe('my own invite, while my invites are not read', () => {
     expect(screen.getByText('No network. Showing what was loaded before.')).toBeOnTheScreen();
   });
 
+  it('does not carry over to another invite in the same screen', async () => {
+    const real = invitesApi.fetchInvites;
+    let answer = real;
+    jest.spyOn(invitesApi, 'fetchInvites').mockImplementation(() => answer());
+    await openAs(owner, `/invite/${SEED_CODES.inviteFromStranger}`);
+    await screen.findByText('Dan wants to add you as a contact.');
+    const made = 'b2'.repeat(16);
+    mock.db.invites.push({ ...mock.db.invites[0], id: 'later', code: made });
+    answer = () => Promise.reject(new ApiError('network'));
+    await comeBack();
+
+    await act(async () => router.setParams({ code: made }));
+    await settle();
+
+    expect(screen.queryByText(question)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Accept' })).toBeNull();
+  });
+
   // Made on another phone, after People was read here.
   it.each([
     ['is read again', 'held'],

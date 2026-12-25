@@ -326,6 +326,52 @@ describe('a read already on its way', () => {
 
     expect(read.calls()).toBe(before);
   });
+
+  it('is not made a second time by showing the tab again', async () => {
+    const read = holdNextRead(contactsApi, 'fetchContacts');
+    await openAs(owner, '/people');
+    await settle();
+    await act(async () => read.arrive());
+    await settle();
+    const away = async () => {
+      await press('tab', 'Me');
+      await press('tab', 'People');
+      await settle();
+    };
+    read.holdAgain();
+    await away();
+    const before = read.calls();
+
+    await away();
+
+    expect(read.calls()).toBe(before);
+  });
+});
+
+describe('nothing is read that nobody looks at', () => {
+  it('not when the app goes to the back', async () => {
+    const request = jest.spyOn(server, 'request');
+    await open(owner, '/people');
+    request.mockClear();
+
+    await toBack();
+    await settle();
+
+    expect(request).not.toHaveBeenCalled();
+    await toFront();
+  });
+
+  it('not of a person whose page has been left', async () => {
+    const profile = jest.spyOn(profilesApi, 'fetchProfile');
+    await open(owner, '/people');
+    await tap(/^Bo/);
+    await tap('Back');
+    profile.mockClear();
+
+    await pull();
+
+    expect(profile.mock.calls.flat()).not.toContain(bo.id);
+  });
 });
 
 describe('after "Log out"', () => {
