@@ -11,7 +11,6 @@ import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Toast, type ToastProps } from '@/components/ui/Toast';
 import { WishGrid } from '@/components/ui/WishGrid';
 import { CategoryChips } from '@/components/wishes/CategoryChips';
-import { useAuth } from '@/contexts/AuthContext';
 import { useNotice } from '@/contexts/NoticeContext';
 import { useBlockFromHere } from '@/hooks/useBlockFromHere';
 import { useContacts, useRemoveContact } from '@/hooks/useContacts';
@@ -21,15 +20,9 @@ import { useListItems } from '@/hooks/useListItems';
 import { useLists } from '@/hooks/useLists';
 import { useProfile } from '@/hooks/useProfile';
 import { useReadOnReturn } from '@/hooks/useReadOnReturn';
-import {
-  useIsReserving,
-  useReservations,
-  useReserveWish,
-  useUnreserveWish,
-} from '@/hooks/useReservations';
+import { useReserveControls } from '@/hooks/useReserveControls';
 import { useWishes } from '@/hooks/useWishes';
 import { errorKey } from '@/lib/api/errors';
-import type { Wish } from '@/lib/api/types';
 import { spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
 import { useAppTheme } from '@/theme/useAppTheme';
@@ -50,7 +43,6 @@ type PersonScreenProps = {
 export function PersonScreen({ personId, listId }: PersonScreenProps) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
-  const { userId } = useAuth();
   const router = useRouter();
   const goBack = useGoBack();
   const tell = useNotice();
@@ -63,12 +55,11 @@ export function PersonScreen({ personId, listId }: PersonScreenProps) {
   const lists = useLists(personId);
   const wishes = useWishes(personId);
   const items = useListItems(personId);
-  const reservations = useReservations(personId);
-  const reserving = useIsReserving();
-  const reserve = useReserveWish();
-  const unreserve = useUnreserveWish();
   const [chosen, setChosen] = useState<string>();
   const [toast, setToast] = useState<ToastProps['toast']>(null);
+  const { reservations, controlFor } = useReserveControls(personId, (refusal) =>
+    setToast({ message: t(errorKey(refusal)), tone: 'error' }),
+  );
   const { blocking, blockPerson } = useBlockFromHere({
     onBlocked: () => router.dismissTo('/people'),
     onFailed: (message) => setToast({ message, tone: 'error' }),
@@ -98,10 +89,6 @@ export function PersonScreen({ personId, listId }: PersonScreenProps) {
           items.data?.some((item) => item.list_id === shownList.id && item.wish_id === wish.id),
         );
 
-  const onRefused = (refusal: Error) => setToast({ message: t(errorKey(refusal)), tone: 'error' });
-  // Off while a reservation is on its way, and until what is taken has been read after it.
-  const disabled = reserving || !reservations.isSuccess || reservations.isFetching;
-
   const onRemove = async (name: string) => {
     try {
       // Not mutate(): its callbacks are dropped with the screen.
@@ -112,18 +99,6 @@ export function PersonScreen({ personId, listId }: PersonScreenProps) {
       if (isInFront()) setToast({ message: text, tone: 'error' });
       else tell(text);
     }
-  };
-
-  const reservation = (wish: Wish) => {
-    // Nothing about reservations on a wish of my own, whatever led here.
-    if (!reservations.data || wish.owner_id === userId) return undefined;
-    const row = reservations.data.find((taken) => taken.wish_id === wish.id);
-    return {
-      state: !row ? 'free' : row.reserved_by === userId ? 'mine' : 'taken',
-      disabled,
-      onReserve: () => reserve.mutate(wish.id, { onError: onRefused }),
-      onUndo: () => unreserve.mutate(wish.id, { onError: onRefused }),
-    } as const;
   };
 
   const overlay = <Toast toast={toast} onDismiss={() => setToast(null)} />;
@@ -181,7 +156,7 @@ export function PersonScreen({ personId, listId }: PersonScreenProps) {
     <Screen scroll={false} padded={false} overlay={overlay}>
       <WishGrid
         wishes={shown}
-        renderWish={(wish) => <PersonWishCard wish={wish} reserve={reservation(wish)} />}
+        renderWish={(wish) => <PersonWishCard wish={wish} reserve={controlFor(wish)} />}
         header={header}
         empty={
           // Only when nothing at all is shared: a single list shows its own wishes only.
