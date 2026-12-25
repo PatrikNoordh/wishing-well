@@ -31,6 +31,7 @@ The profile avatar in the header of **Wishes** also opens **Me**. Icons come fro
 ### Onboarding (first sign-in)
 - "What's your name?" (display name, required), birthday (optional, year optional), then one sentence: "Everything you add is yours alone until you choose to share it." Then "Continue", and straight to the camera (or to the link that was opened). "Log out" leaves it.
 - Birthday is day, month and an optional year. The day must exist. A year has four digits, from 1905, and does not lie ahead; a wrong year gets its own message. The three fields are side by side, or under each other when the text is large.
+- A name is required and is never an email address: one with an address in it is refused ("Write a name, not an email address. Others see it.").
 
 ### An address no screen has
 - Such as an invite or a list link without its code, signed in or out: "There is nothing at this address." in the app's language, with "Back", which leads to the start screen, or to the way in for someone signed out or not set up.
@@ -155,7 +156,11 @@ The profile avatar in the header of **Wishes** also opens **Me**. Icons come fro
 
 ### Me (profile and settings)
 - Name, birthday, language (follow the phone / Swedish / English), theme (follow the phone / light / dark), app version, "Blocked", "Log out", "Delete my account" (confirmation lists what disappears).
-- Name and birthday are read-only until WISH-8. "Delete my account" asks and then says it is not built yet (WISH-10).
+- "Edit profile", under my name and birthday, opens a form with the fields and the rules of onboarding. The year stays optional, and emptying all three birthday fields removes the birthday. My contacts, and whoever can see a list of mine, see the name and the birthday.
+  - "Save" writes only what was changed, so a change made on another phone stays, and leaves the form. A failed one is told on the form, which keeps what is typed, or in a toast when the form was left ("Your name and birthday could not be saved."). Without network it fails at once and is not sent later.
+  - Leaving with something typed asks first ("Discard your changes?", "Leaving now does not save what you have typed.").
+  - A name that already holds an email address has to be changed before anything is saved, and the form says so above "Save".
+- "Delete my account" asks and then says it is not built yet (WISH-10).
 - "Blocked" lists the people I have blocked, by name and never a birthday, each with "Unblock" ("You have not blocked anyone." when there are none). It never says who has blocked me. "Unblock" asks first ("Unblock Bo?"): "Nothing comes back: the contact, opened links, reservations and what was chosen to share stay removed." One that is not confirmed says so ("It could not be confirmed that Bo was unblocked.").
 - Language and theme apply at once and are remembered on the phone. A setting that cannot be read follows the phone; one that cannot be saved applies until the app closes, and says so.
 
@@ -260,6 +265,7 @@ The same words for the same things, in both languages. Docs, tickets, PRs and co
 | Email / Code | E-post / Kod |
 | Sign in / Use another email | Logga in / Byt e-postadress |
 | Name / Birthday (optional) | Namn / Födelsedag (valfritt) |
+| Edit profile | Redigera profil |
 | Day / Month / Year (optional) | Dag / Månad / År (valfritt) |
 | Continue | Fortsätt |
 | Language / Theme | Språk / Tema |
