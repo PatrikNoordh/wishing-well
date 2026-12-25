@@ -28,8 +28,8 @@ export function OnboardingScreen() {
     if (!fields) return;
     update.mutate(fields, {
       onSuccess: () => {
-        // Straight to the camera, unless a link is what brought the person here.
-        if (!hasAfterSignIn()) keepAfterSignIn('/add');
+        // On to the welcome, unless a link is what brought the person here.
+        if (!hasAfterSignIn()) keepAfterSignIn('/welcome');
         finishOnboarding();
       },
     });

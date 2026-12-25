@@ -39,7 +39,7 @@ beforeAll(() => i18n.changeLanguage('en'));
 beforeEach(freshSignedOutApp);
 
 describe('the first sign-in', () => {
-  it('asks for a name, saves it, and goes straight to the camera', async () => {
+  it('asks for a name, saves it, and goes on to the welcome and the camera', async () => {
     await openApp();
     await signIn(NEW_ADDRESS);
     expect(await onboarding()).toBeOnTheScreen();
@@ -50,6 +50,8 @@ describe('the first sign-in', () => {
 
     await finishOnboarding('  Eve  ');
 
+    await waitFor(() => expect(screen).toHavePathname('/welcome'));
+    await press('button', 'Snap something');
     await waitFor(() => expect(picker.launchCameraAsync).toHaveBeenCalledTimes(1));
     expect(screen).toHavePathname('/add');
     const eve = mock.db.profiles.find((p) => p.id === mockUserId(NEW_ADDRESS));
@@ -61,7 +63,7 @@ describe('the first sign-in', () => {
     await signIn(NEW_ADDRESS);
     await finishOnboarding();
 
-    await waitFor(() => expect(screen).toHavePathname('/add'));
+    await waitFor(() => expect(screen).toHavePathname('/welcome'));
     expect(JSON.stringify(mock.db)).not.toContain('@');
   });
 
@@ -157,7 +159,7 @@ describe('the first sign-in', () => {
 
     await press('button', 'Continue');
 
-    await waitFor(() => expect(screen).toHavePathname('/add'));
+    await waitFor(() => expect(screen).toHavePathname('/welcome'));
     expect(mock.db.profiles.at(-1)?.birthday).toBe(saved);
   });
 
@@ -174,7 +176,7 @@ describe('the first sign-in', () => {
     setMockNetwork('online');
     await press('button', 'Continue');
 
-    await waitFor(() => expect(screen).toHavePathname('/add'));
+    await waitFor(() => expect(screen).toHavePathname('/welcome'));
   });
 
   it('can be left by logging out, and reaches no other screen before', async () => {

@@ -12,6 +12,7 @@ export function RootStack() {
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Protected guard={ready}>
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="welcome" />
         <Stack.Screen name="add" />
         <Stack.Screen name="blocked" />
         <Stack.Screen name="profile" />

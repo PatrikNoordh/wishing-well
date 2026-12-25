@@ -398,6 +398,14 @@
     "yearInvalid": "Check the year: four digits, from {{min}} up to today, and one that has that day. Or leave it empty.",
     "nameEmail": "Write a name, not an email address. Others see it."
   },
+  "welcome": {
+    "title": "Welcome to Wishing Well",
+    "snap": "Snap something you want, and it lands on your list.",
+    "private": "A wish is private until you share it, or a list it is in.",
+    "profile": "Your contacts see your name, and your birthday if you added it, without you sharing anything. So does anyone who can see one of your lists.",
+    "reserve": "Someone you share a wish with can choose “I'll buy it”. You never see that.",
+    "skip": "Skip"
+  },
   "me": {
     "noBirthday": "No birthday added.",
     "language": "Language",
