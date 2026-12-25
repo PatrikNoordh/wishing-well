@@ -363,7 +363,14 @@
   "reserved": {
     "empty": "Inget reserverat än.",
     "emptyHint": "Välj ”Jag köper den” på någons önskan så visas den här.",
-    "openInShopNamed": "Öppna i butiken: {{title}}"
+    "openInShopNamed": "Öppna i butiken: {{title}}",
+    "bought": "Köpt",
+    "boughtNamed": "Köpt: {{title}}",
+    "boughtNote": "”Köpt” är bara för dig, på den här telefonen. Andra ser fortfarande ”Reserverad”.",
+    "boughtNotSaved": "”Köpt” gick inte att spara på den här telefonen.",
+    "boughtUnread": "Det du har markerat som ”Köpt” gick inte att läsa på den här telefonen.",
+    "undo": "Ångra reservation",
+    "undoNamed": "Ångra reservation: {{title}}"
   },
   "invite": {
     "title": "Inbjudan",

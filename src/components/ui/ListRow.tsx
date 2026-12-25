@@ -13,6 +13,8 @@ import { Icon } from './Icon';
 export type ListRowProps = {
   title: string;
   subtitle?: string;
+  // What a screen reader says, when title and subtitle do not tell which row this is.
+  accessibilityLabel?: string;
   // Usually an Avatar or an Icon.
   leading?: ReactNode;
   // Stays its own control, so it can be a button (a menu) beside a pressable row.
@@ -63,7 +65,9 @@ export function ListRow(props: ListRowProps) {
       {onPress ? (
         <Pressable
           accessibilityRole={isCheckbox ? 'checkbox' : 'button'}
-          accessibilityLabel={subtitle ? `${title}, ${subtitle}` : title}
+          accessibilityLabel={
+            props.accessibilityLabel ?? (subtitle ? `${title}, ${subtitle}` : title)
+          }
           accessibilityState={isCheckbox ? { checked } : undefined}
           disabled={disabled}
           onPress={onPress}
