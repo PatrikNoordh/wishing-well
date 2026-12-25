@@ -47,7 +47,7 @@ How Wishing Well keeps data from being lost, left half done, or seen or changed 
 
 | What is deleted | How | Order, and what a failure leaves |
 |---|---|---|
-| A reservation | client delete, only by the one who made it | one row (check 21) |
+| A reservation | "Undo": `unreserve_wish()`, which removes only the caller's own | one row (check 21) |
 | A wish | client delete by the owner | the row, its category memberships, chosen people and reservation in one statement (cascade). The app deletes the photo's file first (`useDeleteWish`): if that fails the wish stays with its photo. If the row then cannot be deleted, the wish stays with a path to a removed file, which shows as no photo; deleting again finishes. The same is left if the session ends between the two: the row is then not deleted, as whoever is signed in by then, and the owner finds the wish without its photo (`src/lib/api/deleteWish.test.ts`, `src/test/screens/wishScreen.test.tsx`, `src/test/rules/slowWrites.test.tsx`, on mock data) |
 | A category (made) | client insert by the owner, on "Save" (`useCreateList`) | the lists are read first, and one of the same name is taken as made, so a retry after a lost answer adds no second one. Nothing is written once the session that asked is over (`src/test/screens/categories.test.tsx`, on mock data) |
 | A category (renamed) | client update of `lists.title` by the owner, on "Save" (`useRenameList`) | one statement. The lists are read first, and a name another category has taken on another phone is refused; when they cannot be read the rename goes ahead. What is left: two phones taking the same name at the same moment. Nothing is written once the session that asked is over (`src/test/screens/categories.test.tsx`, on mock data) |
@@ -87,7 +87,9 @@ One phone can meet the message still: if a wish's photo is written to it while "
 
 Every table in `public` has RLS on. `anon` has no privilege on any of them (check 2).
 
-**Rule for migrations: `profiles`, `connections` and `wishes` are read by named columns.** `authenticated` has `select` on each of their columns by name and never on the whole table. A migration that adds a column to one of them grants `select` on it in the same migration, and no migration grants the whole table again. The same goes for any table a new foreign key on `reservations` points at. `rls_test.sql` checks 44 and 45 fail otherwise. Race 46 compares, before a reservation, after it and after "Undo", the column values the owner can select and what the owner's own functions answer.
+**Rule for migrations: `profiles`, `connections`, `wishes` and `lists` are read by named columns.** `authenticated` has `select` on each of their columns by name and never on the whole table. A migration that adds a column to one of them grants `select` on it in the same migration, and no migration grants the whole table again. The same goes for any table a new foreign key on `reservations` points at. `rls_test.sql` checks 44 and 45 fail otherwise. Race 46 compares, before a reservation, after it and after "Undo", the column values the owner can select, what the owner's own functions answer and how a try to reserve is refused. `list_items`, `list_shares` and `wish_audience` keep `select` on the whole table: nothing a reservation does reaches them, and no foreign key points at them.
+
+**Reservations are read through functions, never from the table.** `authenticated` may only add a row ("I'll buy it"), and asks nothing of it back. The reservations on a person's wishes come from `reservations_of()`, the caller's own from `my_reservations()`, and "Undo" is `unreserve_wish()`. The policies for reading and removing rows stay on the table and say what the functions answer, but nobody is granted either; a migration must not grant them again (check 46).
 
 | Table | Policies | `authenticated` may | Column grants (insert / update) |
 |---|---|---|---|
@@ -95,14 +97,14 @@ Every table in `public` has RLS on. `anon` has no privilege on any of them (chec
 | `blocks` | select, insert, delete: the blocker | select, insert, delete | insert `blocked_id` only (check 33) |
 | `connections` | select and delete: either side | select (named columns), delete | none: created only by `accept_invite()` (check 8) |
 | `invites` | select, insert, delete: the inviter | select, insert, delete | insert `expires_at` only, and only shorter than 7 days (checks 3–5) |
-| `lists` | select: owner or `can_view_list`; insert, update, delete: owner | select, insert, update, delete | insert and update `title, share` (checks 10–12, 16, 17) |
+| `lists` | select: owner or `can_view_list`; insert, update, delete: owner | select (named columns), insert, update, delete | insert and update `title, share` (checks 10–12, 16, 17) |
 | `list_links` | select: the list's owner | select | none (checks 26, 29) |
 | `list_link_access` | select and delete: the person themself or the list's owner | select, delete | none: written by `open_list_link()` (checks 27, 28) |
 | `list_shares` | select, insert, delete: the list's owner; insert only for a contact | select, insert, delete | insert `list_id, person_id` (check 15) |
 | `wishes` | select: owner or `can_view_wish`; insert, update, delete: owner | select (named columns), insert, update, delete | insert and update `title, note, url, price, currency, store_name, image_path, audience` (checks 10–13, 16) |
 | `list_items` | select: the list's owner, or someone who `can_view_list` **and** `can_view_wish`; insert: owner of both; delete: the list's owner | select, insert, delete | insert `list_id, wish_id` (checks 12, 14, 16) |
 | `wish_audience` | select, insert, delete: the wish's owner; insert only for a contact | select, insert, delete | insert `wish_id, person_id` (check 15) |
-| `reservations` | select: the reserver, or anyone who `can_view_wish` and does not `owns_wish`; insert: as self, on a wish you can see and do not own; delete: the reserver | select, insert, delete | insert `wish_id` only (checks 18–22) |
+| `reservations` | select: the reserver, or anyone who `can_view_wish` and does not `owns_wish`; insert: as self, on a wish you can see and do not own; delete: the reserver | insert only: reading and removing go through functions | insert `wish_id` only (checks 18–22, 46) |
 | `storage.objects` in `wish-images` | select: own folder, or `can_view_image`; insert, update, delete: own folder | Storage API | — (check 23) |
 
 ### Security definer functions
@@ -123,6 +125,9 @@ Each runs past RLS to answer one question about the caller, or to do one control
 | `open_list_link(code)` | For a signed-in caller and a current code, not across a block: records access and returns the list and owner. Otherwise `link_not_found`. Takes the pair's lock, then locks the list and the link until the access is written | `authenticated` (checks 26–30, 33, 40; races 1–9) |
 | `list_openers(list)` | The id and name, never the birthday, of each who has opened the list's link, to the list's owner only, nobody across a block | `authenticated` (check 36) |
 | `blocked_people()` | The id and current name, never the birthday, of each the caller has blocked | `authenticated` (check 37) |
+| `reservations_of(owner)` | The reservations on that person's wishes: the caller's own, also on a wish no longer shared with them, and the others' on wishes the caller `can_view_wish`. Nothing when asked about yourself | `authenticated` (checks 18, 19, 47–50) |
+| `my_reservations()` | What the caller has reserved, also on a wish no longer shared with them | `authenticated` (checks 18, 19, 47, 49, 50) |
+| `unreserve_wish(wish)` | Removes the caller's own reservation on the wish. Anything else, or no such wish, answers the same: nothing | `authenticated` (checks 20, 21, 47, 49, 50; race 46) |
 | `lock_pair(a, b)` | One lock for two people until the transaction ends | nobody directly (check 39) |
 | `hold_contact(a, b)` | Are the two contacts? Holds both profiles, then the contact, until the transaction ends, so that neither an account deletion nor the end of the contact goes past whoever asked | nobody directly (check 42) |
 | `regenerate_list_link(list)` | Owner only (`not_allowed`); gives the list a new code and clears all access (`list_not_shared_by_link` if not shared by link) | `authenticated` (check 29) |
@@ -145,7 +150,7 @@ Each runs past RLS to answer one question about the caller, or to do one control
 | That a visible wish sits in an unshared category | `list_items_select` needs both the list and the wish | checks 12, 14 |
 | Who else was chosen | `list_shares` and `wish_audience` are readable by the owner only | check 15 |
 | A photo of a hidden wish | `can_view_image` goes through `can_view_wish` | check 23 |
-| A reservation reveals a hidden wish exists | reservations follow `can_view_wish`; trying to reserve a hidden wish is refused before the unique key is checked | checks 18, 21 |
+| A reservation reveals a hidden wish exists | `reservations_of()` follows `can_view_wish` for others' reservations; trying to reserve a hidden wish is refused before the unique key is checked | checks 18, 21 |
 | A former contact keeps access ("all contacts" still set) | every path needs a current connection; cleanup removes their choices | checks 24, 25 |
 | Sharing with a stranger | `list_shares` and `wish_audience` inserts need `is_connected` | check 15 |
 | The names under "Opened by" or "Blocked" tell more than a name | `list_openers()` and `blocked_people()` answer the id and the name, never the birthday, to the list's owner and to the blocker only. Neither opens the profile | checks 36, 37; `src/lib/api/sharing.test.ts`, `src/test/screens/linkSharing.test.tsx`, `src/test/screens/blockedScreen.test.tsx` (on mock data) |
@@ -180,11 +185,11 @@ Each runs past RLS to answer one question about the caller, or to do one control
 
 | Way the owner could find out | Guard | Test |
 |---|---|---|
-| Read `reservations` | `reservations_select` excludes `owns_wish` — also for reservations made by someone who came by link | checks 19, 28 |
+| Read `reservations` | nobody reads the table. `reservations_of()` answers nothing about yourself, and `my_reservations()` only what you reserved, which is never your own wish — also for reservations made by someone who came by link | checks 19, 28, 46, 49 |
 | Try to reserve (refused only if taken?) | insert is refused for the owner before the unique key is checked, also with `on conflict do nothing` | check 20 |
-| Delete a reservation and count rows | delete only by the reserver | check 20 |
+| Remove a reservation and see whether there was one | nobody removes from the table; `unreserve_wish()` removes only the caller's own and answers nothing either way | checks 20, 46, 49; race 46 |
 | A column or count on `wishes` | there is none | schema review (`/wish-data-safety full`) |
-| Selecting more of a row of one's own than its columns | `profiles`, `connections` and `wishes` are granted by named columns (§ 2) | checks 44, 45; race 46 |
+| Selecting more of a row of one's own than its columns | `profiles`, `connections`, `wishes` and `lists` are granted by named columns (§ 2) | checks 44, 45; race 46 |
 | A cached query in the app after switching accounts | query keys include the user id; a switch of person and a sign-out clear the cache and remount the screens | `src/test/rules/switchPerson.test.tsx`, `src/test/rules/logOut.test.tsx`, `src/lib/queryKeys.test.ts` (on mock data); WISH-7 AC4, WISH-16 AC4 |
 | The app reads reservations, or offers one, on the owner's own wish, reached by their own list link or own person address | Both addresses lead to the owner's own wishes (`src/app/person/[id].tsx`, `ListLinkScreen`), which read no reservations; `PersonScreen` renders no reserve control on a wish of the signed-in person | `src/test/screens/listLinkScreen.test.tsx`, `src/test/screens/personScreen.test.tsx` (on mock data) |
 | Deleting a reserved wish warns, takes longer or reads differently | the same question, requests and result for every wish, and the same message if it fails; the reservation goes by cascade, unseen | `src/test/rules/deleteReserved.test.tsx` compares the words on screen and the requests (on mock data) |
@@ -219,7 +224,7 @@ There is no shared transaction between Postgres and Storage, and none across two
 - **The wish's own choice wins, both ways.** `people` shows a wish to exactly the chosen contacts, whatever the lists say; `only_me` hides it from everyone. Chosen by the first users for the intimate-gift case.
 - **One reservation per wish** (`wish_id` is the primary key). Simple and enough for gifts.
 - **Everything between two people goes when they stop being contacts** (`connections_cleanup`), and every path also checks the connection, so a missed row can never leak (check 25).
-- **Taking back a share keeps reservations.** A reservation by someone who no longer sees the wish stays, hidden from them, and comes back if the wish is shared again. Chosen over deleting it because the change may be a mistake that is undone.
+- **Taking back a share keeps reservations.** A reservation by someone who no longer sees the wish stays and comes back if the wish is shared again. Meanwhile the app does not show it to them, as the wish cannot be read; the row is still theirs to read and undo. Chosen over deleting it because the change may be a mistake that is undone.
 - **No email in `profiles`.** Others see a chosen name only.
 - **A name is never an email address, checked by the app only.** Onboarding, "Edit profile" and `updateProfile` refuse a name that shows nothing or has an address in it (`src/lib/profileForm.ts`; `src/lib/api/guards.test.ts`, `src/test/screens/onboardingScreen.test.tsx`, `src/test/screens/editProfileScreen.test.tsx`, on mock data). The database takes any text of at most 60 characters: it would be the person's own request giving away their own address.
 - **A link needs an account.** Opening a link signs you in first and records that you opened it, so the owner can see who came and a new link can shut them out. A web page without an account is a later idea.
