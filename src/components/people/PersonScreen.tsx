@@ -20,7 +20,7 @@ import { useListItems } from '@/hooks/useListItems';
 import { useLists } from '@/hooks/useLists';
 import { useProfile } from '@/hooks/useProfile';
 import { useReadOnReturn } from '@/hooks/useReadOnReturn';
-import { useReserveControls } from '@/hooks/useReserveControls';
+import { useReserveActions, useReserveControls } from '@/hooks/useReserveControls';
 import { useWishes } from '@/hooks/useWishes';
 import { errorKey } from '@/lib/api/errors';
 import { spacing } from '@/theme/spacing';
@@ -57,9 +57,10 @@ export function PersonScreen({ personId, listId }: PersonScreenProps) {
   const items = useListItems(personId);
   const [chosen, setChosen] = useState<string>();
   const [toast, setToast] = useState<ToastProps['toast']>(null);
-  const { reservations, controlFor } = useReserveControls(personId, (refusal) =>
+  const actions = useReserveActions((refusal) =>
     setToast({ message: t(errorKey(refusal)), tone: 'error' }),
   );
+  const { reservations, controlFor } = useReserveControls(personId, actions);
   const { blocking, blockPerson } = useBlockFromHere({
     onBlocked: () => router.dismissTo('/people'),
     onFailed: (message) => setToast({ message, tone: 'error' }),

@@ -16,7 +16,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useGoBack } from '@/hooks/useGoBack';
 import { usePhotoUrl } from '@/hooks/usePhotos';
 import { useReadOnReturn } from '@/hooks/useReadOnReturn';
-import { useReserveControls } from '@/hooks/useReserveControls';
+import { useReserveActions, useReserveControls } from '@/hooks/useReserveControls';
 import { useWish } from '@/hooks/useWishes';
 import { errorKey } from '@/lib/api/errors';
 import type { Wish } from '@/lib/api/types';
@@ -24,14 +24,14 @@ import type { Wish } from '@/lib/api/types';
 type DetailsProps = {
   wish: Wish;
   read: ReturnType<typeof useWish>;
-  onRefused: (refusal: Error) => void;
+  actions: ReturnType<typeof useReserveActions>;
 };
 
 // Its own component, so that nothing about reservations is asked for until the wish is known
 // to be someone else's.
-function Details({ wish, read, onRefused }: DetailsProps) {
+function Details({ wish, read, actions }: DetailsProps) {
   const photo = usePhotoUrl(wish.image_path);
-  const { reservations, controlFor } = useReserveControls(wish.owner_id, onRefused);
+  const { reservations, controlFor } = useReserveControls(wish.owner_id, actions);
   const reserve = controlFor(wish);
   const error = read.error ?? reservations.error;
   const retry = () => void Promise.all([read.refetch(), reservations.refetch()]);
@@ -57,6 +57,10 @@ export function PersonWishScreen({ wishId }: { wishId: string }) {
   const goBack = useGoBack();
   const wish = useWish(wishId);
   const [toast, setToast] = useState<ToastProps['toast']>(null);
+  // Up here: the wish may be gone, and its part with it, before a refusal is in.
+  const actions = useReserveActions((refusal) =>
+    setToast({ message: t(errorKey(refusal)), tone: 'error' }),
+  );
   useReadOnReturn();
 
   // My own wish has its own screen, which never shows a reservation.
@@ -66,13 +70,7 @@ export function PersonWishScreen({ wishId }: { wishId: string }) {
 
   const body = () => {
     if (wish.data) {
-      return (
-        <Details
-          wish={wish.data}
-          read={wish}
-          onRefused={(refusal) => setToast({ message: t(errorKey(refusal)), tone: 'error' })}
-        />
-      );
+      return <Details wish={wish.data} read={wish} actions={actions} />;
     }
     // An earlier "nothing" may be on its way out.
     if (wish.isFetching) return <Loading shape="rows" />;

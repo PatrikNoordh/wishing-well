@@ -8,13 +8,24 @@ import {
 } from '@/hooks/useReservations';
 import type { Wish } from '@/lib/api/types';
 
+/**
+ * Reserving and undoing, and telling a refusal. Call it where it stays on screen until the answer
+ * is in: what is called back is dropped with the part that pressed. It reads nothing.
+ */
+export function useReserveActions(onRefused: (refusal: Error) => void) {
+  const reserve = useReserveWish();
+  const unreserve = useUnreserveWish();
+  return {
+    reserve: (wishId: string) => reserve.mutate(wishId, { onError: onRefused }),
+    undo: (wishId: string) => unreserve.mutate(wishId, { onError: onRefused }),
+  };
+}
+
 /** What to offer under someone else's wishes, and the read of what is taken. */
-export function useReserveControls(ownerId: string, onRefused: (refusal: Error) => void) {
+export function useReserveControls(ownerId: string, actions: ReturnType<typeof useReserveActions>) {
   const { userId } = useAuth();
   const reservations = useReservations(ownerId);
   const reserving = useIsReserving();
-  const reserve = useReserveWish();
-  const unreserve = useUnreserveWish();
   // Off while a reservation is on its way, and until what is taken has been read after it.
   const disabled = reserving || !reservations.isSuccess || reservations.isFetching;
 
@@ -25,8 +36,8 @@ export function useReserveControls(ownerId: string, onRefused: (refusal: Error) 
     return {
       state: !row ? 'free' : row.reserved_by === userId ? 'mine' : 'taken',
       disabled,
-      onReserve: () => reserve.mutate(wish.id, { onError: onRefused }),
-      onUndo: () => unreserve.mutate(wish.id, { onError: onRefused }),
+      onReserve: () => actions.reserve(wish.id),
+      onUndo: () => actions.undo(wish.id),
     };
   };
 
