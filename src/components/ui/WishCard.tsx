@@ -1,7 +1,8 @@
 import { useRef, type ComponentRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { pressedScale } from '@/theme/sizes';
 import { spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
 import { useAppTheme } from '@/theme/useAppTheme';
@@ -16,15 +17,16 @@ export type WishCardProps = WishPhotoProps & {
   price?: string;
   shop?: string;
 } &
-  // `labelButton` makes the glass label a button of its own, beside the card's.
+  // What can be done with it stands below the card's button, as its own controls. Null keeps
+  // the card as it will be once there is something. `labelButton` makes the glass label a
+  // button of its own, beside the card's.
   (
     | {
         onPress: () => void;
         footer?: undefined;
         labelButton?: { accessibilityLabel: string; onPress: () => void };
       }
-    // Not a button: what can be done with it stands below, as its own controls.
-    | { onPress?: undefined; footer?: ReactNode; labelButton?: undefined }
+    | { onPress?: () => void; footer?: ReactNode; labelButton?: undefined }
   );
 
 // A wish in the grid. What is on the card is read as one, so its name says all of it.
@@ -62,7 +64,7 @@ export function WishCard(props: WishCardProps) {
     </>
   );
 
-  if (onPress) {
+  if (onPress && footer === undefined) {
     const card = (
       <Card onPress={onPress} accessibilityLabel={name}>
         {content}
@@ -80,15 +82,28 @@ export function WishCard(props: WishCardProps) {
 
   return (
     <Card>
-      <View accessible accessibilityLabel={name}>
-        {content}
-      </View>
+      {/* Beside the footer and not around it: a screen reader reads a button as one thing. */}
+      {onPress ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={name}
+          onPress={onPress}
+          style={({ pressed }) => pressed && styles.pressed}
+        >
+          {content}
+        </Pressable>
+      ) : (
+        <View accessible accessibilityLabel={name}>
+          {content}
+        </View>
+      )}
       {footer && <View style={styles.footer}>{footer}</View>}
     </Card>
   );
 }
 
 const styles = StyleSheet.create({
+  pressed: { transform: [{ scale: pressedScale }] },
   footer: { paddingHorizontal: spacing.space3, paddingBottom: spacing.space3 },
   body: { padding: spacing.space3, gap: spacing.space1 },
   title: typography.bodyStrong,

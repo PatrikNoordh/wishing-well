@@ -1,3 +1,5 @@
+import { useRouter } from 'expo-router';
+
 import { ReserveControl, type ReserveControlProps } from '@/components/ui/ReserveControl';
 import { WishCard } from '@/components/ui/WishCard';
 import { useFormatPrice } from '@/hooks/useFormatPrice';
@@ -12,6 +14,7 @@ type PersonWishCardProps = {
 
 // One of someone else's wishes in the grid.
 export function PersonWishCard({ wish, reserve }: PersonWishCardProps) {
+  const router = useRouter();
   const price = useFormatPrice();
   const photo = usePhotoUrl(wish.image_path);
 
@@ -21,7 +24,9 @@ export function PersonWishCard({ wish, reserve }: PersonWishCardProps) {
       price={price(wish)}
       shop={wish.store_name ?? undefined}
       uri={photo.data}
-      footer={reserve && <ReserveControl {...reserve} wishTitle={wish.title} />}
+      // navigate, not push: a second press does not open it twice.
+      onPress={() => router.navigate({ pathname: '/person-wish/[id]', params: { id: wish.id } })}
+      footer={reserve ? <ReserveControl {...reserve} wishTitle={wish.title} /> : null}
     />
   );
 }

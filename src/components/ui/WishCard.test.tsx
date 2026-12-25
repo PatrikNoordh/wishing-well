@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import Users from 'lucide-react-native/icons/users';
 
+import { Button } from './Button';
 import { WishCard } from './WishCard';
 
 const label = { icon: Users, text: 'Bo', accessibilityLabel: 'Who can see this: Bo' };
@@ -33,5 +34,23 @@ describe('WishCard', () => {
     await render(<WishCard title="Lamp" onPress={() => {}} />);
 
     expect(screen.getByRole('button', { name: 'Lamp' })).toBeOnTheScreen();
+  });
+
+  it('keeps the footer beside the button, not inside it', async () => {
+    const onPress = jest.fn();
+    const onFooter = jest.fn();
+    await render(
+      <WishCard
+        title="Lamp"
+        onPress={onPress}
+        footer={<Button label="Take it" onPress={onFooter} />}
+      />,
+    );
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Take it' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Lamp' }));
+
+    expect(onFooter).toHaveBeenCalledTimes(1);
+    expect(onPress).toHaveBeenCalledTimes(1);
   });
 });
