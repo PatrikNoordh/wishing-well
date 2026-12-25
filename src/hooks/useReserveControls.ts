@@ -79,7 +79,10 @@ export function useReserveControls(ownerId: string, actions: ReturnType<typeof u
     // Nothing about reservations on a wish of my own, whatever led here.
     if (!reservations.data || wish.owner_id === userId) return undefined;
     const row = reservations.data.find((taken) => taken.wish_id === wish.id);
-    const holder = contacts.data?.find((contact) => contact.person.id === row?.reserved_by);
+    // Kept names are not proof of a contact once reading them again has failed.
+    const holder = contacts.error
+      ? undefined
+      : contacts.data?.find((contact) => contact.person.id === row?.reserved_by);
     return {
       state: !row ? 'free' : row.reserved_by === userId ? 'mine' : 'taken',
       takenBy: holder?.person.display_name,

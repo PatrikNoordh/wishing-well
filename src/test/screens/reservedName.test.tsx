@@ -3,6 +3,8 @@
 import { act } from '@testing-library/react-native';
 import { screen } from 'expo-router/testing-library';
 
+import * as connections from '@/lib/api/connections';
+import { ApiError } from '@/lib/api/errors';
 import { PEOPLE, SEED_CODES } from '@/lib/api/mock/seed';
 import { mock } from '@/lib/api/mock/server';
 import { DISPLAY_NAME_MAX_LENGTH } from '@/lib/constants';
@@ -10,7 +12,7 @@ import { i18n } from '@/lib/i18n';
 
 import { comeBack } from '../helpers/appState';
 import { openAs, words } from '../helpers/screenQueries';
-import { freshApp, seededId } from '../helpers/setupScreens';
+import { freshApp, press, seededId } from '../helpers/setupScreens';
 import { settle } from '../helpers/twoPhones';
 
 jest.mock('expo-font', () => ({ useFonts: () => [true, null] }));
@@ -20,6 +22,7 @@ const { owner, contact, otherContact, stranger } = PEOPLE;
 
 beforeAll(() => i18n.changeLanguage('en'));
 beforeEach(freshApp);
+afterEach(() => jest.restoreAllMocks());
 
 const connect = (a: string, b: string) =>
   mock.db.connections.push({ id: `${a}-${b}`, user_a: a, user_b: b, created_at: '' });
@@ -104,6 +107,56 @@ describe.each(PLACES)('"Reserved" %s', (_place, url) => {
     expect(screen.getByText('Reserved')).toBeOnTheScreen();
     expect(words()).not.toContain('Reserved by');
   });
+});
+
+describe.each(PLACES)('when my contacts cannot be read, %s', (_place, url) => {
+  const failed = 'Something went wrong. Try again.';
+
+  it('says "Reserved" alone, with "Try again"', async () => {
+    connect(contact.id, otherContact.id);
+    const real = connections.fetchContacts;
+    let fails = true;
+    jest
+      .spyOn(connections, 'fetchContacts')
+      .mockImplementation(() => (fails ? Promise.reject(new ApiError('unknown')) : real()));
+
+    await look(otherContact, url());
+
+    expect(screen.getByText('Reserved')).toBeOnTheScreen();
+    expect(screen.getByText(failed)).toBeOnTheScreen();
+    expect(words()).not.toMatch(/Reserved by|\bBo\b/);
+    fails = false;
+    await press('button', 'Try again');
+    await settle();
+    expect(screen.getByText('Reserved by Bo')).toBeOnTheScreen();
+    expect(screen.queryByText(failed)).toBeNull();
+  });
+
+  it('drops a name it had, as it can no longer be checked', async () => {
+    connect(contact.id, otherContact.id);
+    const real = connections.fetchContacts;
+    let fails = false;
+    jest
+      .spyOn(connections, 'fetchContacts')
+      .mockImplementation(() => (fails ? Promise.reject(new ApiError('unknown')) : real()));
+    await look(otherContact, url());
+    expect(screen.getByText('Reserved by Bo')).toBeOnTheScreen();
+
+    await comeBack(() => (fails = true));
+
+    expect(screen.getByText('Reserved')).toBeOnTheScreen();
+    expect(words()).not.toContain('Reserved by');
+  });
+});
+
+it('names the one of two contacts of the same name who has it', async () => {
+  connect(contact.id, otherContact.id);
+  connect(stranger.id, otherContact.id);
+  rename(stranger.id, 'Bo');
+
+  await look(otherContact, `/person/${owner.id}`);
+
+  expect(screen.getAllByText('Reserved by Bo')).toHaveLength(1);
 });
 
 // Dan came by the link to "Birthday" and is nobody's contact.

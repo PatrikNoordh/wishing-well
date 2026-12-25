@@ -9,7 +9,7 @@ import { mock } from '@/lib/api/mock/server';
 import * as reservations from '@/lib/api/reservations';
 import { i18n } from '@/lib/i18n';
 
-import { pull } from '../helpers/appState';
+import { pull, toBack, toFront } from '../helpers/appState';
 import { button, openAs, reserveButton, words } from '../helpers/screenQueries';
 import { freshApp, press, seededId } from '../helpers/setupScreens';
 import { holdNextRead, holdReads } from '../helpers/slowReads';
@@ -179,6 +179,7 @@ describe.each(PLACES)('on %s', (_place, url) => {
 
     expect(reservedBy('Reading lamp')).toBe(contact.id);
     expect(words()).not.toMatch(/could not|was not reserved|got there first/);
+    expect(announced(BUYING)).toBe(0);
   });
 });
 
@@ -264,5 +265,132 @@ describe('a read while the write is on its way', () => {
     await settle();
 
     expect(button('Undo: Reading lamp')).toBeEnabled();
+  });
+});
+
+// One press, what the server makes of it, what happens meanwhile, and what is then said.
+type Press = {
+  press: string;
+  write: 'reserveWish' | 'unreserveWish';
+  title: string;
+};
+const RESERVE: Press = {
+  press: "I'll buy it: Reading lamp",
+  write: 'reserveWish',
+  title: 'Reading lamp',
+};
+const UNDO: Press = { press: 'Undo: Cookbook', write: 'unreserveWish', title: 'Cookbook' };
+
+const lamp = () => mock.db.wishes.find((w) => w.title === 'Reading lamp')!;
+const EVENTS = {
+  nothing: () => {},
+  'the wish is taken back': () => (lamp().audience = 'only_me'),
+  'the owner blocks me': () => {
+    mock.db.blocks.push({ blocker_id: owner.id, blocked_id: contact.id, created_at: '' });
+    mock.db.reservations = mock.db.reservations.filter((r) => r.reserved_by !== contact.id);
+  },
+  'the contact ends': () => {
+    mock.db.connections = mock.db.connections.filter((c) => c.user_b !== contact.id);
+    mock.db.reservations = mock.db.reservations.filter((r) => r.reserved_by !== contact.id);
+  },
+  'another takes it': () => {
+    if (!reservedBy('Reading lamp')) takenBy(otherContact, 'Reading lamp');
+  },
+  'I take it on my other phone': () => {
+    if (!reservedBy('Reading lamp')) takenBy(contact, 'Reading lamp');
+  },
+};
+
+// 'refused' and 'failed' never reach the server's books; 'lost' does, and no answer comes.
+const ANSWERS = ['as the server says', 'failed', 'lost'] as const;
+
+const EVERY = [RESERVE, UNDO].flatMap((made) =>
+  Object.keys(EVENTS).flatMap((event) =>
+    ANSWERS.flatMap((answer) =>
+      (['before', 'after'] as const).flatMap((when) =>
+        [false, true].map(
+          (left) => [made.write, event, answer, when, left ? 'left' : 'in front', made] as const,
+        ),
+      ),
+    ),
+  ),
+);
+
+describe.each(PLACES)('every answer in every order, on %s', (_place, url) => {
+  it.each(EVERY)(
+    '%s, %s, answered %s, %s the server does it, %s',
+    async (name, event, answer, when, where, made) => {
+      const { reserveWish, unreserveWish } = reservations;
+      const real = { reserveWish, unreserveWish }[made.write];
+      let arrive = () => {};
+      const happen = EVENTS[event as keyof typeof EVENTS];
+      let served: Promise<void> | undefined;
+      const serve = (id: string) => {
+        served = answer === 'failed' ? Promise.resolve() : real(id);
+        served.catch(() => {});
+      };
+      jest.spyOn(reservations, made.write).mockImplementation((id: string) => {
+        if (when === 'after') serve(id);
+        return new Promise<void>((resolve, reject) => {
+          arrive = () => {
+            if (when === 'before') serve(id);
+            void served!.then(
+              () => (answer === 'as the server says' ? resolve() : reject(new ApiError('network'))),
+              reject,
+            );
+          };
+        });
+      });
+      await open(url, made.title);
+      await press('button', made.press);
+      await settle();
+      if (where === 'left') await press('button', 'Back');
+      await act(async () => void happen());
+      announce().mockClear();
+      await act(async () => arrive());
+      await settle();
+
+      // What the books say now is what may be claimed.
+      const holder = reservedBy(made.title);
+      const done = made === RESERVE ? holder === contact.id : holder !== contact.id;
+      const messages = announce().mock.calls.flat();
+      // Never two messages for one press.
+      expect(messages.length).toBeLessThanOrEqual(1);
+      const [message = ''] = messages;
+      if (holder === contact.id) expect(message).not.toContain(FIRST);
+      const claims = /^You're (no longer )?buying/.test(message);
+      const fails = /got there first|can no longer|No network|not reserved|could not/.test(message);
+      // A success is only said of what is so, or was when it was answered.
+      if (claims && when === 'before') expect(done).toBe(true);
+      // In front, something is always said. Elsewhere, only what did not go through.
+      if (where === 'in front') expect(messages).toHaveLength(1);
+      else {
+        expect(claims).toBe(false);
+        // A write the server did, undone by a block or an ended contact before its answer is here,
+        // was still answered with a yes.
+        if (!done && !(when === 'after' && answer === 'as the server says')) {
+          expect(fails).toBe(true);
+        }
+      }
+      // A failure is not said of what this very press did.
+      if (fails && made === RESERVE && answer === 'as the server says' && when === 'before') {
+        expect(done).toBe(false);
+      }
+    },
+  );
+});
+
+describe('the app at the back while a write is on its way', () => {
+  it.each(PLACES)('ends in the truth and says it once, on %s', async (_place, url) => {
+    const write = holdNextRead(reservations, 'reserveWish');
+    await open(url);
+    await press('button', "I'll buy it: Reading lamp");
+    await toBack();
+    await act(async () => write.arrive());
+    await toFront();
+    await settle();
+
+    expect(button('Undo: Reading lamp')).toBeEnabled();
+    expect(announced(BUYING)).toBe(1);
   });
 });
