@@ -347,11 +347,24 @@ race $A "$(hold_profile $A)" $D "$(reserve)" "$remove_contact"
 expect "45: I'll buy it while the owner's account is going waits before the contact" \
   "$no_reservation" 'row-level security'
 
+# ------------------------------------------------------------------ "Undo" against a reservation that changes hands
+# The first session holds off removals and, before it commits, gives Dan's reservation to Eva.
+# So Dan's "Undo" has seen his own, and removes after it is Eva's.
+contacts
+q "insert into auth.users (id) values ('$E')"
+do_as $D "$(reserve)"
+race $A "reset role; lock table public.reservations in share mode" $D "select public.unreserve_wish('$wish')" \
+  "delete from public.reservations;
+   insert into public.reservations (wish_id, reserved_by) values ('$wish', '$E')"
+expect "47: \"Undo\" as the wish passes to another leaves theirs" \
+  "(select array_agg(reserved_by) from public.reservations) = array['$E'::uuid]"
+
 # ------------------------------------------------------------------ what the owner can read
 # Not two at once, but it takes what one transaction cannot show: reserving and "Undo" are
 # committed, and compared before and after: the value of every column of every table as Anna
 # selects it, the system columns too, or that it is refused, what her own functions answer, and
 # how "I'll buy it" answers her on each of her wishes.
+# Rows and notices are gathered apart: psql can mix the two differently from one run to the next.
 owner_reads() {
   do_as $A "do \$\$
     declare t record; c record; v text;
@@ -389,7 +402,9 @@ owner_reads() {
     select * from public.list_openers('$list');
     select * from public.blocked_people();
     select * from public.preview_invite('$invite_code');
-    select * from public.search_profiles('dan')" 2>&1
+    select * from public.search_profiles('dan')" 2>"$tmp/notices" ||
+    { cat "$tmp/notices" >&2; return 1; }
+  cat "$tmp/notices"
 }
 
 contacts
