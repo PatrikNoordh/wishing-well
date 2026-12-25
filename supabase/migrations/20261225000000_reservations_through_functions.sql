@@ -11,18 +11,37 @@
 -- nothing reads the table today.
 -- =============================================================================
 
+-- The three functions look up only what the caller may already know about: their
+-- own reservations, and those on wishes they can see. Which ids to look for is
+-- settled before reservations is read, in a step the planner cannot merge with it.
+
 -- The reservations on one person's wishes: the caller's own, and the others' on
--- wishes the caller can see. Asking about yourself answers nothing.
+-- wishes the caller can see. Asking about yourself, or nobody, answers nothing.
 create function public.reservations_of(p_owner_id uuid)
 returns table (wish_id uuid, reserved_by uuid, created_at timestamptz)
-language sql stable security definer set search_path = public as $$
-  select r.wish_id, r.reserved_by, r.created_at
-  from public.reservations r
-  join public.wishes w on w.id = r.wish_id
-  where p_owner_id is distinct from auth.uid()
-    and w.owner_id = p_owner_id
-    and (r.reserved_by = auth.uid() or public.can_view_wish(r.wish_id))
-  order by r.created_at, r.wish_id;
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if p_owner_id is null or p_owner_id = auth.uid() then
+    return;
+  end if;
+  return query
+    select r.wish_id, r.reserved_by, r.created_at
+    from public.reservations r
+    where r.wish_id = any (array(
+      select w.id from public.wishes w
+      where w.owner_id = p_owner_id and public.can_view_wish(w.id)))
+    union
+    select mine.wish_id, mine.reserved_by, mine.created_at
+    from (
+      select r.wish_id, r.reserved_by, r.created_at
+      from public.reservations r
+      where r.reserved_by = auth.uid()
+      offset 0
+    ) mine
+    join public.wishes w on w.id = mine.wish_id
+    where w.owner_id = p_owner_id
+    order by 3, 1;
+end;
 $$;
 
 -- What the caller has reserved, also on a wish no longer shared with them.
@@ -36,11 +55,17 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 -- "Undo". Only the caller's own goes. Anything else, and a wish that does not
--- exist, answers the same: nothing.
+-- exist, answers the same: nothing. It is looked for among the caller's own
+-- first, and goes no further if it is not there.
 create function public.unreserve_wish(p_wish_id uuid)
-returns void language sql security definer set search_path = public as $$
-  delete from public.reservations r
-  where r.wish_id = p_wish_id and r.reserved_by = auth.uid();
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if p_wish_id = any (array(
+    select r.wish_id from public.reservations r where r.reserved_by = auth.uid())) then
+    delete from public.reservations r
+    where r.wish_id = p_wish_id and r.reserved_by = auth.uid();
+  end if;
+end;
 $$;
 
 revoke execute on function

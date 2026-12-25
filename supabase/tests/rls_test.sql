@@ -1395,4 +1395,72 @@ do $$ begin
   raise notice 'OK 51: "Undo" removes the caller''s reservation on the wish named, and no other';
 end $$;
 
+-- A call does as much for a taken wish as for a free one. e02 has Map and e03 has Rope; Tent is
+-- free. Measured as what each call touches of reservations: its blocks, and the rows read.
+reset role;
+select set_config('test.touched', $q$
+  select (select coalesce(sum(pg_stat_get_xact_blocks_fetched(o)), 0) from (
+            select 'public.reservations'::regclass::oid o
+            union all select indexrelid from pg_index where indrelid = 'public.reservations'::regclass) x)
+       + (select coalesce(sum(coalesce(seq_tup_read, 0) + coalesce(idx_tup_fetch, 0)), 0)
+          from pg_stat_xact_user_tables where relid = 'public.reservations'::regclass)
+$q$, true);
+-- By key, as in a table too large to be read whole.
+set local enable_seqscan = off;
+set local role authenticated;
+do $$
+declare
+  who text;
+  sql text;
+  wish uuid;
+  before numeric;
+  after numeric;
+  did numeric[];
+begin
+  foreach who in array array['e01', 'e03', 'e04'] loop
+    perform set_config('request.jwt.claims',
+      format('{"sub":"00000000-0000-0000-0000-000000000%s"}', who), true);
+    did := '{}';
+    -- The first round only warms the caches.
+    foreach wish in array array[current_setting('test.w_map'), current_setting('test.w_tent'),
+                                current_setting('test.w_map'), current_setting('test.w_tent')]::uuid[] loop
+      execute current_setting('test.touched') into before;
+      perform public.unreserve_wish(wish);
+      execute current_setting('test.touched') into after;
+      did := did || (after - before);
+    end loop;
+    assert did[3] = did[4], format('"Undo" does %s for a taken wish and %s for a free one, for %s', did[3], did[4], who);
+  end loop;
+
+  -- Asking about yourself or about nobody, and trying to reserve your own wish, never gets as
+  -- far as the table.
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000e01"}', true);
+  execute current_setting('test.touched') into before;
+  perform * from public.reservations_of('00000000-0000-0000-0000-000000000e01');
+  perform * from public.reservations_of(null);
+  foreach wish in array array[current_setting('test.w_map'), current_setting('test.w_tent')]::uuid[] loop
+    foreach sql in array array['insert into public.reservations (wish_id) values ($1)',
+                               'insert into public.reservations (wish_id) values ($1) on conflict do nothing'] loop
+      begin
+        execute sql using wish;
+        raise exception 'the owner reserved their own wish';
+      exception when insufficient_privilege then null;
+      end;
+    end loop;
+  end loop;
+  execute current_setting('test.touched') into after;
+  assert after = before, format('the owner''s calls touch reservations: %s', after - before);
+
+  -- A stranger sees none of the wishes, so no reservation on them is read.
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000e04"}', true);
+  execute $q$ select coalesce(sum(coalesce(seq_tup_read, 0) + coalesce(idx_tup_fetch, 0)), 0)
+              from pg_stat_xact_user_tables where relid = 'public.reservations'::regclass $q$ into before;
+  perform * from public.reservations_of('00000000-0000-0000-0000-000000000e01');
+  execute $q$ select coalesce(sum(coalesce(seq_tup_read, 0) + coalesce(idx_tup_fetch, 0)), 0)
+              from pg_stat_xact_user_tables where relid = 'public.reservations'::regclass $q$ into after;
+  assert after = before, format('%s reservations are read for someone who sees none of the wishes', after - before);
+  raise notice 'OK 52: a call does as much for a taken wish as for a free one';
+end $$;
+reset enable_seqscan;
+
 rollback;
