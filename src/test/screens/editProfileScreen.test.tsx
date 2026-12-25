@@ -1,6 +1,6 @@
 // "Edit profile": changing my name and birthday under Me.
 import { act } from '@testing-library/react-native';
-import { QueryClient } from '@tanstack/react-query';
+import { onlineManager, QueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { fireEvent, screen, waitFor } from 'expo-router/testing-library';
 
@@ -148,6 +148,25 @@ describe('Edit profile', () => {
     await save();
     await savedAndBack();
     expect(me().display_name).toBe('Ann');
+  });
+
+  it('fails a press without network at once, and sends nothing later', async () => {
+    await openForm();
+    const update = jest.spyOn(profiles, 'updateProfile');
+    await act(async () => onlineManager.setOnline(false));
+    setMockNetwork('offline');
+    await type('Name', 'Ann');
+
+    await save();
+
+    expect(
+      await screen.findByText('No network. Check the connection and try again.'),
+    ).toBeOnTheScreen();
+    setMockNetwork('online');
+    await act(async () => onlineManager.setOnline(true));
+    await act(() => jest.advanceTimersByTimeAsync(1000));
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(me().display_name).toBe('Anna');
   });
 
   it.each([
