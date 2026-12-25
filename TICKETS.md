@@ -536,6 +536,7 @@ Format: `- [ ] <What is wrong or could be better> — <file or screen> (found in
 - [x] Onboarding says "Everything you add is yours alone until you choose to share it." under the birthday field, but contacts see the name and birthday without anything shared — `onboarding.privacy`, `src/components/onboarding/OnboardingScreen.tsx` (found in WISH-8)
 - [ ] Writes of the profile do not take turns as a wish's writes do: a second "Save" from a form opened again while the first is on its way could be applied before it on a real network — `src/hooks/useProfile.ts`, WISH-43 (found in WISH-8)
 - [ ] At the largest font size on Android a screen's title loses the bottom of letters such as g, on every screen with a `ScreenHeader` (seen on 360 dp in the emulator at font scale 2) — `src/components/ui/ScreenHeader.tsx` (found in WISH-27)
+- [ ] "Delete my account" has to remove the person's "Bought" marks from the phone, which a log out keeps — `src/lib/bought.ts`, WISH-10 (found in WISH-17)
 
 ## Found while reviewing PRs
 

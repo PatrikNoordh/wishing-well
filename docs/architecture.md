@@ -62,6 +62,7 @@ src/
     cameraTarget.ts      What a photo was being picked for, if Android closes the app
     recoveredPhoto.ts    The photo Android kept after closing the app
     settings.ts          The theme and language the phone remembers
+    bought.ts            What I have marked "Bought", per person, on the phone only
     routeParams.ts       Validates what a route is given
     birthday.ts, format.ts, initials.ts, typedCode.ts
                          Small helpers for text and input
