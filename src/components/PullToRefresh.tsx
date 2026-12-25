@@ -14,7 +14,7 @@ export function PullToRefresh(props: Partial<RefreshControlProps>) {
 
   const refresh = async () => {
     setRefreshing(true);
-    await readAll({ cancelRefetch: true });
+    await readAll();
     setRefreshing(false);
   };
 

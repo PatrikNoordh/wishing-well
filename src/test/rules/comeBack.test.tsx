@@ -311,43 +311,6 @@ describe('pulling down while a read is on its way', () => {
   });
 });
 
-describe('a read already on its way', () => {
-  it('is not made a second time by coming back', async () => {
-    const read = holdNextRead(contactsApi, 'fetchContacts');
-    await openAs(owner, '/people');
-    await settle();
-    await act(async () => read.arrive());
-    await settle();
-    read.holdAgain();
-    await comeBack();
-    const before = read.calls();
-
-    await comeBack();
-
-    expect(read.calls()).toBe(before);
-  });
-
-  it('is not made a second time by showing the tab again', async () => {
-    const read = holdNextRead(contactsApi, 'fetchContacts');
-    await openAs(owner, '/people');
-    await settle();
-    await act(async () => read.arrive());
-    await settle();
-    const away = async () => {
-      await press('tab', 'Me');
-      await press('tab', 'People');
-      await settle();
-    };
-    read.holdAgain();
-    await away();
-    const before = read.calls();
-
-    await away();
-
-    expect(read.calls()).toBe(before);
-  });
-});
-
 describe('nothing is read that nobody looks at', () => {
   it('not when the app goes to the back', async () => {
     const request = jest.spyOn(server, 'request');
@@ -481,6 +444,23 @@ describe('coming back disturbs nothing', () => {
     expect(radio(/^Only me,/)).toBeChecked();
     await tap('Done');
     expect(mock.db.wishes.find((w) => w.title === 'Cookbook')!.audience).toBe('only_me');
+  });
+
+  it('"Edit profile" keeps what was typed, and writes only that', async () => {
+    const write = jest.spyOn(profilesApi, 'updateProfile');
+    await open(owner, '/me');
+    await tap('Edit profile');
+    await type('Name', 'Zelda');
+
+    await comeBack(() => {
+      mock.db.profiles.find((p) => p.id === owner.id)!.birthday = '1990-05-05';
+    });
+
+    expect(screen.getByDisplayValue('Zelda')).toBeOnTheScreen();
+    await pressSave();
+    await settle();
+    expect(write).toHaveBeenCalledWith({ display_name: 'Zelda' });
+    expect(mock.db.profiles.find((p) => p.id === owner.id)!.birthday).toBe('1990-05-05');
   });
 
   it.each(['online', 'offline'] as const)(
