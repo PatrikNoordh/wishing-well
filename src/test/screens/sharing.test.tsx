@@ -257,6 +257,7 @@ describe('the sharing sheet', () => {
     await choose(CHOSEN);
 
     expect(screen.getByText('No contacts yet.')).toBeOnTheScreen();
+    expect(screen.getByText('Invite someone with “Invite” on People.')).toBeOnTheScreen();
     expect(button('Done')).toBeDisabled();
   });
 

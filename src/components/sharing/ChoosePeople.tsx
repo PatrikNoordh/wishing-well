@@ -20,7 +20,12 @@ export function ChoosePeople({ contacts, isChosen, onToggle, disabled }: ChooseP
   const { colors } = useAppTheme();
 
   if (contacts.length === 0) {
-    return <Text style={[styles.text, { color: colors.ink }]}>{t('people.empty')}</Text>;
+    return (
+      <>
+        <Text style={[styles.text, { color: colors.ink }]}>{t('people.empty')}</Text>
+        <Text style={[styles.text, { color: colors.ink }]}>{t('people.emptyChoose')}</Text>
+      </>
+    );
   }
   return contacts.map(({ id, name }) => (
     <ListRow

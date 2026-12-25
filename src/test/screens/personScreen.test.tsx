@@ -264,6 +264,7 @@ describe("a person's wishes", () => {
     await openAs(owner, `/person/${otherContact.id}`);
 
     expect(await screen.findByText('Nothing here yet.')).toBeOnTheScreen();
+    expect(screen.getByText('What Cleo shares with you shows up here.')).toBeOnTheScreen();
     expect(words()).not.toContain('Watering');
   });
 });

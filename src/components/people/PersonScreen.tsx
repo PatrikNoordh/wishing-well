@@ -180,7 +180,12 @@ export function PersonScreen({ personId, listId }: PersonScreenProps) {
         wishes={shown}
         renderWish={(wish) => <PersonWishCard wish={wish} reserve={reservation(wish)} />}
         header={header}
-        empty={<Empty text={t('person.empty')} />}
+        empty={
+          <Empty
+            title={t('person.empty')}
+            text={t('person.emptyHint', { name: person.display_name })}
+          />
+        }
       />
     </Screen>
   );

@@ -1067,6 +1067,20 @@ const dimensions = jest.requireActual<{ default: () => ScaledSize }>(
   'react-native/Libraries/Utilities/useWindowDimensions',
 );
 
+it('says how to get a first wish when there is none to choose', async () => {
+  mock.db.wishes = mock.db.wishes.filter((wish) => wish.owner_id !== owner.id);
+  mock.db.list_items = [];
+  await openWishes('Christmas');
+
+  await press('button', 'Choose wishes');
+
+  expect(
+    await screen.findByText('No wishes yet. Close this and press “Snap something”.'),
+  ).toBeOnTheScreen();
+  await press('button', 'Close');
+  expect(await screen.findByRole('button', { name: 'Snap something' })).toBeOnTheScreen();
+});
+
 describe('"Choose wishes" and the text above "Done"', () => {
   // Layout cannot be measured here: what is pinned down is what may be squeezed, and where the
   // text is.
