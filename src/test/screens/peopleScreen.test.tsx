@@ -327,6 +327,15 @@ describe('"Lists opened by link"', () => {
     expect(screen.queryByText('Cookbook')).toBeNull();
   });
 
+  it('come before "No contacts yet", which would push them off a small screen', async () => {
+    opened(stranger.id);
+
+    await openPeople(stranger);
+
+    const said = words();
+    expect(said.indexOf('Lists opened by link')).toBeLessThan(said.indexOf('No contacts yet.'));
+  });
+
   it('call the main list "All"', async () => {
     const main = mock.db.lists.find((l) => l.owner_id === owner.id && l.is_main)!;
     main.share = 'link';

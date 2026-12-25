@@ -53,11 +53,37 @@ export function PeopleScreen() {
     const byLink = openedLists.data.filter(
       ({ owner }) => !contacts.data.some(({ person }) => person.id === owner.id),
     );
+    const linked = byLink.length > 0 && (
+      <>
+        <Text accessibilityRole="header" style={[styles.heading, { color: colors.ink }]}>
+          {t('people.openedByLink')}
+        </Text>
+        <Card padded>
+          {byLink.map(({ list, owner }) => (
+            <ListRow
+              key={list.id}
+              title={owner.display_name}
+              subtitle={list.title ?? t('wishes.main')}
+              leading={<Avatar name={owner.display_name} id={owner.id} />}
+              onPress={() =>
+                router.navigate({
+                  pathname: '/person/[id]',
+                  params: { id: owner.id, list: list.id },
+                })
+              }
+            />
+          ))}
+        </Card>
+      </>
+    );
+    const nobody = contacts.data.length === 0;
     return (
       <>
         {error && <ReadNotice error={error} onRetry={retry} />}
         <InviteButton />
-        {contacts.data.length === 0 ? (
+        {/* Without contacts, above the text about them: below it, a small screen hides it. */}
+        {nobody && linked}
+        {nobody ? (
           <Empty
             illustration={<Icon icon={Users} size="xlarge" />}
             title={t('people.empty')}
@@ -78,29 +104,7 @@ export function PeopleScreen() {
             ))}
           </Card>
         )}
-        {byLink.length > 0 && (
-          <>
-            <Text accessibilityRole="header" style={[styles.heading, { color: colors.ink }]}>
-              {t('people.openedByLink')}
-            </Text>
-            <Card padded>
-              {byLink.map(({ list, owner }) => (
-                <ListRow
-                  key={list.id}
-                  title={owner.display_name}
-                  subtitle={list.title ?? t('wishes.main')}
-                  leading={<Avatar name={owner.display_name} id={owner.id} />}
-                  onPress={() =>
-                    router.navigate({
-                      pathname: '/person/[id]',
-                      params: { id: owner.id, list: list.id },
-                    })
-                  }
-                />
-              ))}
-            </Card>
-          </>
-        )}
+        {!nobody && linked}
         {open.length > 0 && (
           <>
             <Text accessibilityRole="header" style={[styles.heading, { color: colors.ink }]}>
