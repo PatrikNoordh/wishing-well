@@ -328,6 +328,7 @@
     "empty": "No contacts yet.",
     "emptyHint": "Press “Invite” and send the link to someone you know.",
     "emptyChoose": "Invite someone with “Invite” on People.",
+    "openedByLink": "Lists opened by link",
     "openInvites": "Open invites",
     "inviteLink": "Invite link",
     "validUntil": "Valid until {{date}}",

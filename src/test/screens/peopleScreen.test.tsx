@@ -11,6 +11,7 @@ import { setSessionUserId } from '@/lib/api/session';
 import { i18n } from '@/lib/i18n';
 
 import { comeBack } from '../helpers/appState';
+import { askToBlock, confirmBlock } from '../helpers/block';
 import { button, openAs, words } from '../helpers/screenQueries';
 import { freshApp, press } from '../helpers/setupScreens';
 import { holdNextRead } from '../helpers/slowReads';
@@ -292,6 +293,96 @@ describe('what lands after People is left, or its session ended', () => {
     await settle();
 
     expect(Share.share).not.toHaveBeenCalled();
+  });
+});
+
+// A list opened by link stays reachable for someone who is no contact of its owner.
+describe('"Lists opened by link"', () => {
+  const birthday = () => mock.db.lists.find((l) => l.title === 'Birthday')!;
+  const opened = (id: string, title = 'Birthday') =>
+    mock.db.list_link_access.push({
+      list_id: mock.db.lists.find((l) => l.title === title)!.id,
+      user_id: id,
+      created_at: '',
+    });
+  const heading = () => screen.queryByRole('header', { name: 'Lists opened by link' });
+  const openPeople = async (person: { id: string }) => {
+    await openAs(person, '/people');
+    await settle();
+  };
+
+  it('are under the name of the owner, and open that list alone', async () => {
+    opened(stranger.id);
+    await openPeople(stranger);
+
+    expect(heading()).toBeOnTheScreen();
+    expect(words()).not.toMatch(/Birthday in|1992/);
+    await press('button', 'Anna, Birthday');
+    await settle();
+
+    expect(screen.getByRole('header', { name: 'Birthday' })).toBeOnTheScreen();
+    expect(screen.getByText('Coffee grinder')).toBeOnTheScreen();
+    expect(screen.queryByText('Cookbook')).toBeNull();
+  });
+
+  it('call the main list "All"', async () => {
+    const main = mock.db.lists.find((l) => l.owner_id === owner.id && l.is_main)!;
+    main.share = 'link';
+    mock.db.list_link_access.push({ list_id: main.id, user_id: stranger.id, created_at: '' });
+
+    await openPeople(stranger);
+
+    expect(button('Anna, All')).toBeOnTheScreen();
+  });
+
+  it('are not listed for a contact, who is there already', async () => {
+    opened(contact.id);
+
+    await openPeople(contact);
+
+    expect(heading()).toBeNull();
+    expect(screen.getAllByRole('button', { name: /^Anna/ })).toHaveLength(1);
+  });
+
+  it('are not there for someone who has opened none, nor for the owner of the link', async () => {
+    opened(stranger.id);
+
+    await openPeople(owner);
+
+    expect(heading()).toBeNull();
+  });
+
+  it.each([
+    ['the link stops', () => (birthday().share = 'private')],
+    [
+      'the owner blocks',
+      () => mock.db.blocks.push({ blocker_id: owner.id, blocked_id: stranger.id, created_at: '' }),
+    ],
+  ])('go when %s', async (_what, happen) => {
+    opened(stranger.id);
+    await openPeople(stranger);
+    expect(button('Anna, Birthday')).toBeOnTheScreen();
+
+    happen();
+    await press('tab', 'Me');
+    await press('tab', 'People');
+    await settle();
+
+    expect(screen.queryByRole('button', { name: /^Anna/ })).toBeNull();
+    expect(heading()).toBeNull();
+  });
+
+  it('go at once with a "Block" from the list itself', async () => {
+    opened(stranger.id);
+    await openPeople(stranger);
+    await press('button', 'Anna, Birthday');
+    await settle();
+
+    await askToBlock('Anna');
+    await confirmBlock();
+    await settle();
+
+    expect(screen.queryByRole('button', { name: /^Anna/ })).toBeNull();
   });
 });
 
