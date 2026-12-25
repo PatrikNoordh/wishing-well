@@ -82,7 +82,7 @@ it('still moves on at midnight after the clock was set back under it', async () 
   expect(day()).toBe(3);
 });
 
-it('has one timer however often it is looked at, and none when it is gone', async () => {
+it('has one timer however often it is looked at, and leaves nothing behind when it is gone', async () => {
   const { unmount } = await openAt(jan(2, 12));
   for (let i = 0; i < 3; i += 1) {
     await comeBack();
@@ -95,4 +95,7 @@ it('has one timer however often it is looked at, and none when it is gone', asyn
   await unmount();
   await pass(1);
   expect(jest.getTimerCount()).toBe(0);
+  expect(
+    jest.mocked(AppState.addEventListener).mock.results.at(-1)!.value.remove,
+  ).toHaveBeenCalled();
 });
