@@ -1,19 +1,13 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useRef } from 'react';
+import { useCallback } from 'react';
 
 import { useReadAll } from './useReadAll';
 
-/** Reads again when a screen that was left is shown again: tabs stay mounted. */
+/**
+ * Reads again when a screen is shown again: tabs stay mounted. The first time it is shown, a
+ * read that mounting started is joined, not made twice.
+ */
 export function useReadOnReturn() {
   const readAll = useReadAll();
-  const left = useRef(false);
-  useFocusEffect(
-    useCallback(() => {
-      // Not the first time: mounting has read.
-      if (left.current) void readAll({ cancelRefetch: false });
-      return () => {
-        left.current = true;
-      };
-    }, [readAll]),
-  );
+  useFocusEffect(useCallback(() => void readAll({ cancelRefetch: false }), [readAll]));
 }

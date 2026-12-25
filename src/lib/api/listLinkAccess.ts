@@ -18,15 +18,16 @@ export function fetchMyListLinkAccess(): Promise<ListLinkAccess[]> {
   return request((db, me) => db.list_link_access.filter((row) => ownsList(db, me, row.list_id)));
 }
 
-/** The lists of others that the caller has opened by link and still sees, by owner. */
+/**
+ * The lists of others that the caller has opened by link and still sees, by owner. Opening one's
+ * own link records nothing, so a row of the caller's is never of their own list.
+ */
 export function fetchOpenedLists(): Promise<OpenedList[]> {
   return request((db, me) =>
     db.list_link_access
       .filter((row) => row.user_id === me)
       .flatMap((row) => {
-        const list = db.lists.find(
-          (l) => l.id === row.list_id && l.owner_id !== me && canViewList(db, me, l.id),
-        );
+        const list = db.lists.find((l) => l.id === row.list_id && canViewList(db, me, l.id));
         const owner = db.profiles.find(
           (p) => p.id === list?.owner_id && canSeeProfile(db, me, p.id),
         );
