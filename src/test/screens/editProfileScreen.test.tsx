@@ -256,6 +256,20 @@ describe('Edit profile', () => {
     },
   );
 
+  it('writes nothing when what was never sent is put back', async () => {
+    await openForm();
+    await type('Day', '2');
+    await failedSave('not sent');
+    await type('Day', '14');
+    const update = jest.spyOn(profiles, 'updateProfile');
+    update.mockClear();
+
+    await save();
+
+    await savedAndBack();
+    expect(update).not.toHaveBeenCalled();
+  });
+
   it('keeps the form when what it has to read first cannot be read', async () => {
     await openForm();
     await type('Name', 'Ann');
