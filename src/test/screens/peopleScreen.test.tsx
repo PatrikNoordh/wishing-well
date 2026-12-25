@@ -10,9 +10,11 @@ import { mock } from '@/lib/api/mock/server';
 import { setSessionUserId } from '@/lib/api/session';
 import { i18n } from '@/lib/i18n';
 
+import { comeBack } from '../helpers/appState';
 import { button, openAs, words } from '../helpers/screenQueries';
 import { freshApp, press } from '../helpers/setupScreens';
 import { holdNextRead } from '../helpers/slowReads';
+import { settle } from '../helpers/twoPhones';
 
 jest.mock('expo-font', () => ({ useFonts: () => [true, null] }));
 jest.mock('expo-image-picker', () => ({ getPendingResultAsync: jest.fn(async () => null) }));
@@ -290,5 +292,62 @@ describe('what lands after People is left, or its session ended', () => {
     await settle();
 
     expect(Share.share).not.toHaveBeenCalled();
+  });
+});
+
+describe('the birthday countdown over midnight', () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    mock.db.profiles.find((p) => p.id === contact.id)!.birthday = '1990-01-03';
+    jest.setSystemTime(new Date(2027, 0, 2, 23, 59));
+  });
+  // No jest.useRealTimers() here: the screen is unmounted after this file's hooks, and with the
+  // clock already real the case without network never ends. This is the last block of the file.
+  const bo = () => screen.getByRole('button', { name: /^Bo/ }).props.accessibilityLabel;
+  const openBefore = async () => {
+    await openAs(owner, '/people');
+    await settle();
+    expect(bo()).toBe('Bo, Birthday in 1 day');
+  };
+  const nextMorning = () => jest.setSystemTime(new Date(2027, 0, 3, 9));
+
+  it('moves on when the tab is shown again', async () => {
+    await openBefore();
+
+    await press('tab', 'Me');
+    nextMorning();
+    await press('tab', 'People');
+    await settle();
+
+    expect(bo()).toBe('Bo, Birthday today');
+  });
+
+  it('moves on when the app comes back to the front, also without network', async () => {
+    await openBefore();
+
+    await comeBack(() => {
+      nextMorning();
+      mock.network = 'offline';
+    });
+
+    expect(bo()).toBe('Bo, Birthday today');
+  });
+
+  it('moves on while the screen lies open', async () => {
+    await openBefore();
+
+    await act(() => jest.advanceTimersByTimeAsync(2 * 60_000));
+
+    expect(bo()).toBe('Bo, Birthday today');
+  });
+
+  it('moves on also on their own page', async () => {
+    await openAs(owner, `/person/${contact.id}`);
+    await settle();
+    expect(screen.getByText('Birthday in 1 day')).toBeOnTheScreen();
+
+    await act(() => jest.advanceTimersByTimeAsync(2 * 60_000));
+
+    expect(screen.getByText('Birthday today')).toBeOnTheScreen();
   });
 });
