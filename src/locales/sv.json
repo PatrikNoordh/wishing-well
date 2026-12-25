@@ -411,7 +411,11 @@
     "delete": "Radera mitt konto",
     "deleteTitle": "Radera ditt konto?",
     "deleteText": "Dina önskningar och bilder, dina kategorier och det du har delat, dina kontakter och dina reservationer försvinner. Det går inte att ångra.",
-    "deleteNotBuilt": "Att radera kontot är inte byggt än. Ingenting raderades."
+    "deleteNotBuilt": "Att radera kontot är inte byggt än. Ingenting raderades.",
+    "editProfile": "Redigera profil",
+    "notSaved": "Ditt namn och din födelsedag kunde inte sparas.",
+    "discardText": "Det du har skrivit sparas inte om du lämnar nu.",
+    "emailName": "Ditt namn innehåller en e-postadress, och andra ser det. Ändra namnet för att spara."
   },
   "photo": {
     "uploading": "Laddar upp…",

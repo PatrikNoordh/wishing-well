@@ -14,6 +14,7 @@ export function RootStack() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="add" />
         <Stack.Screen name="blocked" />
+        <Stack.Screen name="profile" />
         <Stack.Screen name="developer" />
         <Stack.Screen name="wish/[id]" />
         <Stack.Screen name="edit/[id]" />
