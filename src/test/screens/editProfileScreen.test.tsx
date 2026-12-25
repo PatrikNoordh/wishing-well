@@ -12,7 +12,7 @@ import { i18n } from '@/lib/i18n';
 import { queryKeys } from '@/lib/queryKeys';
 
 import { freshApp, openApp, press } from '../helpers/setupScreens';
-import { type } from '../helpers/signInSteps';
+import { signIn, type } from '../helpers/signInSteps';
 
 jest.mock('expo-font', () => ({ useFonts: () => [true, null] }));
 jest.mock('expo-image-picker', () => ({ getPendingResultAsync: jest.fn(async () => null) }));
@@ -140,6 +140,8 @@ describe('Edit profile', () => {
     expect(await screen.findByText(message)).toBeOnTheScreen();
     expect(screen.getByLabelText('Name').props.value).toBe('Ann');
     expect(screen.getByLabelText('Name').props.editable).toBe(true);
+    // Said on the form, so not in a toast as well.
+    expect(screen.queryByText('Your name and birthday could not be saved.')).toBeNull();
     // Leaving asks again.
     await press('button', 'Back');
     expect(screen.getByRole('header', { name: 'Discard your changes?' })).toBeOnTheScreen();
@@ -192,6 +194,139 @@ describe('Edit profile', () => {
     expect(await screen.findByText(name)).toBeOnTheScreen();
   });
 
+  /** The next save goes through or not, and either way its answer never comes. */
+  const nextSave = (outcome: 'lost' | 'not sent') => {
+    const real = profiles.updateProfile;
+    jest.spyOn(profiles, 'updateProfile').mockImplementationOnce(async (changes) => {
+      if (outcome === 'lost') await real(changes);
+      throw new ApiError('network');
+    });
+  };
+  const failedSave = async (outcome: 'lost' | 'not sent') => {
+    nextSave(outcome);
+    await save();
+    await screen.findByText('No network. Check the connection and try again.');
+  };
+
+  it('writes the old birthday back after a lost answer', async () => {
+    await openForm();
+    await type('Day', '2');
+    await failedSave('lost');
+    expect(me().birthday).toBe('1992-03-02');
+    await type('Day', '14');
+
+    await save();
+
+    await savedAndBack();
+    expect(me().birthday).toBe('1992-03-14');
+  });
+
+  it.each(['lost', 'not sent'] as const)(
+    'writes both back when name and birthday were sent in different tries, the second %s',
+    async (second) => {
+      await openForm();
+      await type('Name', 'Ann');
+      await failedSave('lost');
+      await type('Name', 'Anna');
+      await type('Day', '2');
+      await failedSave(second);
+      await type('Day', '14');
+
+      await save();
+
+      await savedAndBack();
+      expect(me()).toMatchObject({ display_name: 'Anna', birthday: '1992-03-14' });
+    },
+  );
+
+  it.each(['lost', 'not sent'] as const)(
+    'leaves a change from another phone alone when what was %s is put back',
+    async (outcome) => {
+      await openForm();
+      await type('Day', '2');
+      await failedSave(outcome);
+      me().birthday = '1980-05-05';
+      await type('Day', '14');
+      await type('Name', 'Ann');
+
+      await save();
+
+      await savedAndBack();
+      expect(me()).toMatchObject({ display_name: 'Ann', birthday: '1980-05-05' });
+    },
+  );
+
+  it('keeps the form when what it has to read first cannot be read', async () => {
+    await openForm();
+    await type('Name', 'Ann');
+    await failedSave('lost');
+    await type('Name', 'Anna');
+    setMockNetwork('offline');
+
+    await save();
+    await act(() => jest.advanceTimersByTimeAsync(100));
+
+    expect(screen.getByText('No network. Check the connection and try again.')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Name').props.editable).toBe(true);
+    expect(screen).toHavePathname('/profile');
+    setMockNetwork('online');
+    await save();
+    await savedAndBack();
+    expect(me().display_name).toBe('Anna');
+  });
+
+  it('writes nothing as whoever signed in while the profile was read first', async () => {
+    await openForm();
+    await type('Name', 'Ann');
+    await failedSave('lost');
+    await type('Name', 'Anna');
+    const update = jest.spyOn(profiles, 'updateProfile');
+    update.mockClear();
+    mock.delayMs = 500;
+    await save();
+    await press('button', 'Back');
+
+    await press('button', 'Log out');
+    mock.delayMs = 0;
+    await signIn('bo@example.com');
+    await act(() => jest.advanceTimersByTimeAsync(1000));
+
+    expect(update).not.toHaveBeenCalled();
+    expect(mock.db.profiles.find((p) => p.id === PEOPLE.contact.id)!.display_name).toBe('Bo');
+    expect(screen.queryByText('Your name and birthday could not be saved.')).toBeNull();
+  });
+
+  it('can be opened again while a save is on its way, and both changes stay', async () => {
+    await openForm();
+    mock.delayMs = 500;
+    await type('Name', 'Ann');
+    await save();
+    await press('button', 'Back');
+    await press('button', 'Edit profile');
+    await type('Day', '2');
+
+    await save();
+    await act(() => jest.advanceTimersByTimeAsync(2000));
+
+    await savedAndBack();
+    expect(me()).toMatchObject({ display_name: 'Ann', birthday: '1992-03-02' });
+    expect(await screen.findByText('Ann')).toBeOnTheScreen();
+  });
+
+  it('opens one form for two presses on "Edit profile"', async () => {
+    await openApp('/me');
+    const button = await screen.findByRole('button', { name: 'Edit profile' });
+
+    await act(async () => {
+      void fireEvent.press(button);
+      void fireEvent.press(button);
+    });
+    await screen.findByLabelText('Name');
+    await press('button', 'Back');
+
+    expect(screen).toHavePathname('/me');
+  });
+
   it('says why a birthday cannot be saved beside a name that holds an email address', async () => {
     me().display_name = 'anna@example.com';
     await openApp('/me');
@@ -204,6 +339,10 @@ describe('Edit profile', () => {
 
     expect(screen.getByText(/Change your name to save/)).toBeOnTheScreen();
     expect(me().birthday).toBe('1992-03-14');
+    // One typed here is told at the field only.
+    await type('Name', 'ann@example.com');
+    expect(screen.getByText(/not an email address/)).toBeOnTheScreen();
+    expect(screen.queryByText(/Change your name to save/)).toBeNull();
     await type('Name', 'Anna');
     expect(screen.queryByText(/Change your name to save/)).toBeNull();
     await save();

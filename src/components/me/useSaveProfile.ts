@@ -6,6 +6,8 @@ import { useIsInFront } from '@/hooks/useIsInFront';
 import { useLeaveWhen } from '@/hooks/useLeaveWhen';
 import { useUpdateProfile } from '@/hooks/useProfile';
 import type { ProfileChanges } from '@/lib/api/profiles';
+import type { Profile } from '@/lib/api/types';
+import { putBack } from '@/lib/profileForm';
 
 /**
  * The write behind "Edit profile", one at a time, as useSaveWish does it for a wish: `onSaved`
@@ -21,8 +23,8 @@ export function useSaveProfile(onSaved: () => void) {
   const [saved, setSaved] = useState(false);
   // A second press can land before the first is drawn, so the state cannot say it.
   const sending = useRef(false);
-  // What a failed save sent. It may have gone through though its answer was lost.
-  const unconfirmed = useRef<ProfileChanges>({});
+  // What the failed saves sent. Any of it may have gone through though the answer was lost.
+  const unconfirmed = useRef<ProfileChanges[]>([]);
   useLeaveWhen(saved, onSaved);
 
   return {
@@ -30,25 +32,28 @@ export function useSaveProfile(onSaved: () => void) {
     saving: update.isPending,
     /** On its way or saved: nothing typed would be lost by leaving. After a failure, not. */
     settled: saved || (sent && !update.isError),
-    /** Writes `changes`, and again what an earlier try sent, as `fields` now has it. */
+    /** Writes `changes`, and takes back what an earlier try may have written, as `fields` says. */
     save: (fields: Required<ProfileChanges>, changes: ProfileChanges) => {
       if (sending.current) return;
       sending.current = true;
-      const write: ProfileChanges = { ...changes };
-      if ('display_name' in unconfirmed.current) write.display_name = fields.display_name;
-      if ('birthday' in unconfirmed.current) write.birthday = fields.birthday;
+      const earlier = unconfirmed.current;
+      // Put back since a try that failed: what the profile holds now tells what to write.
+      const tookBack = earlier.some((tried) => Object.keys(tried).some((key) => !(key in changes)));
       // Nothing to write is as good as written.
-      if (Object.keys(write).length === 0) {
+      if (!tookBack && Object.keys(changes).length === 0) {
         setSaved(true);
         return;
       }
       setSent(true);
+      const write = tookBack
+        ? (current: Profile) => ({ ...putBack(earlier, fields, current), ...changes })
+        : changes;
       // Not mutate(): its callbacks are dropped with the screen.
       update.mutateAsync(write).then(
         () => setSaved(true),
         () => {
           sending.current = false;
-          unconfirmed.current = write;
+          unconfirmed.current = [...earlier, changes];
           if (!isInFront()) tell(t('me.notSaved'));
         },
       );
