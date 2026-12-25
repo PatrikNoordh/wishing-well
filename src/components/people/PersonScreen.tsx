@@ -181,10 +181,15 @@ export function PersonScreen({ personId, listId }: PersonScreenProps) {
         renderWish={(wish) => <PersonWishCard wish={wish} reserve={reservation(wish)} />}
         header={header}
         empty={
-          <Empty
-            title={t('person.empty')}
-            text={t('person.emptyHint', { name: person.display_name })}
-          />
+          // Only when nothing at all is shared: a single list shows its own wishes only.
+          shownList ? (
+            <Empty text={t('person.empty')} />
+          ) : (
+            <Empty
+              title={t('person.empty')}
+              text={t('person.emptyHint', { name: person.display_name })}
+            />
+          )
         }
       />
     </Screen>

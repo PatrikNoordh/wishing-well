@@ -267,6 +267,20 @@ describe("a person's wishes", () => {
     expect(screen.getByText('What Cleo shares with you shows up here.')).toBeOnTheScreen();
     expect(words()).not.toContain('Watering');
   });
+
+  it('does not say where an empty category’s wishes would show up', async () => {
+    const christmas = mock.db.lists.find(
+      (l) => l.owner_id === owner.id && l.title === 'Christmas',
+    )!;
+    mock.db.lists.push({ ...christmas, id: '00000000-0000-4000-8000-000000000001', title: 'Trip' });
+    await openAs(contact, `/person/${owner.id}`);
+    await screen.findByText('Cookbook');
+
+    await press('button', 'Trip');
+
+    expect(screen.getByText('Nothing here yet.')).toBeOnTheScreen();
+    expect(screen.queryByText(/shows up here/)).toBeNull();
+  });
 });
 
 describe('"Remove contact"', () => {

@@ -151,7 +151,7 @@ The profile avatar in the header of **Wishes** also opens **Me**. Icons come fro
 - **"All I can see"** and chips for the categories shared with me. Nothing hints at what I cannot see.
 - Cards with photo, title, price, shop and **"Reserved"** or **"I'll buy it"**. My own reservation shows "You're buying it" and "Undo". If someone else reserved it a moment earlier: "Someone got there first".
 - The reserve buttons are off while a reservation is on its way and until what is taken has been read again, also when that read fails.
-- Someone who cannot be seen, for whatever reason: "This person cannot be shown." Nothing shared: "Nothing here yet." and "What Bo shares with you shows up here."
+- Someone who cannot be seen, for whatever reason: "This person cannot be shown." Nothing shared: "Nothing here yet." and "What Bo shares with you shows up here." An empty category, or an empty list opened by link, says "Nothing here yet." only.
 - My own page is "All": a link or an address that leads to myself goes there.
 
 ### Reserved

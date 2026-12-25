@@ -44,6 +44,14 @@ describe('a list link', () => {
     await waitFor(() => expect(reserveButton('Coffee grinder')).toBeEnabled());
   });
 
+  it('says nothing is on an empty list, and not where other wishes would show up', async () => {
+    mock.db.list_items = [];
+    await openAs(stranger, link);
+
+    expect(await screen.findByText('Nothing here yet.')).toBeOnTheScreen();
+    expect(screen.queryByText(/shows up here/)).toBeNull();
+  });
+
   it('shows only that list to a contact who sees more', async () => {
     await openAs(contact, `/person/${owner.id}`);
     await screen.findByText('Cookbook');
