@@ -132,11 +132,15 @@ describe('"Bought"', () => {
     await openReserved();
     await mark('Cookbook');
 
+    const { created_at } = rowOf('Cookbook')!;
     unreserve('Cookbook');
-    reserve(contact, 'Cookbook', '2026-06-01T00:00:00Z');
+    // A microsecond later, as the database tells them apart.
+    reserve(contact, 'Cookbook', created_at.replace('Z', '001Z'));
     await pull();
 
     expect(box('Cookbook')).not.toBeChecked();
+    await mark('Cookbook');
+    expect(JSON.parse(stored(contact)!)).toHaveLength(1);
   });
 
   it('is kept while the wish is taken back, and back when it is shared again', async () => {
@@ -207,13 +211,79 @@ describe('"Bought"', () => {
     expect(box('Cookbook')).not.toBeChecked();
   });
 
-  it.each(['not json', '{"wish":1}', '[1]', ''])('reads %p as nothing marked', async (value) => {
+  it.each([
+    ['damaged', '[{"wish":"a"'],
+    ['of another shape', '{"wish":1}'],
+    ['a list of something else', '[1]'],
+    ['from a later version, in a new form', '{"version":2,"marks":[]}'],
+    ['from a later version, with more in a mark', '[{"wish":"a","reserved":"b","note":"c"}]'],
+  ])('says so, and leaves alone, what is stored but %s', async (_what, value) => {
     Storage.setItemSync(`bought:${contact.id}`, value);
     await openReserved();
 
-    expect(box('Cookbook')).not.toBeChecked();
+    expect(screen.getByText(NOT_READ)).toBeOnTheScreen();
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    await press('button', 'Undo reservation: Cookbook');
+    await settle();
+
+    expect(rowOf('Cookbook')).toBeUndefined();
+    expect(stored(contact)).toBe(value);
+  });
+
+  it('reads an empty value as nothing marked', async () => {
+    Storage.setItemSync(`bought:${contact.id}`, '');
+    await openReserved();
+
     await mark('Cookbook');
+
     expect(box('Cookbook')).toBeChecked();
+  });
+
+  it('keeps every mark when the read fails at the press', async () => {
+    reserve(contact, 'Reading lamp');
+    await openReserved();
+    await mark('Cookbook');
+    const kept = stored(contact);
+    jest.spyOn(Storage, 'getItemSync').mockImplementationOnce(() => {
+      throw new Error('unreadable');
+    });
+
+    await mark('Reading lamp');
+
+    expect(stored(contact)).toBe(kept);
+    expect(screen.getByText(NOT_SAVED)).toBeOnTheScreen();
+  });
+
+  it('keeps the box ticked when an untick cannot be saved', async () => {
+    await openReserved();
+    await mark('Cookbook');
+    jest.spyOn(Storage, 'setItemSync').mockImplementation(() => {
+      throw new Error('full');
+    });
+
+    await mark('Cookbook');
+
+    expect(screen.getByText(NOT_SAVED)).toBeOnTheScreen();
+    expect(box('Cookbook')).toBeChecked();
+  });
+
+  it('takes away its own message when a tick is saved, and no other', async () => {
+    reserve(contact, 'Reading lamp');
+    await openReserved();
+    const write = jest.spyOn(Storage, 'setItemSync').mockImplementationOnce(() => {
+      throw new Error('full');
+    });
+    await mark('Cookbook');
+    await mark('Cookbook');
+    expect(write).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText(NOT_SAVED)).toBeNull();
+
+    mock.network = 'offline';
+    await press('button', 'Undo reservation: Cookbook');
+    await settle();
+    await mark('Reading lamp');
+
+    expect(screen.getByText('No network. Check the connection and try again.')).toBeOnTheScreen();
   });
 
   it('keeps no more than so many marks, the newest ones', async () => {
@@ -230,6 +300,25 @@ describe('"Bought"', () => {
     expect(marks).toHaveLength(BOUGHT_MARKS_MAX);
     expect(marks[0].wish).toBe('old-1');
     expect(marks.at(-1).wish).toBe(seededId('Cookbook'));
+  });
+
+  it('drops an old mark before one that is on the list, however long ago that was', async () => {
+    reserve(contact, 'Reading lamp');
+    const lamp = { wish: seededId('Reading lamp'), reserved: rowOf('Reading lamp')!.created_at };
+    const old = Array.from({ length: BOUGHT_MARKS_MAX - 1 }, (_, i) => ({
+      wish: `old-${i}`,
+      reserved: '',
+    }));
+    Storage.setItemSync(`bought:${contact.id}`, JSON.stringify([lamp, ...old]));
+    await openReserved();
+
+    await mark('Cookbook');
+
+    expect(box('Reading lamp')).toBeChecked();
+    expect(box('Cookbook')).toBeChecked();
+    const marks = JSON.parse(stored(contact)!);
+    expect(marks).toHaveLength(BOUGHT_MARKS_MAX);
+    expect(marks[1].wish).toBe('old-1');
   });
 });
 
@@ -285,6 +374,81 @@ describe('"Undo reservation"', () => {
     expect(button('Undo reservation: Cookbook')).toBeDisabled();
     expect(button('Undo reservation: Reading lamp')).toBeDisabled();
     await act(() => held.arrive());
+  });
+
+  it('is off while the list is read again', async () => {
+    const held = holdNextRead(reservations, 'fetchMyReservations');
+    await openReserved();
+    await act(() => held.arrive());
+    await settle();
+    expect(button('Undo reservation: Cookbook')).toBeEnabled();
+    held.holdAgain();
+
+    await pull();
+
+    expect(button('Undo reservation: Cookbook')).toBeDisabled();
+    await act(() => held.arrive());
+    await settle();
+    expect(button('Undo reservation: Cookbook')).toBeEnabled();
+  });
+
+  it('is off after a read that failed, until one succeeds', async () => {
+    await openReserved();
+    mock.network = 'offline';
+
+    await pull();
+
+    expect(button('Undo reservation: Cookbook')).toBeDisabled();
+    mock.network = 'online';
+    await press('button', 'Try again');
+    await settle();
+    expect(button('Undo reservation: Cookbook')).toBeEnabled();
+  });
+
+  // The server has undone it, and the answer is still on its way when the wish is reserved anew.
+  it('takes no newer mark with it when its answer is late', async () => {
+    const held = holdNextRead(reservations, 'unreserveWish');
+    await openReserved();
+    await mark('Cookbook');
+    await undo();
+    await settle();
+    held.answer();
+    await settle();
+    reserve(contact, 'Cookbook', '2026-06-01T00:00:00Z');
+    await go('/developer');
+    await press('button', 'Cleo');
+    await settle();
+    await press('button', 'Anna');
+    await go('/me');
+    await press('button', 'Log out');
+    await settle();
+    await openReserved();
+    await mark('Cookbook');
+
+    await act(() => held.arrive());
+    await settle();
+
+    expect(JSON.parse(stored(contact)!)).toEqual([
+      { wish: seededId('Cookbook'), reserved: '2026-06-01T00:00:00Z' },
+    ]);
+  });
+
+  it('says nothing to the next account when it fails late', async () => {
+    const held = holdNextRead(reservations, 'unreserveWish');
+    await openReserved();
+    await mark('Cookbook');
+    await undo();
+    await settle();
+    await go('/developer');
+    await press('button', 'Anna');
+    await go('/reserved');
+    mock.network = 'offline';
+
+    await act(() => held.arrive());
+    await settle();
+
+    expect(screen.queryByText(/confirmed|No network\. Check/)).toBeNull();
+    expect(stored(contact)).toContain(seededId('Cookbook'));
   });
 
   it('keeps the card and the mark, and says why, when it does not go through', async () => {

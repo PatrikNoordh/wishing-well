@@ -100,8 +100,10 @@ export function ReservedScreen() {
                 wish={row.wish}
                 bought={bought.readable ? bought.isBought(row) : undefined}
                 onBought={(next) => {
-                  if (bought.setBought(row, next)) setToast(null);
-                  else showError(t('reserved.boughtNotSaved'));
+                  const notSaved = t('reserved.boughtNotSaved');
+                  if (!bought.setBought(row, next, reserved.data ?? [])) showError(notSaved);
+                  // What else is being told stays.
+                  else setToast((told) => (told?.message === notSaved ? null : told));
                 }}
                 undoDisabled={undoDisabled}
                 onUndo={() => actions.undo(row.wish)}

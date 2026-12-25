@@ -8,7 +8,8 @@ import { z } from 'zod';
 import type { Reservation } from '@/lib/api/types';
 import { BOUGHT_MARKS_MAX } from '@/lib/constants';
 
-const marksSchema = z.array(z.object({ wish: z.string(), reserved: z.string() }));
+// Strict: what a later version keeps in a mark is not this one's to drop.
+const marksSchema = z.array(z.strictObject({ wish: z.string(), reserved: z.string() }));
 export type BoughtMarks = z.infer<typeof marksSchema>;
 
 const key = (userId: string) => `bought:${userId}`;
@@ -31,25 +32,21 @@ export function readBought(userId: string): string | undefined {
   }
 }
 
-// What cannot be understood holds no mark that could be kept.
-export function parseBought(stored: string): BoughtMarks {
+/** The marks in what is stored. `undefined` when that cannot be read or understood. */
+export function parseBought(stored: string | undefined): BoughtMarks | undefined {
+  if (stored === '') return [];
   try {
-    return marksSchema.parse(JSON.parse(stored));
+    return marksSchema.parse(JSON.parse(stored ?? ''));
   } catch {
-    return [];
+    return undefined;
   }
 }
 
-function write(userId: string, wishId: string, reservedAt?: string): boolean {
-  const stored = readBought(userId);
-  // Writing over what cannot be read would lose it.
-  if (stored === undefined) return false;
-  const marks = parseBought(stored);
-  const next = marks.filter((mark) => mark.wish !== wishId);
-  if (reservedAt !== undefined) next.push({ wish: wishId, reserved: reservedAt });
-  else if (next.length === marks.length) return true;
+const marksOf = (userId: string) => parseBought(readBought(userId));
+
+function write(userId: string, marks: BoughtMarks): boolean {
   try {
-    Storage.setItemSync(key(userId), JSON.stringify(next.slice(-BOUGHT_MARKS_MAX)));
+    Storage.setItemSync(key(userId), JSON.stringify(marks));
   } catch {
     return false;
   }
@@ -57,8 +54,38 @@ function write(userId: string, wishId: string, reservedAt?: string): boolean {
   return true;
 }
 
-/** False when it could not be saved, and nothing has changed. */
-export const saveBought = (userId: string, { wish_id, created_at }: Reservation) =>
-  write(userId, wish_id, created_at);
+const idOf = ({ wish, reserved }: BoughtMarks[number]) => `${wish} ${reserved}`;
 
-export const forgetBought = (userId: string, wishId: string) => write(userId, wishId);
+// Over the limit, the oldest of those that are not on the list go first.
+function capped(marks: BoughtMarks, onList: Reservation[]) {
+  const listed = new Set(
+    onList.map((row) => idOf({ wish: row.wish_id, reserved: row.created_at })),
+  );
+  const excess = Math.max(marks.length - BOUGHT_MARKS_MAX, 0);
+  const gone = new Set(marks.filter((mark) => !listed.has(idOf(mark))).slice(0, excess));
+  return marks.filter((mark) => !gone.has(mark)).slice(-BOUGHT_MARKS_MAX);
+}
+
+/**
+ * Marks a reservation, one of those `onList`. False when it could not be saved, and nothing has
+ * changed: nothing is written over what cannot be read.
+ */
+export function saveBought(userId: string, reservation: Reservation, onList: Reservation[]) {
+  const marks = marksOf(userId);
+  if (!marks) return false;
+  const others = marks.filter((mark) => mark.wish !== reservation.wish_id);
+  const mark = { wish: reservation.wish_id, reserved: reservation.created_at };
+  return write(userId, capped([...others, mark], onList));
+}
+
+/** When the reservation a wish is marked for was made. `undefined` when it is not marked. */
+export const boughtReservation = (userId: string, wishId: string) =>
+  marksOf(userId)?.find((mark) => mark.wish === wishId)?.reserved;
+
+/** Takes away the mark of one reservation of a wish, and no newer one. False as above. */
+export function forgetBought(userId: string, wishId: string, reserved: string) {
+  const marks = marksOf(userId);
+  if (!marks) return false;
+  const next = marks.filter((mark) => mark.wish !== wishId || mark.reserved !== reserved);
+  return next.length === marks.length || write(userId, next);
+}

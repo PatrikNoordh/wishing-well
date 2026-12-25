@@ -8,15 +8,17 @@ import { forgetBought, parseBought, readBought, saveBought, subscribeToBought } 
 export function useBought() {
   const { userId } = useAuth();
   const stored = useSyncExternalStore(subscribeToBought, () => readBought(userId));
-  const marks = stored === undefined ? undefined : parseBought(stored);
+  const marks = parseBought(stored);
 
   return {
-    // False when the phone cannot be read: then nothing is known, marked or not.
+    // False when what is stored cannot be read: then nothing is known, marked or not.
     readable: marks !== undefined,
     isBought: ({ wish_id, created_at }: Reservation) =>
       marks?.some((mark) => mark.wish === wish_id && mark.reserved === created_at) ?? false,
-    /** False when it could not be saved. */
-    setBought: (reservation: Reservation, bought: boolean) =>
-      bought ? saveBought(userId, reservation) : forgetBought(userId, reservation.wish_id),
+    /** False when it could not be saved. `onList` are the reservations now shown. */
+    setBought: (reservation: Reservation, bought: boolean, onList: Reservation[]) =>
+      bought
+        ? saveBought(userId, reservation, onList)
+        : forgetBought(userId, reservation.wish_id, reservation.created_at),
   };
 }
