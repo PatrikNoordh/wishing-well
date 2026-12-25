@@ -84,6 +84,23 @@ describe('the first sign-in', () => {
     expect(screen).toHavePathname('/onboarding');
   });
 
+  it.each(['eve@example.com', 'Eve <eve@example.com>'])(
+    'takes no email address as the name: %s',
+    async (name) => {
+      await openApp();
+      await signIn(NEW_ADDRESS);
+      await onboarding();
+      const update = jest.spyOn(profiles, 'updateProfile');
+      await type('Name', name);
+
+      await press('button', 'Continue');
+
+      expect(screen.getByText(/not an email address/)).toBeOnTheScreen();
+      expect(update).not.toHaveBeenCalled();
+      expect(screen).toHavePathname('/onboarding');
+    },
+  );
+
   const dayMessage = /Write a day and a month that exist/;
   const yearMessage = /Check the year: four digits, from 1905/;
 

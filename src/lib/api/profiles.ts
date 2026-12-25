@@ -1,16 +1,18 @@
 import { z } from 'zod';
 
 import { DISPLAY_NAME_MAX_LENGTH } from '@/lib/constants';
+import { hasEmailAddress } from '@/lib/profileForm';
 
 import { ApiError } from './errors';
-import { parseInput, text } from './input';
+import { parseInput, requiredText } from './input';
 import { canSeeProfile } from './mock/rules';
 import { request } from './mock/server';
 import type { Profile } from './types';
 
 const profileChanges = z
   .object({
-    display_name: text(DISPLAY_NAME_MAX_LENGTH),
+    // The database takes any text: that a name is no email address is checked here only.
+    display_name: requiredText(DISPLAY_NAME_MAX_LENGTH).refine((name) => !hasEmailAddress(name)),
     birthday: z.iso.date().nullable(),
   })
   .partial();

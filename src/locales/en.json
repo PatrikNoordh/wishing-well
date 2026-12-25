@@ -393,7 +393,8 @@
     "birthdayInvalid": "Write a day and a month that exist, or leave all three empty.",
     "privacy": "Everything you add is yours alone until you choose to share it.",
     "continue": "Continue",
-    "yearInvalid": "Check the year: four digits, from {{min}} up to today, and one that has that day. Or leave it empty."
+    "yearInvalid": "Check the year: four digits, from {{min}} up to today, and one that has that day. Or leave it empty.",
+    "nameEmail": "Write a name, not an email address. Others see it."
   },
   "me": {
     "noBirthday": "No birthday added.",
