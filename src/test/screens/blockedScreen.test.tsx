@@ -9,6 +9,7 @@ import { PEOPLE } from '@/lib/api/mock/seed';
 import { mock } from '@/lib/api/mock/server';
 import { i18n } from '@/lib/i18n';
 
+import { askToBlock, confirmBlock } from '../helpers/block';
 import { button, openAs, words } from '../helpers/screenQueries';
 import { freshApp, press } from '../helpers/setupScreens';
 import { holdNextRead } from '../helpers/slowReads';
@@ -191,5 +192,51 @@ describe('"Blocked"', () => {
     mock.network = 'online';
     await press('button', 'Try again');
     await waitFor(() => expect(screen.getByText('Bo')).toBeOnTheScreen());
+  });
+});
+
+// The read of the names that follows may be slow, or fail: nothing old is said meanwhile.
+describe('"Blocked" before it has been read again', () => {
+  const empty = 'You have not blocked anyone.';
+  const openAgain = async () => {
+    await act(async () => router.push('/blocked'));
+    await settle();
+  };
+
+  it('never says that nobody is blocked right after a "Block"', async () => {
+    await openAs(owner, `/person/${bo.id}`);
+    await settle();
+    // The first answer: nobody, read while nobody was blocked.
+    await openAgain();
+    expect(screen.getByText(empty)).toBeOnTheScreen();
+    await act(async () => router.back());
+    holdNextRead(blocksApi, 'fetchBlockedPeople');
+
+    await askToBlock('Bo');
+    await confirmBlock();
+    await settle();
+    expect(blocked()).toEqual([bo.id]);
+    await openAgain();
+
+    expect(screen.queryByText(empty)).toBeNull();
+    expect(screen.getByRole('progressbar', { name: 'Loading' })).toBeOnTheScreen();
+  });
+
+  it('shows no name that "Unblock" has let in again', async () => {
+    block(bo.id);
+    const read = holdNextRead(blocksApi, 'fetchBlockedPeople');
+    await openAs(owner, '/blocked');
+    await settle();
+    read.arrive();
+    await settle();
+    expect(screen.getByText('Bo')).toBeOnTheScreen();
+
+    read.holdAgain();
+    await ask('Bo');
+    await confirm();
+    await settle();
+
+    expect(blocked()).toEqual([]);
+    expect(screen.queryByText('Bo')).toBeNull();
   });
 });
