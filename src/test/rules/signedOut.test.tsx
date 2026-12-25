@@ -20,6 +20,7 @@ const ROUTES = [
   ['/people', () => '/people'],
   ['/reserved', () => '/reserved'],
   ['/add', () => '/add'],
+  ['/welcome', () => '/welcome'],
   ['/developer', () => '/developer'],
   ['a wish', () => `/wish/${seededId('Sofa')}`],
   ['a wish to edit', () => `/edit/${seededId('Sofa')}`],

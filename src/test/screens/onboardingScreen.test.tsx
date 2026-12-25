@@ -186,6 +186,8 @@ describe('the first sign-in', () => {
 
     await act(async () => router.navigate('/people'));
     expect(screen).toHavePathname('/onboarding');
+    await act(async () => router.navigate('/welcome'));
+    expect(screen).toHavePathname('/onboarding');
 
     await press('button', 'Log out');
     expect(await screen.findByRole('button', { name: 'Send code' })).toBeOnTheScreen();
