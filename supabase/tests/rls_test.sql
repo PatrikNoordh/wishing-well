@@ -1095,7 +1095,7 @@ begin
   raise notice 'OK 44: the tables a reservation reaches are read column by column, and no column is forgotten';
 end $$;
 
--- Who is signed in reads the columns of a row, and nothing else about it. The owner here is F.
+-- Who is signed in selects the columns of a row, and none of its system columns. The owner here is F.
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000f01","role":"authenticated"}', true);
 do $$
@@ -1140,7 +1140,7 @@ select count(*) from ended;
 do $$ begin
   assert not exists (select 1 from public.wishes where title = 'Ball')
     and not exists (select 1 from public.connections), 'a delete did not go through';
-  raise notice 'OK 45: signed in, only the columns of a row can be read, and reading, changing and deleting still work';
+  raise notice 'OK 45: signed in, the columns of a row are read and no system column, and reading, changing and deleting still work';
 end $$;
 
 rollback;
