@@ -29,12 +29,12 @@ The profile avatar in the header of **Wishes** also opens **Me**. Icons come fro
 - Until the backend exists, any six digits work, no email is sent, `anna@example.com` (and the other made-up names) is that person and any other address is a new one.
 
 ### Onboarding (first sign-in)
-- "What's your name?" (display name, required), birthday (optional, year optional), then one sentence: "Everything you add is yours alone until you choose to share it." Then "Continue", on to the welcome (or to the link that was opened). "Log out" leaves it.
+- "What's your name?" (display name, required), birthday (optional, year optional), then two sentences: "Your wishes are yours alone until you choose to share them. Your contacts see your name and birthday." Then "Continue", on to the welcome (or to the link that was opened). "Log out" leaves it.
 - Birthday is day, month and an optional year. The day must exist. A year has four digits, from 1905, and does not lie ahead; a wrong year gets its own message. The three fields are side by side, or under each other when the text is large.
 - A name is required, has to show something (spaces and invisible characters alone are no name) and is never an email address: one with an address in it is refused ("Write a name, not an email address. Others see it.").
 
 ### Welcome (after the first sign-in)
-- "Welcome to Wishing Well" and four short points: a photo of what you want lands on your list; a wish is private until you share it, or a list it is in; contacts, and anyone who can see one of my lists, see my name and birthday without a share; someone I share a wish with can choose "I'll buy it", and I never see that.
+- "Welcome to Wishing Well" and three short points: a photo of what you want lands on your list; anyone who can see one of my lists also sees my name and birthday (onboarding has just said it of contacts, and that wishes are mine until shared); someone I share a wish with can choose "I'll buy it", and I never see that.
 - "Snap something" opens the camera in the welcome's place, so going back from there leads to "All". "Skip" and the phone's back lead to "All". The camera is asked for only once it is opened.
 - With onboarding that is two screens, and then the camera. Nothing on the phone remembers that the welcome was shown: only saving the first name leads to it, so it comes once. Someone who came by an invite or a list link goes to the link and gets no welcome.
 

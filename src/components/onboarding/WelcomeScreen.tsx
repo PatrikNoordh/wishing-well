@@ -1,6 +1,5 @@
 import { useRouter } from 'expo-router';
 import Camera from 'lucide-react-native/icons/camera';
-import Lock from 'lucide-react-native/icons/lock';
 import ShoppingBag from 'lucide-react-native/icons/shopping-bag';
 import User from 'lucide-react-native/icons/user';
 import { useTranslation } from 'react-i18next';
@@ -17,7 +16,6 @@ import { useAppTheme } from '@/theme/useAppTheme';
 
 const POINTS = [
   { icon: Camera, text: 'welcome.snap' },
-  { icon: Lock, text: 'welcome.private' },
   { icon: User, text: 'welcome.profile' },
   { icon: ShoppingBag, text: 'welcome.reserve' },
 ] as const;

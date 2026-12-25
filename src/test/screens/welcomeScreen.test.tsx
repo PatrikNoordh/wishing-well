@@ -53,10 +53,11 @@ describe('the welcome', () => {
 
     expect(screen).toHavePathname('/welcome');
     expect(screen.getByText(/it lands on your list/)).toBeOnTheScreen();
-    expect(screen.getByText(/A wish is private until you share it/)).toBeOnTheScreen();
     expect(
-      screen.getByText(/Your contacts see your name, and your birthday if you added it/),
+      screen.getByText('Anyone who can see one of your lists also sees your name and birthday.'),
     ).toBeOnTheScreen();
+    // Said on the screen before.
+    expect(screen.queryByText(/private until|Your contacts see/)).toBeNull();
     expect(screen.getByText(/You never see that/)).toBeOnTheScreen();
     expect(picker.requestCameraPermissionsAsync).not.toHaveBeenCalled();
   });

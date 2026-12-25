@@ -393,7 +393,7 @@
     "month": "Månad",
     "year": "År (valfritt)",
     "birthdayInvalid": "Skriv en dag och en månad som finns, eller lämna alla tre tomma.",
-    "privacy": "Allt du lägger till är bara ditt tills du väljer att dela det.",
+    "privacy": "Dina önskningar är bara dina tills du väljer att dela dem. Dina kontakter ser ditt namn och din födelsedag.",
     "continue": "Fortsätt",
     "yearInvalid": "Kolla året: fyra siffror, från {{min}} fram till i dag, och ett år där dagen finns. Eller lämna det tomt.",
     "nameEmail": "Skriv ett namn, inte en e-postadress. Andra ser det."
@@ -401,8 +401,7 @@
   "welcome": {
     "title": "Välkommen till Wishing Well",
     "snap": "Fota något du vill ha, så hamnar det på din lista.",
-    "private": "En önskan är privat tills du delar den, eller en lista den finns i.",
-    "profile": "Dina kontakter ser ditt namn, och din födelsedag om du har lagt till den, utan att du delar något. Det gör också alla som kan se någon av dina listor.",
+    "profile": "Alla som kan se någon av dina listor ser också ditt namn och din födelsedag.",
     "reserve": "Den du delar en önskan med kan välja ”Jag köper den”. Det ser du aldrig.",
     "skip": "Hoppa över"
   },

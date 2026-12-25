@@ -26,7 +26,7 @@ The first users are one family and their friends, all on Android. iPhone users f
 
 ### Wishes, categories and sharing
 - **R7** One long main list, "All", with every wish, and categories (Christmas, Birthday, Home decor, Kitchen, Garden, my own) to filter it. A wish can be in several categories.
-- **R8** Everything is private until I share it.
+- **R8** Every wish and list is private until I share it. My name and birthday are seen by my contacts and by whoever can see a list of mine.
 - **R9** Share "All" or a category with all my contacts in one tap, or with chosen contacts. They see the list and every wish in it, also ones added later.
 - **R10** Override a single wish: only chosen contacts, or only me. The override wins over every list.
 - **R11** Nobody sees the name of a list that is not shared with them.

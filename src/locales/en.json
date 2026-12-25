@@ -393,7 +393,7 @@
     "month": "Month",
     "year": "Year (optional)",
     "birthdayInvalid": "Write a day and a month that exist, or leave all three empty.",
-    "privacy": "Everything you add is yours alone until you choose to share it.",
+    "privacy": "Your wishes are yours alone until you choose to share them. Your contacts see your name and birthday.",
     "continue": "Continue",
     "yearInvalid": "Check the year: four digits, from {{min}} up to today, and one that has that day. Or leave it empty.",
     "nameEmail": "Write a name, not an email address. Others see it."
@@ -401,8 +401,7 @@
   "welcome": {
     "title": "Welcome to Wishing Well",
     "snap": "Snap something you want, and it lands on your list.",
-    "private": "A wish is private until you share it, or a list it is in.",
-    "profile": "Your contacts see your name, and your birthday if you added it, without you sharing anything. So does anyone who can see one of your lists.",
+    "profile": "Anyone who can see one of your lists also sees your name and birthday.",
     "reserve": "Someone you share a wish with can choose “I'll buy it”. You never see that.",
     "skip": "Skip"
   },

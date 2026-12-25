@@ -45,7 +45,9 @@ describe('the first sign-in', () => {
     expect(await onboarding()).toBeOnTheScreen();
     expect(screen).toHavePathname('/onboarding');
     expect(
-      screen.getByText('Everything you add is yours alone until you choose to share it.'),
+      screen.getByText(
+        'Your wishes are yours alone until you choose to share them. Your contacts see your name and birthday.',
+      ),
     ).toBeOnTheScreen();
 
     await finishOnboarding('  Eve  ');
