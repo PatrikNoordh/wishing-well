@@ -349,8 +349,8 @@ expect "45: I'll buy it while the owner's account is going waits before the cont
 
 # ------------------------------------------------------------------ what the owner can read
 # Not two at once, but it takes what one transaction cannot show: reserving and "Undo" are
-# committed, and nothing Anna can read is different afterwards. Every column of every table,
-# the hidden ones too, or that it is refused, and what her own functions answer.
+# committed, and compared before and after: the value of every column of every table as Anna
+# selects it, the system columns too, or that it is refused, and what her own functions answer.
 owner_reads() {
   do_as $A "do \$\$
     declare t record; c record; v text;
@@ -394,9 +394,9 @@ owner_reads >"$tmp/undone"
 grep -q "wishes.title = Lamp,Vase" "$tmp/before" || { cat "$tmp/before" >&2; exit 1; }
 for after in reserved undone; do
   if diff "$tmp/before" "$tmp/$after" >"$tmp/diff"; then
-    ok "46 ($after): nothing the owner can read has changed"
+    ok "46 ($after): the owner's columns and functions answer as before"
   else
-    fail "46 ($after): the owner can read a change: $(grep '^>' "$tmp/diff" | sed 's/^> NOTICE:  //; s/ = .*//' | tr '\n' ' ')"
+    fail "46 ($after): the owner is answered differently: $(grep '^>' "$tmp/diff" | sed 's/^> NOTICE:  //; s/ = .*//' | tr '\n' ' ')"
   fi
 done
 

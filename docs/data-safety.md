@@ -87,7 +87,7 @@ One phone can meet the message still: if a wish's photo is written to it while "
 
 Every table in `public` has RLS on. `anon` has no privilege on any of them (check 2).
 
-**Rule for migrations: `profiles`, `connections` and `wishes` are read by named columns.** `authenticated` has `select` on each of their columns and never on the whole table, so nothing about a row beyond its own columns can be read. A migration that adds a column to one of them grants `select` on it in the same migration, and no migration grants the whole table again. The same goes for any table a new foreign key on `reservations` points at. `rls_test.sql` checks 44 and 45 fail otherwise, and race 46 checks that reserving and "Undo" change nothing the owner can read.
+**Rule for migrations: `profiles`, `connections` and `wishes` are read by named columns.** `authenticated` has `select` on each of their columns by name and never on the whole table. A migration that adds a column to one of them grants `select` on it in the same migration, and no migration grants the whole table again. The same goes for any table a new foreign key on `reservations` points at. `rls_test.sql` checks 44 and 45 fail otherwise. Race 46 compares, before a reservation, after it and after "Undo", the column values the owner can select and what the owner's own functions answer.
 
 | Table | Policies | `authenticated` may | Column grants (insert / update) |
 |---|---|---|---|
@@ -184,7 +184,7 @@ Each runs past RLS to answer one question about the caller, or to do one control
 | Try to reserve (refused only if taken?) | insert is refused for the owner before the unique key is checked, also with `on conflict do nothing` | check 20 |
 | Delete a reservation and count rows | delete only by the reserver | check 20 |
 | A column or count on `wishes` | there is none | schema review (`/wish-data-safety full`) |
-| Something about one's own rows other than their columns | `profiles`, `connections` and `wishes` are granted by named columns (§ 2) | checks 44, 45; race 46 |
+| Selecting more of a row of one's own than its columns | `profiles`, `connections` and `wishes` are granted by named columns (§ 2) | checks 44, 45; race 46 |
 | A cached query in the app after switching accounts | query keys include the user id; a switch of person and a sign-out clear the cache and remount the screens | `src/test/rules/switchPerson.test.tsx`, `src/test/rules/logOut.test.tsx`, `src/lib/queryKeys.test.ts` (on mock data); WISH-7 AC4, WISH-16 AC4 |
 | The app reads reservations, or offers one, on the owner's own wish, reached by their own list link or own person address | Both addresses lead to the owner's own wishes (`src/app/person/[id].tsx`, `ListLinkScreen`), which read no reservations; `PersonScreen` renders no reserve control on a wish of the signed-in person | `src/test/screens/listLinkScreen.test.tsx`, `src/test/screens/personScreen.test.tsx` (on mock data) |
 | Deleting a reserved wish warns, takes longer or reads differently | the same question, requests and result for every wish, and the same message if it fails; the reservation goes by cascade, unseen | `src/test/rules/deleteReserved.test.tsx` compares the words on screen and the requests (on mock data) |
