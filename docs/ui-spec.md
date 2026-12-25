@@ -160,6 +160,7 @@ The profile avatar in the header of **Wishes** also opens **Me**. Icons come fro
 - Large photo, title, price and shop, the note, "Open in shop" (also for a link that starts with `http`, as on my own wish), and then "I'll buy it", "You're buying it" with "Undo", or "Reserved", as on the card. Note and link can be read before reserving. A missing part leaves no gap.
 - No glass label and no categories: nothing says who else sees it, which lists it is in or that anything is hidden.
 - A wish that cannot be seen, for whatever reason (taken back, deleted, blocked, no longer a contact, never shared, no such address): "This wish cannot be shown.", with no title above it and the same "Back".
+- A press that is refused is told on this screen also when the wish has turned into "This wish cannot be shown." by then ("You can no longer do that."), in the same words whatever the reason. After the screen is left it is not told (WISH-16).
 - My own wish at this address goes to "A wish (mine)", before anything about reservations is asked for.
 - Loading, an error with "Try again", and the note above what was loaded before when reading again fails. It is read again when shown again, when the app comes to the front and on a pull. A second press on a card does not open it twice.
 

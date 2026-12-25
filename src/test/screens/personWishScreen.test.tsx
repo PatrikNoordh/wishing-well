@@ -482,6 +482,25 @@ describe('an address opened by someone who may not', () => {
   });
 });
 
+describe('another wish in the same screen', () => {
+  it('takes nothing over from the one before', async () => {
+    await open(contact, 'Reading lamp');
+    mock.db.reservations.push({
+      wish_id: seededId('Reading lamp'),
+      reserved_by: otherContact.id,
+      created_at: '',
+    });
+    await press('button', "I'll buy it: Reading lamp");
+    await settle();
+    expect(screen.getByText('Someone got there first')).toBeOnTheScreen();
+
+    await act(async () => router.setParams({ id: seededId('Coffee grinder') }));
+    await settle();
+
+    expect(screen.queryByText('Someone got there first')).toBeNull();
+  });
+});
+
 describe('reading again', () => {
   it('happens when the screen is shown again', async () => {
     await open(contact, 'Reading lamp');
