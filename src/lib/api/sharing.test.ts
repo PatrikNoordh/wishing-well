@@ -399,6 +399,16 @@ describe('reservations', () => {
     await expect(reserveWish(sofa)).rejects.toEqual(code('not_allowed'));
   });
 
+  it('"Undo" removes your reservation on the wish named, and no other', async () => {
+    const { lamp, book, intimate } = await reserved();
+    as(B);
+    await unreserveWish(book);
+    expect((await fetchMyReservations()).map((r) => r.wish_id)).toEqual([intimate]);
+    expect((await fetchReservations(A)).map((r) => r.wish_id).sort()).toEqual(
+      [lamp, intimate].sort(),
+    );
+  });
+
   it('answers nothing about your own wishes, also with a row written past the API', async () => {
     const { lamp } = await sharedAll();
     mock.db.reservations.push({ wish_id: lamp, reserved_by: A, created_at: now() });
