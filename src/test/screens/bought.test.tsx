@@ -254,6 +254,19 @@ describe('"Bought"', () => {
     expect(screen.getByText(NOT_SAVED)).toBeOnTheScreen();
   });
 
+  it('says so when the read fails at the press that takes a tick away', async () => {
+    await openReserved();
+    await mark('Cookbook');
+    jest.spyOn(Storage, 'getItemSync').mockImplementationOnce(() => {
+      throw new Error('unreadable');
+    });
+
+    await mark('Cookbook');
+
+    expect(screen.getByText(NOT_SAVED)).toBeOnTheScreen();
+    expect(box('Cookbook')).toBeChecked();
+  });
+
   it('keeps the box ticked when an untick cannot be saved', async () => {
     await openReserved();
     await mark('Cookbook');
