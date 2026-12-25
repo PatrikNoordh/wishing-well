@@ -26,7 +26,7 @@ it('cancels and makes anew what is looked at, and leaves alone what is not', asy
     () => {},
   );
   void client.prefetchQuery({ queryKey: ['unseen'], queryFn: unseen.read });
-  await renderHook(() => useReadOnForeground(client));
+  const { unmount } = await renderHook(() => useReadOnForeground(client));
 
   await act(async () => jest.mocked(AppState.addEventListener).mock.lastCall![1]('active'));
   await act(() => jest.advanceTimersByTimeAsync(2000));
@@ -35,6 +35,8 @@ it('cancels and makes anew what is looked at, and leaves alone what is not', asy
   expect(client.getQueryData(['seen'])).toBe(2);
   expect(unseen.calls()).toBe(1);
   expect(client.getQueryData(['unseen'])).toBe(1);
+  await unmount();
+  expect(jest.mocked(AppState.addEventListener).mock.results[0].value.remove).toHaveBeenCalled();
   stop();
   client.clear();
 });
