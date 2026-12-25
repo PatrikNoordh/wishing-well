@@ -150,17 +150,20 @@ The profile avatar in the header of **Wishes** also opens **Me**. Icons come fro
 ### A person
 - Name, birthday ("Birthday in 12 days"). The count follows the date: at midnight also while the screen is open, and when the app or the screen is shown again.
 - **"All I can see"** and chips for the categories shared with me. Nothing hints at what I cannot see.
-- Cards with photo, title, price, shop and **"Reserved"** or **"I'll buy it"**. My own reservation shows "You're buying it" and "Undo". If someone else reserved it a moment earlier: "Someone got there first".
-- The reserve buttons are off while a reservation is on its way and until what is taken has been read again, also when that read fails.
+- Cards with photo, title, price, shop and **"Reserved"** or **"I'll buy it"**. My own reservation shows "You're buying it" and "Undo". When the person who has it is my own contact, the card says "Reserved by Bo"; for anyone else, someone who came by a list link or a person across a block too, it says "Reserved" and nothing more. If someone else reserved it a moment earlier: "Someone got there first".
+- The reserve buttons are off while a reservation is on its way and until what is taken has been read again, also when that read fails. Two presses before the screen is drawn again write once.
+- What changed is announced once, with the wish's name ("You're buying “Reading lamp”", "You're no longer buying “Reading lamp”"), and "I'll buy it" and "Undo" are one button, so a screen reader stays on it.
+- A press that is refused or fails is told in a toast: the reason on the screen itself, and after it is left with the wish's name too ("“Reading lamp” was not reserved. Someone got there first", "It could not be confirmed that you are buying “Reading lamp”. No network. …"). Never to whoever signs in next.
+- "Someone got there first" is never said of my own reservation, made a moment ago or on my other phone. A press whose answer was lost, or that finds it already mine, is checked against what is taken first: if it is so, nothing is said but the usual announcement.
 - Someone who cannot be seen, for whatever reason: "This person cannot be shown." Nothing shared: "Nothing here yet." and "What Bo shares with you shows up here." An empty category, or an empty list opened by link, says "Nothing here yet." only.
 - My own page is "All": a link or an address that leads to myself goes there.
 
 ### Someone's wish
 - Opens from its card on a person's page and on a list opened by link, and from its row on Reserved. The card and "I'll buy it" are two controls of their own; "Open in shop" on Reserved too.
-- Large photo, title, price and shop, the note, "Open in shop" (also for a link that starts with `http`, as on my own wish), and then "I'll buy it", "You're buying it" with "Undo", or "Reserved", as on the card. Note and link can be read before reserving. A missing part leaves no gap.
+- Large photo, title, price and shop, the note, "Open in shop" (also for a link that starts with `http`, as on my own wish), and then "I'll buy it", "You're buying it" with "Undo", or "Reserved" (with the name of a contact of mine), as on the card. Note and link can be read before reserving. A missing part leaves no gap.
 - No glass label and no categories: nothing says who else sees it, which lists it is in or that anything is hidden.
 - A wish that cannot be seen, for whatever reason (taken back, deleted, blocked, no longer a contact, never shared, no such address): "This wish cannot be shown.", with no title above it and the same "Back".
-- A press that is refused is told on this screen also when the wish has turned into "This wish cannot be shown." by then ("You can no longer do that."), in the same words whatever the reason. After the screen is left it is not told (WISH-16).
+- A press that is refused is told on this screen also when the wish has turned into "This wish cannot be shown." by then ("You can no longer do that."), in the same words whatever the reason. Announcements and what is told after the screen is left are as on the card.
 - My own wish at this address goes to "A wish (mine)", before anything about reservations is asked for.
 - Loading, an error with "Try again", and the note above what was loaded before when reading again fails. It is read again when shown again, when the app comes to the front and on a pull. A second press on a card does not open it twice.
 
@@ -203,6 +206,7 @@ The same words for the same things, in both languages. Docs, tickets, PRs and co
 | People | Folk |
 | Reserved (the tab) | Reserverat |
 | Reserved (on a card) | Reserverad |
+| Reserved by … | Reserverad av … |
 | Me | Jag |
 | Add | Lägg till |
 | Share | Dela |
