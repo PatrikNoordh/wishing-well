@@ -20,6 +20,7 @@ import { typography } from '@/theme/typography';
 import { useAppTheme } from '@/theme/useAppTheme';
 
 import { InviteButton } from './InviteButton';
+import { OpenedLists } from './OpenedLists';
 import { OpenInviteRow } from './OpenInviteRow';
 import { PasteLinkForm } from './PasteLinkForm';
 import { useBirthdayText } from './useBirthdayText';
@@ -53,29 +54,7 @@ export function PeopleScreen() {
     const byLink = openedLists.data.filter(
       ({ owner }) => !contacts.data.some(({ person }) => person.id === owner.id),
     );
-    const linked = byLink.length > 0 && (
-      <>
-        <Text accessibilityRole="header" style={[styles.heading, { color: colors.ink }]}>
-          {t('people.openedByLink')}
-        </Text>
-        <Card padded>
-          {byLink.map(({ list, owner }) => (
-            <ListRow
-              key={list.id}
-              title={owner.display_name}
-              subtitle={list.title ?? t('wishes.main')}
-              leading={<Avatar name={owner.display_name} id={owner.id} />}
-              onPress={() =>
-                router.navigate({
-                  pathname: '/person/[id]',
-                  params: { id: owner.id, list: list.id },
-                })
-              }
-            />
-          ))}
-        </Card>
-      </>
-    );
+    const linked = byLink.length > 0 && <OpenedLists lists={byLink} />;
     const nobody = contacts.data.length === 0;
     return (
       <>
