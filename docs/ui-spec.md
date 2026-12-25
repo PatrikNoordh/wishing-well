@@ -29,9 +29,14 @@ The profile avatar in the header of **Wishes** also opens **Me**. Icons come fro
 - Until the backend exists, any six digits work, no email is sent, `anna@example.com` (and the other made-up names) is that person and any other address is a new one.
 
 ### Onboarding (first sign-in)
-- "What's your name?" (display name, required), birthday (optional, year optional), then one sentence: "Everything you add is yours alone until you choose to share it." Then "Continue", and straight to the camera (or to the link that was opened). "Log out" leaves it.
+- "What's your name?" (display name, required), birthday (optional, year optional), then one sentence: "Everything you add is yours alone until you choose to share it." Then "Continue", on to the welcome (or to the link that was opened). "Log out" leaves it.
 - Birthday is day, month and an optional year. The day must exist. A year has four digits, from 1905, and does not lie ahead; a wrong year gets its own message. The three fields are side by side, or under each other when the text is large.
 - A name is required, has to show something (spaces and invisible characters alone are no name) and is never an email address: one with an address in it is refused ("Write a name, not an email address. Others see it.").
+
+### Welcome (after the first sign-in)
+- "Welcome to Wishing Well" and four short points: a photo of what you want lands on your list; a wish is private until you share it, or a list it is in; contacts, and anyone who can see one of my lists, see my name and birthday without a share; someone I share a wish with can choose "I'll buy it", and I never see that.
+- "Snap something" opens the camera in the welcome's place, so going back from there leads to "All". "Skip" and the phone's back lead to "All". The camera is asked for only once it is opened.
+- With onboarding that is two screens, and then the camera. Nothing on the phone remembers that the welcome was shown: only saving the first name leads to it, so it comes once. Someone who came by an invite or a list link goes to the link and gets no welcome.
 
 ### An address no screen has
 - Such as an invite or a list link without its code, signed in or out: "There is nothing at this address." in the app's language, with "Back", which leads to the start screen, or to the way in for someone signed out or not set up.
@@ -48,7 +53,7 @@ The profile avatar in the header of **Wishes** also opens **Me**. Icons come fro
 ### A category (mine)
 - The same grid filtered to the category, with the category's own sharing line and "Share".
 - Beside the name, a menu button ("Options for Christmas") with "Rename" and "Delete category", the same menu as a long-press on the chip, with "Share" first. "Delete category" asks first ("Delete “Christmas”?", "The category is removed. Its wishes stay in All.", with "and its link stops working" for a list shared by link). The sharing is read again for the question; while it is not known, it says "If it is shared by link, the link stops working."
-- "Choose wishes": every wish of mine with a checkbox, applied on "Done"; closing changes nothing. For a shared category the sheet says above "Done" what the category gives ("After “Done”, this category lets all your contacts see the wishes you check."). A wish with its own choice says so. The wishes give way to that line and any error, which are never squeezed. At a large font, where one card fits in a row, and after an error, both lie over the wishes and scroll with them, whole, so "Done" stays in reach.
+- "Choose wishes": every wish of mine with a checkbox, applied on "Done"; closing changes nothing. With no wishes at all: "No wishes yet. Close this and press “Snap something”." For a shared category the sheet says above "Done" what the category gives ("After “Done”, this category lets all your contacts see the wishes you check."). A wish with its own choice says so. The wishes give way to that line and any error, which are never squeezed. At a large font, where one card fits in a row, and after an error, both lie over the wishes and scroll with them, whole, so "Done" stays in reach.
 
 ### New category and Rename
 - A sheet with "Name" (required, at most 60) and "Save". Two categories cannot have the same name, whatever the case of the letters, and none can be called "All", in either language, whichever the app is in. "Rename" to a name that another phone has just taken is refused with the same words.
@@ -58,7 +63,7 @@ The profile avatar in the header of **Wishes** also opens **Me**. Icons come fro
 
 ### Share (for "All" or a category)
 - Opens from the sharing line, from "Share" under it, and from a category's menu.
-- "Only me" (default) · "All my contacts" (one tap chooses them all) · "Chosen people" (checkboxes for my contacts, under it) · "Anyone with the link".
+- "Only me" (default) · "All my contacts" (one tap chooses them all) · "Chosen people" (checkboxes for my contacts, under it; without any: "No contacts yet." and "Invite someone with “Invite” on People.", as also under "Only chosen people" on a wish) · "Anyone with the link".
 - Nothing is written before "Done", and closing changes nothing. Until the sheet has read the sharing, the contacts and any earlier choice of people no choice is claimed and none can be made: the options and people are disabled, and announced so. The same while it reads again, such as after a reconnect. A choice already tapped stays, and "Done" waits for the read. After a failed read there is "Try again", and the sheet can always be closed. An earlier choice of people is shown ticked when "Chosen people" is chosen again.
 - "Chosen people" with nobody checked cannot be saved ("Check at least one person, or choose “Only me”.").
 - The sheet never claims fewer people than can see the wishes. Under "All" it says that "All" holds every wish. Under a category it says who sees "All", and so these wishes too. Under either, whichever choice is made, it says when others also see some wishes, through a shared category or a wish's own choice, and only then. "Done" waits until all of that is read.
@@ -114,7 +119,7 @@ The profile avatar in the header of **Wishes** also opens **Me**. Icons come fro
 3. From epic 5: "Looking for prices…" while the AI works; then a sheet **"Is this right?"** with the suggested name and offers. One tap accepts; everything can be edited; "Search yourself" opens the browser.
 
 ### People
-- "Invite", my contacts, my open invites (with "Revoke"), and a field, "A link someone sent you", with "Open link".
+- "Invite", my contacts, my open invites (with "Revoke"), and a field, "A link someone sent you", with "Open link". With no contacts: "No contacts yet." and "Press “Invite” and send the link to someone you know."
 - "Invite" makes an invite and opens the share sheet with a few words and `wishingwell://invite/<code>`. It works once, for at most 7 days. Without network it says that no invite was shared. No share sheet comes up if People has been left meanwhile; that is said instead.
 - "Revoke" removes the invite without a question, and its link stops working. If it had already been accepted, the new contact shows.
 - The field takes a pasted invite or list link, also with the message around it, for chat apps that do not make the link tappable. A link may be followed by punctuation, "…", invisible characters or the marks chat apps use for bold and code, and a good link after a broken one is found. A code in capitals is not taken: codes are made and compared in lower case. Anything else: "Paste an invite or list link from Wishing Well."
@@ -146,7 +151,7 @@ The profile avatar in the header of **Wishes** also opens **Me**. Icons come fro
 - **"All I can see"** and chips for the categories shared with me. Nothing hints at what I cannot see.
 - Cards with photo, title, price, shop and **"Reserved"** or **"I'll buy it"**. My own reservation shows "You're buying it" and "Undo". If someone else reserved it a moment earlier: "Someone got there first".
 - The reserve buttons are off while a reservation is on its way and until what is taken has been read again, also when that read fails.
-- Someone who cannot be seen, for whatever reason: "This person cannot be shown." Nothing shared: "Nothing here yet."
+- Someone who cannot be seen, for whatever reason: "This person cannot be shown." Nothing shared: "Nothing here yet." and "What Bo shares with you shows up here."
 - My own page is "All": a link or an address that leads to myself goes there.
 
 ### Reserved
@@ -309,6 +314,9 @@ The same words for the same things, in both languages. Docs, tickets, PRs and co
 | Checking who will see it when you save… | Kollar vem som ser den när du sparar… |
 | Who will see it when you save is not known right now. | Vem som ser den när du sparar är okänt just nu. |
 | Nothing here yet. | Inget här än. |
+| What … shares with you shows up here. | Det … delar med dig visas här. |
+| Welcome to Wishing Well | Välkommen till Wishing Well |
+| Skip | Hoppa över |
 | This person cannot be shown. | Den här personen går inte att visa. |
 | No contacts yet. | Inga kontakter än. |
 | Open invites / Invite link / Valid until … | Väntande inbjudningar / Inbjudningslänk / Gäller till … |
