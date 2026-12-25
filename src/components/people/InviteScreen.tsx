@@ -11,7 +11,7 @@ import { ReadNotice } from '@/components/ui/ReadNotice';
 import { Screen } from '@/components/ui/Screen';
 import { useNotice } from '@/contexts/NoticeContext';
 import { useGoBack } from '@/hooks/useGoBack';
-import { useAcceptInvite, useInvitePreview, useInvites } from '@/hooks/useInvites';
+import { useAcceptInvite, useInvitePreview, useInvitesReadFromNow } from '@/hooks/useInvites';
 import { useIsInFront } from '@/hooks/useIsInFront';
 import { ApiError, errorKey } from '@/lib/api/errors';
 import { typography } from '@/theme/typography';
@@ -38,7 +38,7 @@ export function InviteScreen({ code }: { code: string }) {
   const tell = useNotice();
   const isInFront = useIsInFront();
   // My own open invites: the preview does not say whose an invite is.
-  const invites = useInvites();
+  const invites = useInvitesReadFromNow();
   const preview = useInvitePreview(code);
   const accept = useAcceptInvite();
   // Whether the question has been up, which it only is once the invite is known not to be my
