@@ -131,6 +131,7 @@ All security rests on this. Above all: nothing is seen by someone it was not sha
 - [ ] AC4: `@supabase/supabase-js` added, client in `src/lib/supabase/client.ts` reading `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY`, session stored as in Supabase's Expo guide
 - [ ] AC5: Types generated into `src/lib/supabase/types.ts`
 - [ ] AC6: Database errors (the codes in `docs/error-codes.md`) map to translated messages through one helper, with a test
+- [ ] AC8: With the real project, signed in as the owner and through the API: a reserved and a free wish give the same answers, counts and headers, and query plans are not served
 
 Moved: AC7 (names for "Opened by") to WISH-39.
 

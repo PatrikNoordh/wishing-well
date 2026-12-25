@@ -127,7 +127,7 @@ Each runs past RLS to answer one question about the caller, or to do one control
 | `blocked_people()` | The id and current name, never the birthday, of each the caller has blocked | `authenticated` (check 37) |
 | `reservations_of(owner)` | The reservations on that person's wishes: the caller's own, also on a wish no longer shared with them, and the others' on wishes the caller `can_view_wish`. Nothing when asked about yourself or nobody | `authenticated` (checks 18, 19, 47–52) |
 | `my_reservations()` | What the caller has reserved, also on a wish no longer shared with them | `authenticated` (checks 18, 19, 47–51) |
-| `unreserve_wish(wish)` | Removes the caller's own reservation on the wish. Anything else, or no such wish, answers the same: nothing | `authenticated` (checks 20, 21, 47, 49–52; race 46) |
+| `unreserve_wish(wish)` | Removes the caller's own reservation on the wish. Anything else, or no such wish, answers the same: nothing | `authenticated` (checks 20, 21, 47, 49–52; races 46, 47) |
 | `lock_pair(a, b)` | One lock for two people until the transaction ends | nobody directly (check 39) |
 | `hold_contact(a, b)` | Are the two contacts? Holds both profiles, then the contact, until the transaction ends, so that neither an account deletion nor the end of the contact goes past whoever asked | nobody directly (check 42) |
 | `regenerate_list_link(list)` | Owner only (`not_allowed`); gives the list a new code and clears all access (`list_not_shared_by_link` if not shared by link) | `authenticated` (check 29) |
@@ -182,6 +182,8 @@ Each runs past RLS to answer one question about the caller, or to do one control
 | The refusal of a choice tells the owner that the person has blocked them | `list_shares_guard` and `wish_audience_guard` refuse with the policy's own message, the same as for someone who was never a contact | check 41 |
 
 ### The owner never learns a wish is reserved
+
+**What the promise covers (decided 2026-12-25):** everything a person can do with their account, through the app and its API. SQL run straight against the database is outside it, as a signed-in person reaches the database only through the API.
 
 | Way the owner could find out | Guard | Test |
 |---|---|---|
