@@ -4,7 +4,7 @@
 
 A wish-list app for Android and iPhone. See something you want, take a photo, and it lands on your list. The app works out what it is and which online shops sell it, cheapest first. You choose who sees what, like sharing in Google Docs: your partner, your family, a friend. They can reserve a gift so nobody buys the same thing twice — and you never see what has been reserved.
 
-> **Status:** epic 0 (foundation) in progress. The plan is in [`TICKETS.md`](TICKETS.md); the live tickets are the GitHub issues.
+> **Status:** most screens are built and run on made-up data. The database is written and tested locally, but the app is not connected to it yet (WISH-6). The plan is in [`TICKETS.md`](TICKETS.md); the live tickets are the GitHub issues.
 
 ## Why
 
