@@ -393,7 +393,8 @@
     "birthdayInvalid": "Write a day and a month that exist, or leave all three empty.",
     "privacy": "Everything you add is yours alone until you choose to share it.",
     "continue": "Continue",
-    "yearInvalid": "Check the year: four digits, from {{min}} up to today, and one that has that day. Or leave it empty."
+    "yearInvalid": "Check the year: four digits, from {{min}} up to today, and one that has that day. Or leave it empty.",
+    "nameEmail": "Write a name, not an email address. Others see it."
   },
   "me": {
     "noBirthday": "No birthday added.",
@@ -410,7 +411,11 @@
     "delete": "Delete my account",
     "deleteTitle": "Delete your account?",
     "deleteText": "Your wishes and photos, your categories and what you have shared, your contacts and your reservations disappear. This cannot be undone.",
-    "deleteNotBuilt": "Deleting an account is not built yet. Nothing was deleted."
+    "deleteNotBuilt": "Deleting an account is not built yet. Nothing was deleted.",
+    "editProfile": "Edit profile",
+    "notSaved": "Your name and birthday could not be saved.",
+    "discardText": "Leaving now does not save what you have typed.",
+    "emailName": "Your name holds an email address, and others see it. Change your name to save."
   },
   "photo": {
     "uploading": "Uploading…",

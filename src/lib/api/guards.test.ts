@@ -265,6 +265,13 @@ describe('limits and the session', () => {
     await expect(updateProfile({ birthday: '1990-02-30' })).rejects.toEqual(rejected);
   });
 
+  it.each(['', '   ', '\t', '\u200B', 'anna@example.com'])(
+    'refuses %j as a name',
+    async (display_name) => {
+      await expect(updateProfile({ display_name })).rejects.toEqual(rejected);
+    },
+  );
+
   it('knows only the kinds of sharing and audience there are', async () => {
     const sofa = wish('Sofa').id;
     await expect(updateListShare(list('Christmas').id, 'everyone' as never)).rejects.toEqual(

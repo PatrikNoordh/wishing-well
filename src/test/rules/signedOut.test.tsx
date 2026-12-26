@@ -16,6 +16,7 @@ jest.mock('expo-image-picker', () => ({ getPendingResultAsync: jest.fn(async () 
 const ROUTES = [
   ['/', () => '/'],
   ['/me', () => '/me'],
+  ['/profile', () => '/profile'],
   ['/people', () => '/people'],
   ['/reserved', () => '/reserved'],
   ['/add', () => '/add'],

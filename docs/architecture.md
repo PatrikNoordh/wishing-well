@@ -40,8 +40,8 @@ src/
     (tabs)/              The four tabs: Wishes, People, Reserved, Me
   components/            AppProviders, RootStack and States (loading, empty, error)
     <feature>/           Screen parts, one component per file:
-                         categories, developer, me, onboarding, people, reserved, signIn,
-                         wishes
+                         categories, developer, me, onboarding, people, profile (the fields
+                         onboarding and "Edit profile" share), reserved, signIn, wishes
     ui/                  Building blocks that follow the theme and the design system
   contexts/              AuthContext: who is signed in. NoticeContext: a message over any screen.
                          PhotoUploadsContext: the photos on their way
@@ -97,6 +97,7 @@ Not there yet: `src/lib/supabase/` (client and generated types, when Supabase is
 | Who sees what, on the made-up data | `src/lib/api/mock/rules.ts` and `triggers.ts`; in the database `supabase/migrations/` |
 | The made-up people and their wishes | `src/lib/api/mock/seed.ts` |
 | Signing in and out | `src/contexts/AuthContext.tsx`, `src/components/signIn/`, `src/components/onboarding/` |
+| My name and birthday | `src/components/profile/`, `src/lib/profileForm.ts`, `src/components/me/EditProfileScreen.tsx`, `src/hooks/useProfile.ts` |
 | Links opened from outside the app | `src/app/+native-intent.ts`, `src/lib/afterSignIn.ts`, `src/hooks/useAfterSignIn.ts` |
 | Changing or deleting a wish | `src/components/wishes/EditWishScreen.tsx`, `WishFields.tsx`, `WishActions.tsx`, `src/hooks/useWishes.ts` |
 | Categories and what is in them | `src/components/categories/`, `src/hooks/useLists.ts`, `useListItems.ts` |
