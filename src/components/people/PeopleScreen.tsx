@@ -1,5 +1,4 @@
 import { useRouter } from 'expo-router';
-import LinkIcon from 'lucide-react-native/icons/link';
 import Users from 'lucide-react-native/icons/users';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text } from 'react-native';
@@ -14,23 +13,23 @@ import { Screen } from '@/components/ui/Screen';
 import { useContacts } from '@/hooks/useContacts';
 import { useInvites } from '@/hooks/useInvites';
 import { errorKey } from '@/lib/api/errors';
-import { formatDate } from '@/lib/format';
-import { resolveLocale } from '@/lib/i18n/locale';
 import { typography } from '@/theme/typography';
 import { useAppTheme } from '@/theme/useAppTheme';
 
+import { InviteButton } from './InviteButton';
+import { OpenInviteRow } from './OpenInviteRow';
+import { PasteLinkForm } from './PasteLinkForm';
 import { useBirthdayText } from './useBirthdayText';
 
-// My contacts and the invites nobody has accepted. Inviting, ending a contact and blocking
-// come with WISH-9.
+// My contacts and the invites nobody has accepted, and the way to invite someone or to open a
+// link someone sent. A contact is ended on their own screen.
 export function PeopleScreen() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { colors } = useAppTheme();
   const router = useRouter();
   const birthdayText = useBirthdayText();
   const contacts = useContacts();
   const invites = useInvites();
-  const locale = resolveLocale([i18n.language]);
   const error = contacts.error ?? invites.error;
   const retry = () => void Promise.all([contacts.refetch(), invites.refetch()]);
 
@@ -46,6 +45,7 @@ export function PeopleScreen() {
     return (
       <>
         {error && <ReadNotice error={error} onRetry={retry} />}
+        <InviteButton />
         {contacts.data.length === 0 ? (
           <Empty
             illustration={<Icon icon={Users} size="xlarge" />}
@@ -74,18 +74,12 @@ export function PeopleScreen() {
             </Text>
             <Card padded>
               {open.map((invite) => (
-                <ListRow
-                  key={invite.id}
-                  title={t('people.inviteLink')}
-                  subtitle={t('people.validUntil', {
-                    date: formatDate(invite.expires_at, locale),
-                  })}
-                  leading={<Icon icon={LinkIcon} />}
-                />
+                <OpenInviteRow key={invite.id} invite={invite} />
               ))}
             </Card>
           </>
         )}
+        <PasteLinkForm />
       </>
     );
   };

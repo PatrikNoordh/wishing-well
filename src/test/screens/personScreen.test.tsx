@@ -6,8 +6,9 @@ import { renderRouter, screen } from 'expo-router/testing-library';
 import RootLayout from '@/app/_layout';
 import { PersonScreen } from '@/components/people/PersonScreen';
 import { ApiError } from '@/lib/api/errors';
+import * as connectionsApi from '@/lib/api/connections';
 import { canViewList, canViewWish } from '@/lib/api/mock/rules';
-import { PEOPLE } from '@/lib/api/mock/seed';
+import { PEOPLE, SEED_CODES } from '@/lib/api/mock/seed';
 import { mock } from '@/lib/api/mock/server';
 import * as reservations from '@/lib/api/reservations';
 import * as wishesApi from '@/lib/api/wishes';
@@ -261,5 +262,180 @@ describe("a person's wishes", () => {
 
     expect(await screen.findByText('Nothing here yet.')).toBeOnTheScreen();
     expect(words()).not.toContain('Watering');
+  });
+});
+
+describe('"Remove contact"', () => {
+  const question =
+    'Bo can no longer see anything you have shared, also through a link opened before, and you can no longer see what Bo shares. Reservations between you are removed. Someone who still has a link can open it again.';
+  const connected = (a: string, b: string) =>
+    mock.db.connections.some(
+      (c) => (c.user_a === a && c.user_b === b) || (c.user_a === b && c.user_b === a),
+    );
+  const list = (ownerId: string, title: string | null) =>
+    mock.db.lists.find((l) => l.owner_id === ownerId && l.title === title)!;
+  const openedBy = (userId: string) =>
+    mock.db.list_link_access.filter((row) => row.user_id === userId).map((row) => row.list_id);
+
+  const ask = async () => {
+    await openAs(owner, `/person/${contact.id}`);
+    await screen.findByText('Running shoes');
+    await press('button', 'Options for Bo');
+    await press('button', 'Remove contact');
+  };
+
+  it('asks first, saying what goes with the contact', async () => {
+    await ask();
+
+    expect(screen.getByRole('header', { name: 'Remove Bo as a contact?' })).toBeOnTheScreen();
+    expect(screen.getByText(question)).toBeOnTheScreen();
+    await press('button', 'Cancel');
+    expect(connected(owner.id, contact.id)).toBe(true);
+  });
+
+  it('ends the contact, the reservations and the link access both ways', async () => {
+    const birthday = list(owner.id, 'Birthday').id;
+    const boMain = list(contact.id, null);
+    boMain.share = 'link';
+    for (const [list_id, user_id] of [
+      [birthday, contact.id],
+      [boMain.id, owner.id],
+    ]) {
+      mock.db.list_link_access.push({ list_id, user_id, created_at: '' });
+    }
+    await ask();
+    expect(reservedBy('Board game')).toBe(owner.id);
+
+    await press('button', 'Remove contact');
+
+    expect(await screen.findByRole('header', { name: 'People' })).toBeOnTheScreen();
+    await waitFor(() => expect(screen.queryByRole('button', { name: /^Bo/ })).toBeNull());
+    expect(connected(owner.id, contact.id)).toBe(false);
+    expect(connected(owner.id, otherContact.id)).toBe(true);
+    expect(reservedBy('Board game')).toBeUndefined();
+    expect(reservedBy('Cookbook')).toBeUndefined();
+    expect(openedBy(contact.id)).toEqual([]);
+    expect(openedBy(owner.id)).toEqual([]);
+  });
+
+  it('asks the same when nothing is reserved between the two', async () => {
+    mock.db.reservations.length = 0;
+
+    await ask();
+
+    expect(screen.getByText(question)).toBeOnTheScreen();
+  });
+
+  it('stays and says so without network', async () => {
+    await ask();
+    mock.network = 'offline';
+
+    await press('button', 'Remove contact');
+
+    expect(
+      await screen.findByText(
+        'It could not be confirmed that Bo was removed. No network. Check the connection and try again.',
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Bo' })).toBeOnTheScreen();
+    expect(connected(owner.id, contact.id)).toBe(true);
+  });
+
+  it('is told after the screen is left that it failed', async () => {
+    await ask();
+    mock.network = 'offline';
+    mock.delayMs = 600;
+
+    await press('button', 'Remove contact');
+    await press('button', 'Back');
+    await act(() => jest.advanceTimersByTimeAsync(1500));
+
+    expect(
+      screen.getByText(
+        'It could not be confirmed that Bo was removed. No network. Check the connection and try again.',
+      ),
+    ).toBeOnTheScreen();
+  });
+
+  it('is not offered for someone who is not a contact', async () => {
+    mock.db.lists.find((l) => l.owner_id === stranger.id && l.is_main)!.share = 'link';
+    const listId = mock.db.lists.find((l) => l.owner_id === stranger.id && l.is_main)!.id;
+    mock.db.list_link_access.push({ list_id: listId, user_id: owner.id, created_at: '' });
+
+    await openAs(owner, `/person/${stranger.id}`);
+    await screen.findByText('Tent');
+
+    expect(screen.queryByRole('button', { name: 'Options for Dan' })).toBeNull();
+  });
+});
+
+describe('"Remove contact" whose answer is lost', () => {
+  it('does not claim that the contact is still there', async () => {
+    const real = connectionsApi.removeContact;
+    jest.spyOn(connectionsApi, 'removeContact').mockImplementation(async (id) => {
+      await real(id);
+      throw new ApiError('network');
+    });
+    await openAs(owner, `/person/${contact.id}`);
+    await screen.findByText('Running shoes');
+    await press('button', 'Options for Bo');
+    await press('button', 'Remove contact');
+
+    await press('button', 'Remove contact');
+
+    expect(await screen.findByText('This person cannot be shown.')).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        'It could not be confirmed that Bo was removed. No network. Check the connection and try again.',
+      ),
+    ).toBeOnTheScreen();
+  });
+});
+
+describe('the contact menu', () => {
+  const menu = 'Options for Anna';
+  const settle = () => act(() => jest.advanceTimersByTimeAsync(1500));
+
+  it('is not on the page a list link led to', async () => {
+    await openAs(contact, `/l/${SEED_CODES.birthdayLink}`);
+    await screen.findByText('Coffee grinder');
+    await settle();
+
+    expect(screen.queryByRole('button', { name: menu })).toBeNull();
+  });
+
+  it('says so when whether they are a contact cannot be read', async () => {
+    jest.spyOn(connectionsApi, 'fetchContacts').mockRejectedValue(new ApiError('unknown'));
+    await openAs(contact, `/person/${owner.id}`);
+
+    expect(await screen.findByText('Something went wrong. Try again.')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: menu })).toBeNull();
+  });
+
+  it('cannot be opened again while the removal is on its way', async () => {
+    await openAs(contact, `/person/${owner.id}`);
+    await screen.findByText('Cookbook');
+    await press('button', menu);
+    await press('button', 'Remove contact');
+    mock.delayMs = 600;
+
+    await press('button', 'Remove contact');
+    await act(() => jest.advanceTimersByTimeAsync(50));
+
+    expect(screen.getByRole('button', { name: menu })).toBeDisabled();
+  });
+
+  it('pulls no one to People when the removal lands under another screen', async () => {
+    await openAs(contact, `/person/${owner.id}`);
+    await screen.findByText('Cookbook');
+    await press('button', menu);
+    await press('button', 'Remove contact');
+    mock.delayMs = 600;
+    await press('button', 'Remove contact');
+
+    await act(async () => router.navigate('/me'));
+    await settle();
+
+    expect(screen).toHavePathname('/me');
   });
 });

@@ -26,7 +26,8 @@ export function useRevokeInvite() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (inviteId: string) => revokeInvite(inviteId),
-    onSettled: () => readAgain(queryClient, queryKeys.invites(userId)),
+    // An invite that was accepted meanwhile has made a contact, who is then shown.
+    onSettled: () => readAgain(queryClient, queryKeys.invites(userId), queryKeys.contacts(userId)),
   });
 }
 

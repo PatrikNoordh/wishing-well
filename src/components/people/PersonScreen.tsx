@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
@@ -10,7 +11,10 @@ import { Toast, type ToastProps } from '@/components/ui/Toast';
 import { WishGrid } from '@/components/ui/WishGrid';
 import { CategoryChips } from '@/components/wishes/CategoryChips';
 import { useAuth } from '@/contexts/AuthContext';
+import { useNotice } from '@/contexts/NoticeContext';
+import { useContacts, useRemoveContact } from '@/hooks/useContacts';
 import { useGoBack } from '@/hooks/useGoBack';
+import { useIsInFront } from '@/hooks/useIsInFront';
 import { useListItems } from '@/hooks/useListItems';
 import { useLists } from '@/hooks/useLists';
 import { useProfile } from '@/hooks/useProfile';
@@ -27,6 +31,7 @@ import { spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
 import { useAppTheme } from '@/theme/useAppTheme';
 
+import { ContactMenu } from './ContactMenu';
 import { PersonWishCard } from './PersonWishCard';
 import { useBirthdayText } from './useBirthdayText';
 
@@ -43,7 +48,12 @@ export function PersonScreen({ personId, listId }: PersonScreenProps) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
   const { userId } = useAuth();
+  const router = useRouter();
   const goBack = useGoBack();
+  const tell = useNotice();
+  const isInFront = useIsInFront();
+  const contacts = useContacts();
+  const remove = useRemoveContact();
   const birthdayText = useBirthdayText();
   const profile = useProfile(personId);
   const lists = useLists(personId);
@@ -58,8 +68,10 @@ export function PersonScreen({ personId, listId }: PersonScreenProps) {
 
   const reads = [profile, lists, wishes, items];
   const fetching = reads.some((read) => read.isFetching);
-  const error = [...reads, reservations].find((read) => read.error)?.error;
-  const retry = () => void Promise.all([...reads, reservations].map((read) => read.refetch()));
+  // Without the contacts there is no menu, so a failed read of them is said too.
+  const all = [...reads, reservations, contacts];
+  const error = all.find((read) => read.error)?.error;
+  const retry = () => void Promise.all(all.map((read) => read.refetch()));
 
   const person = profile.data;
   const linked = lists.data?.find((list) => list.id === listId);
@@ -81,6 +93,18 @@ export function PersonScreen({ personId, listId }: PersonScreenProps) {
   const onRefused = (refusal: Error) => setToast({ message: t(errorKey(refusal)), tone: 'error' });
   // Off while a reservation is on its way, and until what is taken has been read after it.
   const disabled = reserving || !reservations.isSuccess || reservations.isFetching;
+
+  const onRemove = async (name: string) => {
+    try {
+      // Not mutate(): its callbacks are dropped with the screen.
+      await remove.mutateAsync(personId);
+      if (isInFront()) router.dismissTo('/people');
+    } catch (failure) {
+      const text = `${t('person.notRemoved', { name })} ${t(errorKey(failure))}`;
+      if (isInFront()) setToast({ message: text, tone: 'error' });
+      else tell(text);
+    }
+  };
 
   const reservation = (wish: Wish) => {
     // Nothing about reservations on a wish of my own, whatever led here.
@@ -112,9 +136,23 @@ export function PersonScreen({ personId, listId }: PersonScreenProps) {
   }
 
   const birthday = birthdayText(person.birthday);
+  // On their own page, not on the one list a link led to.
+  const isContact = !listId && contacts.data?.some((contact) => contact.person.id === personId);
   const header = (
     <View style={styles.header}>
-      <ScreenHeader title={person.display_name} onBack={goBack} />
+      <ScreenHeader
+        title={person.display_name}
+        onBack={goBack}
+        trailing={
+          isContact ? (
+            <ContactMenu
+              name={person.display_name}
+              disabled={remove.isPending}
+              onRemove={() => void onRemove(person.display_name)}
+            />
+          ) : undefined
+        }
+      />
       {birthday && <Text style={[styles.body, { color: colors.ink }]}>{birthday}</Text>}
       {linked ? (
         <Text accessibilityRole="header" style={[styles.list, { color: colors.ink }]}>

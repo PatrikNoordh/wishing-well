@@ -9,7 +9,12 @@
     "birthdayToday": "Fyller år i dag",
     "allICanSee": "Allt jag kan se",
     "goneText": "Den här personen går inte att visa.",
-    "empty": "Inget här än."
+    "empty": "Inget här än.",
+    "menu": "Val för {{name}}",
+    "remove": "Ta bort kontakten",
+    "removeTitle": "Ta bort {{name}} som kontakt?",
+    "removeText": "{{name}} kan inte längre se något du har delat, inte heller genom en länk som öppnats tidigare, och du kan inte längre se det {{name}} delar. Reservationer mellan er tas bort. Den som har kvar en länk kan öppna den igen.",
+    "notRemoved": "Det gick inte att bekräfta att {{name}} togs bort."
   },
   "actions": {
     "back": "Tillbaka",
@@ -319,7 +324,17 @@
     "emptyHint": "När någon skickar en inbjudningslänk till dig öppnar du den för att lägga till dem.",
     "openInvites": "Väntande inbjudningar",
     "inviteLink": "Inbjudningslänk",
-    "validUntil": "Gäller till {{date}}"
+    "validUntil": "Gäller till {{date}}",
+    "invite": "Bjud in",
+    "inviteMessage": "Lägg till mig i Wishing Well, så kan vi dela önskningar. Öppna länken, eller klistra in den under Folk i appen:\n{{link}}",
+    "inviteFailed": "Ingen inbjudan delades.",
+    "inviteNotShared": "Ingen inbjudan delades. Tryck på ”Bjud in” igen.",
+    "revoke": "Återkalla",
+    "revokeNamed": "Återkalla inbjudan som gäller till {{date}}",
+    "notRevoked": "Det gick inte att bekräfta att inbjudan återkallades.",
+    "pasteLabel": "En länk du har fått",
+    "openLink": "Öppna länken",
+    "pasteInvalid": "Klistra in en inbjudnings- eller listlänk från Wishing Well."
   },
   "reserve": {
     "reserve": "Jag köper den",
@@ -341,7 +356,15 @@
     "notNow": "Inte nu",
     "accepted": "Nu är ni kontakter.",
     "acceptedText": "{{name}} väljer vad du får se.",
-    "dead": "Inbjudan fungerar inte längre. Be om en ny."
+    "dead": "Inbjudan fungerar inte längre. Be om en ny.",
+    "unsure": "Inbjudan går inte längre att använda. Om ”Godkänn” gick fram finns {{name}} under Folk. Annars får du be om en ny.",
+    "notAccepted": "Inbjudan från {{name}} godkändes inte.",
+    "notConfirmed": "Det gick inte att bekräfta inbjudan från {{name}}. Titta under Folk.",
+    "checking": "Kollar vad {{name}} kan se…",
+    "nothingShared": "Inget av ditt är delat med {{name}} än.",
+    "alreadyShared": "{{name}} kan redan se något du har delat.",
+    "acceptedElsewhere": "Nu är du och {{name}} kontakter. Det du delar med alla dina kontakter når {{name}}.",
+    "ended": "Du och {{name}} är inte kontakter längre."
   },
   "signIn": {
     "emailLabel": "E-post",

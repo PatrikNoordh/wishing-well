@@ -9,7 +9,12 @@
     "birthdayToday": "Birthday today",
     "allICanSee": "All I can see",
     "goneText": "This person cannot be shown.",
-    "empty": "Nothing here yet."
+    "empty": "Nothing here yet.",
+    "menu": "Options for {{name}}",
+    "remove": "Remove contact",
+    "removeTitle": "Remove {{name}} as a contact?",
+    "removeText": "{{name}} can no longer see anything you have shared, also through a link opened before, and you can no longer see what {{name}} shares. Reservations between you are removed. Someone who still has a link can open it again.",
+    "notRemoved": "It could not be confirmed that {{name}} was removed."
   },
   "actions": {
     "back": "Back",
@@ -319,7 +324,17 @@
     "emptyHint": "When someone sends you an invite link, open it to add them.",
     "openInvites": "Open invites",
     "inviteLink": "Invite link",
-    "validUntil": "Valid until {{date}}"
+    "validUntil": "Valid until {{date}}",
+    "invite": "Invite",
+    "inviteMessage": "Add me on Wishing Well, so we can share wishes. Open this link, or paste it under People in the app:\n{{link}}",
+    "inviteFailed": "No invite was shared.",
+    "inviteNotShared": "No invite was shared. Press “Invite” again.",
+    "revoke": "Revoke",
+    "revokeNamed": "Revoke the invite valid until {{date}}",
+    "notRevoked": "It could not be confirmed that the invite was revoked.",
+    "pasteLabel": "A link someone sent you",
+    "openLink": "Open link",
+    "pasteInvalid": "Paste an invite or list link from Wishing Well."
   },
   "reserve": {
     "reserve": "I'll buy it",
@@ -341,7 +356,15 @@
     "notNow": "Not now",
     "accepted": "You're now contacts.",
     "acceptedText": "{{name}} chooses what you get to see.",
-    "dead": "This invite no longer works. Ask for a new one."
+    "dead": "This invite no longer works. Ask for a new one.",
+    "unsure": "This invite can no longer be used. If “Accept” went through, {{name}} is under People. Otherwise ask for a new one.",
+    "notAccepted": "{{name}}’s invite was not accepted.",
+    "notConfirmed": "{{name}}’s invite could not be confirmed. Check People.",
+    "checking": "Checking what {{name}} can see…",
+    "nothingShared": "Nothing of yours is shared with {{name}} yet.",
+    "alreadyShared": "{{name}} can already see something you have shared.",
+    "acceptedElsewhere": "You and {{name}} are now contacts. What you share with all your contacts reaches {{name}}.",
+    "ended": "You and {{name}} are not contacts any more."
   },
   "signIn": {
     "emailLabel": "Email",
