@@ -12,6 +12,7 @@ import { WishGrid } from '@/components/ui/WishGrid';
 import { CategoryChips } from '@/components/wishes/CategoryChips';
 import { useAuth } from '@/contexts/AuthContext';
 import { useNotice } from '@/contexts/NoticeContext';
+import { useBlockFromHere } from '@/hooks/useBlockFromHere';
 import { useContacts, useRemoveContact } from '@/hooks/useContacts';
 import { useGoBack } from '@/hooks/useGoBack';
 import { useIsInFront } from '@/hooks/useIsInFront';
@@ -31,7 +32,7 @@ import { spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
 import { useAppTheme } from '@/theme/useAppTheme';
 
-import { ContactMenu } from './ContactMenu';
+import { PersonMenu } from './PersonMenu';
 import { PersonWishCard } from './PersonWishCard';
 import { useBirthdayText } from './useBirthdayText';
 
@@ -65,10 +66,14 @@ export function PersonScreen({ personId, listId }: PersonScreenProps) {
   const unreserve = useUnreserveWish();
   const [chosen, setChosen] = useState<string>();
   const [toast, setToast] = useState<ToastProps['toast']>(null);
+  const { blocking, blockPerson } = useBlockFromHere({
+    onBlocked: () => router.dismissTo('/people'),
+    onFailed: (message) => setToast({ message, tone: 'error' }),
+  });
 
   const reads = [profile, lists, wishes, items];
   const fetching = reads.some((read) => read.isFetching);
-  // Without the contacts there is no menu, so a failed read of them is said too.
+  // Without the contacts "Remove contact" is missing, so a failed read of them is said too.
   const all = [...reads, reservations, contacts];
   const error = all.find((read) => read.error)?.error;
   const retry = () => void Promise.all(all.map((read) => read.refetch()));
@@ -136,7 +141,7 @@ export function PersonScreen({ personId, listId }: PersonScreenProps) {
   }
 
   const birthday = birthdayText(person.birthday);
-  // On their own page, not on the one list a link led to.
+  // "Remove contact" is on their own page, not on the one list a link led to. "Block" is on both.
   const isContact = !listId && contacts.data?.some((contact) => contact.person.id === personId);
   const header = (
     <View style={styles.header}>
@@ -144,13 +149,12 @@ export function PersonScreen({ personId, listId }: PersonScreenProps) {
         title={person.display_name}
         onBack={goBack}
         trailing={
-          isContact ? (
-            <ContactMenu
-              name={person.display_name}
-              disabled={remove.isPending}
-              onRemove={() => void onRemove(person.display_name)}
-            />
-          ) : undefined
+          <PersonMenu
+            name={person.display_name}
+            disabled={remove.isPending || blocking}
+            onRemove={isContact ? () => void onRemove(person.display_name) : undefined}
+            onBlock={() => void blockPerson(personId, person.display_name)}
+          />
         }
       />
       {birthday && <Text style={[styles.body, { color: colors.ink }]}>{birthday}</Text>}

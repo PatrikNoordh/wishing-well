@@ -496,6 +496,7 @@ Format: `- [ ] <What is wrong or could be better> — <file or screen> (found in
 - [ ] "I'll buy it" at the instant the contact is removed keeps the reservation: the reserver cannot see the wish, others see it as reserved. A contact chosen for a wish or list at the instant of a block keeps their row, which counts again if the two become contacts later. Both seen with two sessions in a throwaway database — `connections_cleanup`, `wish_audience`, `list_shares`; `lock_pair` could order these too (found in WISH-39)
 - [ ] "Accept" at the instant the inviter's account is deleted can end in a deadlock error: the deletion holds the profile and waits for the invite, "Accept" holds the invite and needs the profile. To verify; nothing is left behind, as one of the two is undone whole — `accept_invite()`, WISH-10 (found in WISH-39)
 - [ ] Open invites made the same day read alike, so "Revoke" cannot tell which was sent to whom, and one whose share sheet was closed cannot be shared again — `src/components/people/OpenInviteRow.tsx` (found in WISH-9)
+- [ ] A test that renders the app can pass Jest's 5 s limit when the machine is starved or sleeps, and what it left running then fails the cases after it (seen once as 39 failures from one timeout, and once in the "Block" cases). Passed again with the machine awake, also in shuffled order — `src/test/`, consider with the CI split (found in WISH-40's review)
 
 ## Found while reviewing PRs
 

@@ -24,6 +24,10 @@ const PASSING: readonly string[] = ['network', 'unknown'];
 // Whether the server said no. Otherwise "Accept" may have gone through, its answer lost.
 const isRefusal = (error: unknown) => error instanceof ApiError && !PASSING.includes(error.code);
 
+// What an invite answers when it may have been this person's "Accept" that used it up, or when
+// its row is gone, which tells nothing about that.
+const MAY_HAVE_WORKED: readonly string[] = ['invite_used', 'invite_not_found'];
+
 // An invite opened from a link. Nothing happens before "Accept".
 export function InviteScreen({ code }: { code: string }) {
   const { t } = useTranslation();
@@ -40,6 +44,8 @@ export function InviteScreen({ code }: { code: string }) {
   const [inviter, setInviter] = useState('');
   // An "Accept" that got no answer: it may have made the two contacts.
   const [unanswered, setUnanswered] = useState(false);
+  // The same for what lands later: a press can come before the state is drawn.
+  const lostAnAnswer = useRef(false);
   // A second press can land before the first is drawn.
   const sending = useRef(false);
 
@@ -48,7 +54,9 @@ export function InviteScreen({ code }: { code: string }) {
   const refused = isRefusal(accept.error);
   // Not "used" or "dead" when it was this person who may have used it.
   const unsure =
-    (unanswered && accept.error instanceof ApiError && accept.error.code === 'invite_used') ||
+    (unanswered &&
+      accept.error instanceof ApiError &&
+      MAY_HAVE_WORKED.includes(accept.error.code)) ||
     (!!accept.error && !refused && preview.data === null);
 
   const onAccept = async (name: string) => {
@@ -61,11 +69,16 @@ export function InviteScreen({ code }: { code: string }) {
       // Left meanwhile: the contact is made all the same, so it is not left unsaid.
       if (!isInFront()) tell(t('invite.acceptedElsewhere', { name }), 'default');
     } catch (error) {
-      if (!isRefusal(error)) setUnanswered(true);
-      if (!isInFront()) {
-        const failed = isRefusal(error) ? 'invite.notAccepted' : 'invite.notConfirmed';
-        tell(`${t(failed, { name })} ${t(errorKey(error))}`);
+      const earlierUnanswered = lostAnAnswer.current;
+      if (!isRefusal(error)) {
+        lostAnAnswer.current = true;
+        setUnanswered(true);
       }
+      if (isInFront()) return;
+      // After a lost answer a refusal says nothing about whether the two became contacts.
+      if (earlierUnanswered && isRefusal(error)) return tell(t('invite.notConfirmed', { name }));
+      const failed = isRefusal(error) ? 'invite.notAccepted' : 'invite.notConfirmed';
+      tell(`${t(failed, { name })} ${t(errorKey(error))}`);
     } finally {
       sending.current = false;
     }
@@ -120,6 +133,8 @@ export function InviteScreen({ code }: { code: string }) {
         <ErrorState text={t(errorKey(preview.error))} onRetry={() => void preview.refetch()} />
       );
     }
+    // Not "dead" while "Accept" is on its way: an earlier one may have used the invite.
+    if (accept.isPending) return <Loading shape="rows" />;
     // Unknown, used and expired answer the same before "Accept".
     return preview.data === null ? (
       <Empty text={t('invite.dead')} action={done} />

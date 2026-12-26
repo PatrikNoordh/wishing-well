@@ -1,11 +1,12 @@
 // Someone's wishes as the person looking may see them, and reserving from there.
 import { act, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
-import { renderRouter, screen } from 'expo-router/testing-library';
+import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 
 import RootLayout from '@/app/_layout';
 import { PersonScreen } from '@/components/people/PersonScreen';
 import { ApiError } from '@/lib/api/errors';
+import * as blocksApi from '@/lib/api/blocks';
 import * as connectionsApi from '@/lib/api/connections';
 import { canViewList, canViewWish } from '@/lib/api/mock/rules';
 import { PEOPLE, SEED_CODES } from '@/lib/api/mock/seed';
@@ -14,6 +15,8 @@ import * as reservations from '@/lib/api/reservations';
 import * as wishesApi from '@/lib/api/wishes';
 import { i18n } from '@/lib/i18n';
 
+import { askToBlock, blockQuestion, confirmBlock, hasBlocked, notBlocked } from '../helpers/block';
+import { canStopAnswering } from '../helpers/neverAnswered';
 import { button, openAs, reserveButton, words } from '../helpers/screenQueries';
 import { freshApp, press, seededId } from '../helpers/setupScreens';
 import { holdNextRead } from '../helpers/slowReads';
@@ -364,8 +367,10 @@ describe('"Remove contact"', () => {
 
     await openAs(owner, `/person/${stranger.id}`);
     await screen.findByText('Tent');
+    await press('button', 'Options for Dan');
 
-    expect(screen.queryByRole('button', { name: 'Options for Dan' })).toBeNull();
+    expect(button('Block')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Remove contact' })).toBeNull();
   });
 });
 
@@ -396,12 +401,14 @@ describe('the contact menu', () => {
   const menu = 'Options for Anna';
   const settle = () => act(() => jest.advanceTimersByTimeAsync(1500));
 
-  it('is not on the page a list link led to', async () => {
+  it('offers no "Remove contact" on the page a list link led to', async () => {
     await openAs(contact, `/l/${SEED_CODES.birthdayLink}`);
     await screen.findByText('Coffee grinder');
     await settle();
+    await press('button', menu);
 
-    expect(screen.queryByRole('button', { name: menu })).toBeNull();
+    expect(button('Block')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Remove contact' })).toBeNull();
   });
 
   it('says so when whether they are a contact cannot be read', async () => {
@@ -409,7 +416,8 @@ describe('the contact menu', () => {
     await openAs(contact, `/person/${owner.id}`);
 
     expect(await screen.findByText('Something went wrong. Try again.')).toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: menu })).toBeNull();
+    await press('button', menu);
+    expect(screen.queryByRole('button', { name: 'Remove contact' })).toBeNull();
   });
 
   it('cannot be opened again while the removal is on its way', async () => {
@@ -437,5 +445,166 @@ describe('the contact menu', () => {
     await settle();
 
     expect(screen).toHavePathname('/me');
+  });
+});
+
+describe('"Block"', () => {
+  const settle = () => act(() => jest.advanceTimersByTimeAsync(1500));
+  const lostAnswer = () => {
+    const real = blocksApi.blockPerson;
+    jest.spyOn(blocksApi, 'blockPerson').mockImplementation(async (id) => {
+      await real(id);
+      throw new ApiError('network');
+    });
+  };
+  const ask = async () => {
+    await openAs(owner, `/person/${contact.id}`);
+    await screen.findByText('Running shoes');
+    await askToBlock('Bo');
+  };
+
+  it('asks first, saying what goes and that they are not told', async () => {
+    await ask();
+
+    expect(screen.getByRole('header', { name: 'Block Bo?' })).toBeOnTheScreen();
+    expect(screen.getByText(blockQuestion('Bo'))).toBeOnTheScreen();
+    await press('button', 'Cancel');
+    expect(hasBlocked(owner.id, contact.id)).toBe(false);
+  });
+
+  it('asks the same when nothing is reserved between the two', async () => {
+    mock.db.reservations.length = 0;
+
+    await ask();
+
+    expect(screen.getByText(blockQuestion('Bo'))).toBeOnTheScreen();
+  });
+
+  it('blocks and leads to People, where they are gone', async () => {
+    await ask();
+
+    await confirmBlock();
+
+    expect(await screen.findByRole('header', { name: 'People' })).toBeOnTheScreen();
+    await waitFor(() => expect(screen.queryByRole('button', { name: /^Bo/ })).toBeNull());
+    expect(hasBlocked(owner.id, contact.id)).toBe(true);
+    expect(reservedBy('Board game')).toBeUndefined();
+    expect(reservedBy('Cookbook')).toBeUndefined();
+  });
+
+  it('shows them nowhere while what follows is still being read', async () => {
+    const stop = canStopAnswering(connectionsApi, 'fetchContacts');
+    await openAs(owner, '/people');
+    await fireEvent.press(await screen.findByRole('button', { name: /^Bo/ }));
+    await screen.findByText('Running shoes');
+    await askToBlock('Bo');
+    stop();
+
+    await confirmBlock();
+    await settle();
+
+    expect(screen).toHavePathname('/people');
+    expect(screen.queryByRole('button', { name: /^Bo/ })).toBeNull();
+  });
+
+  it('blocks the owner of a list opened by link, from that list', async () => {
+    await openAs(stranger, `/l/${SEED_CODES.birthdayLink}`);
+    await screen.findByText('Coffee grinder');
+    await askToBlock('Anna');
+
+    await confirmBlock();
+
+    expect(await screen.findByRole('header', { name: 'People' })).toBeOnTheScreen();
+    expect(hasBlocked(stranger.id, owner.id)).toBe(true);
+    expect(mock.db.list_link_access).toEqual([]);
+  });
+
+  it('stays and says so without network', async () => {
+    await ask();
+    mock.network = 'offline';
+
+    await confirmBlock();
+
+    expect(await screen.findByText(notBlocked('Bo'))).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Bo' })).toBeOnTheScreen();
+    expect(hasBlocked(owner.id, contact.id)).toBe(false);
+  });
+
+  it('claims nothing when the answer is lost, and says they cannot be shown', async () => {
+    lostAnswer();
+    await ask();
+
+    await confirmBlock();
+
+    expect(await screen.findByText('This person cannot be shown.')).toBeOnTheScreen();
+    expect(screen.getByText(notBlocked('Bo'))).toBeOnTheScreen();
+    expect(screen.queryByText('Running shoes')).toBeNull();
+  });
+
+  it('blocks once when it is pressed twice at once', async () => {
+    const block = jest.spyOn(blocksApi, 'blockPerson');
+    await ask();
+    const confirm = screen.getAllByRole('button', { name: 'Block' }).at(-1)!;
+
+    await act(async () => {
+      confirm.props.onClick({});
+      confirm.props.onClick({});
+    });
+
+    await waitFor(() => expect(hasBlocked(owner.id, contact.id)).toBe(true));
+    expect(block).toHaveBeenCalledTimes(1);
+  });
+
+  it('cannot be asked for again while it is on its way', async () => {
+    await ask();
+    mock.delayMs = 600;
+
+    await confirmBlock();
+    await act(() => jest.advanceTimersByTimeAsync(50));
+
+    expect(button('Options for Bo')).toBeDisabled();
+    await settle();
+  });
+
+  it('is told after the screen is left that it failed', async () => {
+    await ask();
+    mock.network = 'offline';
+    mock.delayMs = 600;
+
+    await confirmBlock();
+    await press('button', 'Back');
+    await settle();
+
+    expect(screen.getByText(notBlocked('Bo'))).toBeOnTheScreen();
+  });
+
+  it('does not move the person who has left when it goes through', async () => {
+    await openAs(owner, '/people');
+    await fireEvent.press(await screen.findByRole('button', { name: /^Bo/ }));
+    await screen.findByText('Running shoes');
+    await askToBlock('Bo');
+    mock.delayMs = 600;
+    await confirmBlock();
+    await press('button', 'Back');
+    await press('tab', 'Me');
+
+    await settle();
+
+    expect(screen.getByRole('header', { name: 'Me' })).toBeOnTheScreen();
+    expect(hasBlocked(owner.id, contact.id)).toBe(true);
+  });
+
+  it('says nothing to the next person after a log out', async () => {
+    await ask();
+    mock.network = 'offline';
+    mock.delayMs = 600;
+    await confirmBlock();
+    await act(async () => router.navigate('/me'));
+
+    await press('button', 'Log out');
+    await settle();
+
+    expect(screen.queryByText(notBlocked('Bo'))).toBeNull();
+    expect(screen.getByRole('button', { name: 'Send code' })).toBeOnTheScreen();
   });
 });

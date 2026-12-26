@@ -13,6 +13,7 @@ export function RootStack() {
       <Stack.Protected guard={ready}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="add" />
+        <Stack.Screen name="blocked" />
         <Stack.Screen name="developer" />
         <Stack.Screen name="wish/[id]" />
         <Stack.Screen name="edit/[id]" />

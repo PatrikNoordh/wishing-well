@@ -6,6 +6,7 @@ export const queryKeys = {
   profile: (userId: string, personId: string) => [...user(userId), 'profile', personId] as const,
   contacts: (userId: string) => [...user(userId), 'contacts'] as const,
   blocks: (userId: string) => [...user(userId), 'blocks'] as const,
+  blockedPeople: (userId: string) => [...user(userId), 'blockedPeople'] as const,
   invites: (userId: string) => [...user(userId), 'invites'] as const,
   invitePreview: (userId: string, code: string) =>
     [...user(userId), 'invitePreview', code] as const,

@@ -16,6 +16,8 @@ describe('a link from outside the app', () => {
 
   it.each([
     [`wishingwell://l/${code}`, list],
+    [`Wishingwell://L/${code}`, list],
+    [`wishingwell://INVITE/${code}`, invite],
     [`wishingwell:///invite/${code}`, invite],
     [`wishingwell://invite/${code}/?from=mail#x`, invite],
     [`/l/${code}`, list],
