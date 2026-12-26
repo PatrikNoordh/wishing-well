@@ -1,5 +1,5 @@
 // Where to go once someone is signed in and set up: to the link that was opened before that,
-// or after a first sign-in to the camera. Kept in memory only, and dropped on sign-out, so it
+// or after a first sign-in to the welcome. Kept in memory only, and dropped on sign-out, so it
 // is never acted on by the next person.
 import type { Href } from 'expo-router';
 

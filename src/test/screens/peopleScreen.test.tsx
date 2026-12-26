@@ -60,10 +60,14 @@ describe('People', () => {
     expect(await screen.findByRole('button', { name: 'Bo, Birthday today' })).toBeOnTheScreen();
   });
 
-  it('says so when there is no one', async () => {
+  it('says so when there is no one, and what to press', async () => {
     await openAs(stranger, '/people');
 
     expect(await screen.findByText('No contacts yet.')).toBeOnTheScreen();
+    expect(
+      screen.getByText('Press “Invite” and send the link to someone you know.'),
+    ).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Invite' })).toBeEnabled();
   });
 
   it('shows loading, then an error with "Try again"', async () => {

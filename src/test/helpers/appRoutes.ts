@@ -17,6 +17,7 @@ import OnboardingRoute from '@/app/onboarding';
 import PersonRoute from '@/app/person/[id]';
 import ProfileRoute from '@/app/profile';
 import SignInRoute from '@/app/sign-in';
+import WelcomeRoute from '@/app/welcome';
 import WishRoute from '@/app/wish/[id]';
 
 export const appRoutes = {
@@ -25,6 +26,7 @@ export const appRoutes = {
   '+not-found': NotFoundRoute,
   'sign-in': SignInRoute,
   onboarding: OnboardingRoute,
+  welcome: WelcomeRoute,
   '(tabs)/_layout': TabsLayout,
   '(tabs)/index': WishesRoute,
   '(tabs)/people': PeopleRoute,
