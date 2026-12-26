@@ -126,11 +126,12 @@ All security rests on this. Above all: nothing is seen by someone it was not sha
 
 **Acceptance Criteria**
 - [ ] AC1: Supabase project created in the EU (Stockholm), because the app holds personal data
-- [ ] AC2: every migration in `supabase/migrations/` applied to the project, in order (`20261116000000_init.sql` and the ones from WISH-39 and WISH-44)
+- [ ] AC2: every migration in `supabase/migrations/` applied to the project, in order (`20261116000000_init.sql` and the ones from WISH-39, WISH-44 and WISH-45), and never without the one from WISH-45
 - [ ] AC3: `supabase/tests/rls_test.sql` run in the SQL Editor: every check prints `OK`
 - [ ] AC4: `@supabase/supabase-js` added, client in `src/lib/supabase/client.ts` reading `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY`, session stored as in Supabase's Expo guide
 - [ ] AC5: Types generated into `src/lib/supabase/types.ts`
 - [ ] AC6: Database errors (the codes in `docs/error-codes.md`) map to translated messages through one helper, with a test
+- [ ] AC8: With the real project, signed in as the owner and through the API: a reserved and a free wish give the same answers, counts and headers, and query plans are not served
 
 Moved: AC7 (names for "Opened by") to WISH-39.
 
@@ -191,6 +192,22 @@ Found in WISH-39 and proven with two sessions at once. Both leave a row behind t
 
 **Scope Boundary**
 Out of scope: screens, and applying the migration to a project (WISH-6).
+
+### WISH-45 · fix · Read reservations through functions only
+
+**Context**
+Reservations carry the promise the app makes: the owner of a wish never learns that it is reserved. The app reads and undoes them straight from the table today. Going through functions leaves less to rely on.
+
+**Acceptance Criteria**
+- [x] AC1: A signed-in person cannot read or delete rows in `reservations` directly. The reservations on someone's wishes, my own reservations and "Undo" go through database functions, which answer exactly what the policies allowed before
+- [x] AC2: The owner gets the same answer from every function, and the same refusal when trying to reserve, whether a wish is reserved or not
+- [x] AC3: `lists` is read by named columns only, as the tables in WISH-44 are
+- [x] AC4: A new migration with matching checks in `supabase/tests/rls_test.sql`, seen to fail without it
+- [x] AC5: The mock in `src/lib/api/` has the names and shapes of the functions, so connecting the database changes no screen
+- [x] AC6: `docs/data-safety.md` and `docs/architecture.md` say how reservations are read
+
+**Scope Boundary**
+Out of scope: screens (WISH-16, WISH-17), and applying the migration to a project (WISH-6).
 
 ### WISH-40 · feat · Block someone
 

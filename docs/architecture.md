@@ -148,11 +148,15 @@ sequenceDiagram
   participant DB as Postgres (RLS)
   F->>DB: insert reservation(wish_id)
   Note over DB: allowed: F can see the wish and does not own it
-  O->>DB: select reservations
+  F->>DB: reservations_of(owner), my_reservations()
+  DB-->>F: what F may see
+  O->>DB: reservations_of(O), my_reservations()
   DB-->>O: nothing — never for your own wishes
   O->>DB: try to reserve own wish
   DB-->>O: refused, whether or not it is reserved
 ```
+
+The `reservations` table is only ever added to by the app. It is read through two functions and "Undo" is `unreserve_wish()`, which removes only the caller's own. Each looks up only what the caller may already know about. What each may answer is in `docs/data-safety.md` § 2.
 
 ### Invite (epic 1)
 
@@ -170,7 +174,7 @@ Inserting a row in `blocks` runs `blocks_cleanup` in the same transaction: the c
 
 | Rule | Where | Proof |
 |---|---|---|
-| Who sees which list, wish, photo, reservation | `can_view_list` and `can_view_wish`, used by every RLS policy (`docs/decisions/0007-sharing-model.md`, `0009-links-blocks-and-search.md`) | `supabase/tests/rls_test.sql` |
+| Who sees which list, wish, photo, reservation | `can_view_list` and `can_view_wish`, used by every RLS policy and by `reservations_of()` (`docs/decisions/0007-sharing-model.md`, `0009-links-blocks-and-search.md`) | `supabase/tests/rls_test.sql` |
 | Who sees a profile | `can_see_profile`; being findable opens nothing | `rls_test.sql` checks 27, 32, 33 |
 | Who owns a row | Triggers and column grants | `rls_test.sql` checks 16, 17, 22 |
 | No secrets in the app | `EXPO_PUBLIC_*` only; secrets in Supabase and EAS | `/wish-review-pr` |

@@ -347,10 +347,24 @@ race $A "$(hold_profile $A)" $D "$(reserve)" "$remove_contact"
 expect "45: I'll buy it while the owner's account is going waits before the contact" \
   "$no_reservation" 'row-level security'
 
+# ------------------------------------------------------------------ "Undo" against a reservation that changes hands
+# The first session holds off removals and, before it commits, gives Dan's reservation to Eva.
+# So Dan's "Undo" has seen his own, and removes after it is Eva's.
+contacts
+q "insert into auth.users (id) values ('$E')"
+do_as $D "$(reserve)"
+race $A "reset role; lock table public.reservations in share mode" $D "select public.unreserve_wish('$wish')" \
+  "delete from public.reservations;
+   insert into public.reservations (wish_id, reserved_by) values ('$wish', '$E')"
+expect "47: \"Undo\" as the wish passes to another leaves theirs" \
+  "(select array_agg(reserved_by) from public.reservations) = array['$E'::uuid]"
+
 # ------------------------------------------------------------------ what the owner can read
 # Not two at once, but it takes what one transaction cannot show: reserving and "Undo" are
 # committed, and compared before and after: the value of every column of every table as Anna
-# selects it, the system columns too, or that it is refused, and what her own functions answer.
+# selects it, the system columns too, or that it is refused, what her own functions answer, and
+# how "I'll buy it" answers her on each of her wishes.
+# Rows and notices are gathered apart: psql can mix the two differently from one run to the next.
 owner_reads() {
   do_as $A "do \$\$
     declare t record; c record; v text;
@@ -370,10 +384,27 @@ owner_reads() {
         end loop;
       end loop;
     end \$\$;
+    select * from public.reservations_of('$A');
+    select * from public.my_reservations();
+    select public.unreserve_wish('$wish');
+    select public.unreserve_wish('$vase');
+    do \$\$
+    declare w uuid;
+    begin
+      for w in select id from public.wishes order by title loop
+        begin
+          insert into public.reservations (wish_id) values (w);
+          raise notice 'reserved';
+        exception when insufficient_privilege then raise notice '%', sqlerrm;
+        end;
+      end loop;
+    end \$\$;
     select * from public.list_openers('$list');
     select * from public.blocked_people();
     select * from public.preview_invite('$invite_code');
-    select * from public.search_profiles('dan')" 2>&1
+    select * from public.search_profiles('dan')" 2>"$tmp/notices" ||
+    { cat "$tmp/notices" >&2; return 1; }
+  cat "$tmp/notices"
 }
 
 contacts
@@ -388,13 +419,16 @@ owner_reads >"$tmp/before"
 do_as $D "insert into public.reservations (wish_id) values ('$vase')"
 do_as $E "$(reserve)"
 owner_reads >"$tmp/reserved"
-do_as $D "delete from public.reservations"
-do_as $E "delete from public.reservations"
+# Anna's own "Undo" just ran in there, and removed neither.
+[ "$(q 'select count(*) from public.reservations')" = 2 ] || { echo "the owner's calls changed a row" >&2; exit 1; }
+do_as $D "select public.unreserve_wish('$vase')" >/dev/null
+do_as $E "select public.unreserve_wish('$wish')" >/dev/null
+[ "$(q 'select count(*) from public.reservations')" = 0 ] || { echo "\"Undo\" left a row" >&2; exit 1; }
 owner_reads >"$tmp/undone"
 grep -q "wishes.title = Lamp,Vase" "$tmp/before" || { cat "$tmp/before" >&2; exit 1; }
 for after in reserved undone; do
   if diff "$tmp/before" "$tmp/$after" >"$tmp/diff"; then
-    ok "46 ($after): the owner's columns and functions answer as before"
+    ok "46 ($after): the owner's columns, functions and refusals answer as before"
   else
     fail "46 ($after): the owner is answered differently: $(grep '^>' "$tmp/diff" | sed 's/^> NOTICE:  //; s/ = .*//' | tr '\n' ' ')"
   fi

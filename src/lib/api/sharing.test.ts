@@ -10,7 +10,7 @@ import { fetchListLink } from './listLinks';
 import { fetchListOpeners } from './listOpeners';
 import { addListShare, fetchListShares, removeListShare } from './listShares';
 import { fetchList, fetchLists, updateListShare } from './lists';
-import { addUser, emptyDb, newId } from './mock/db';
+import { addUser, emptyDb, newId, now } from './mock/db';
 import { mock, resetMock } from './mock/server';
 import { openListLink } from './openListLink';
 import { fetchPhotoUrl, newPhotoPath, uploadPhoto } from './photos';
@@ -397,6 +397,37 @@ describe('reservations', () => {
     const { sofa } = await sharedAll();
     as(D);
     await expect(reserveWish(sofa)).rejects.toEqual(code('not_allowed'));
+  });
+
+  it('"Undo" removes your reservation on the wish named, and no other', async () => {
+    const { lamp, book, intimate } = await reserved();
+    as(B);
+    await unreserveWish(book);
+    expect((await fetchMyReservations()).map((r) => r.wish_id)).toEqual([intimate]);
+    expect((await fetchReservations(A)).map((r) => r.wish_id).sort()).toEqual(
+      [lamp, intimate].sort(),
+    );
+  });
+
+  it('answers nothing about your own wishes, also with a row written past the API', async () => {
+    const { lamp } = await sharedAll();
+    mock.db.reservations.push({ wish_id: lamp, reserved_by: A, created_at: now() });
+    as(A);
+    expect(await fetchReservations(A)).toEqual([]);
+  });
+
+  it('who reserved still reads their own row and undoes it when the share is taken back', async () => {
+    const { main, sofa } = await sharedAll();
+    as(C);
+    await reserveWish(sofa);
+    as(A);
+    await updateListShare(main, 'private');
+    as(B);
+    expect(await fetchReservations(A)).toEqual([]);
+    as(C);
+    expect((await fetchReservations(A)).map((r) => r.wish_id)).toEqual([sofa]);
+    await unreserveWish(sofa);
+    expect(await fetchReservations(A)).toEqual([]);
   });
 
   it('a share taken back hides the reservation from its maker until it returns', async () => {

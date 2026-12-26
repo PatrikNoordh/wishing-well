@@ -439,23 +439,47 @@ insert into public.reservations (wish_id) values (current_setting('test.w_lamp')
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
 insert into public.reservations (wish_id) values (current_setting('test.w_book')::uuid),
                                                  (current_setting('test.w_intimate')::uuid);
+reset role;
+update public.reservations set created_at = timestamptz '2020-01-01' + (case wish_id
+  when current_setting('test.w_lamp')::uuid then 1 when current_setting('test.w_book')::uuid then 2 else 3 end)
+  * interval '1 day';
+create temp table t_reserved on commit drop as select * from public.reservations;
+grant select on t_reserved to authenticated;
+set local role authenticated;
 do $$ begin
-  assert (select count(*) from public.reservations) = 3, 'B sees all three reservations';
+  assert (select count(*) from public.reservations_of(current_setting('test.a')::uuid)) = 3
+    and not exists (select * from t_reserved except select * from public.reservations_of(current_setting('test.a')::uuid)),
+    'B does not get all three reservations as they are';
+  assert (select count(*) from public.my_reservations()) = 2
+    and not exists (select * from t_reserved where reserved_by = current_setting('test.b')::uuid
+                    except select * from public.my_reservations()),
+    'B does not get his own two as they are';
 end $$;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000c","role":"authenticated"}', true);
 do $$ begin
-  assert (select count(*) from public.reservations) = 2, 'C sees Lamp and Book, not the hidden Intimate';
+  assert (select count(*) from public.reservations_of(current_setting('test.a')::uuid)) = 2
+    and not exists (select * from t_reserved where wish_id <> current_setting('test.w_intimate')::uuid
+                    except select * from public.reservations_of(current_setting('test.a')::uuid)),
+    'C sees Lamp and Book, not the hidden Intimate';
+  assert (select count(*) from public.my_reservations()) = 1
+    and not exists (select * from t_reserved where reserved_by = current_setting('test.c')::uuid
+                    except select * from public.my_reservations()),
+    'C does not get her own, and only that';
   raise notice 'OK 18: others see a reservation exactly when they can see the wish';
 end $$;
 
 -- The heart of the app: the owner never sees a reservation on their own wishes.
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
 do $$ begin
-  assert (select count(*) from public.reservations) = 0, 'owner sees reservations';
+  assert (select count(*) from public.reservations_of(current_setting('test.a')::uuid)) = 0, 'owner sees reservations';
+  assert (select count(*) from public.my_reservations()) = 0, 'owner gets reservations as their own';
+  reset role;
+  assert (select count(*) from public.reservations) = 3, 'nothing was reserved, so nothing was hidden';
   raise notice 'OK 19: the owner sees no reservation on their own wishes';
 end $$;
+set local role authenticated;
 
-do $$ declare blocked boolean; n int; begin
+do $$ declare blocked boolean; begin
   -- Not even by trying to reserve: the same refusal whether the wish is reserved or not.
   blocked := false;
   begin
@@ -469,14 +493,19 @@ do $$ declare blocked boolean; n int; begin
   exception when insufficient_privilege then blocked := true;
   end;
   assert blocked, 'owner reserved an unreserved own wish';
-  delete from public.reservations where wish_id = current_setting('test.w_lamp')::uuid;
-  get diagnostics n = row_count;
-  assert n = 0, 'owner deleted a reservation';
+  -- "Undo" answers the same for a taken wish, a free one and no wish at all.
+  perform public.unreserve_wish(current_setting('test.w_lamp')::uuid);
+  perform public.unreserve_wish(current_setting('test.w_sofa')::uuid);
+  perform public.unreserve_wish(gen_random_uuid());
+  reset role;
+  assert exists (select 1 from public.reservations where wish_id = current_setting('test.w_lamp')::uuid),
+    'owner removed a reservation';
   raise notice 'OK 20: the owner cannot reserve, probe or remove reservations on their own wishes';
 end $$;
+set local role authenticated;
 
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000c","role":"authenticated"}', true);
-do $$ declare blocked boolean := false; dup boolean := false; n int; begin
+do $$ declare blocked boolean := false; dup boolean := false; begin
   begin
     insert into public.reservations (wish_id) values (current_setting('test.w_secret')::uuid);
   exception when insufficient_privilege then blocked := true;
@@ -493,15 +522,18 @@ do $$ declare blocked boolean := false; dup boolean := false; n int; begin
   exception when unique_violation then dup := true;
   end;
   assert dup, 'two reservations on one wish';
-  delete from public.reservations where wish_id = current_setting('test.w_book')::uuid;
-  get diagnostics n = row_count;
-  assert n = 0, 'C removed B''s reservation';
+  perform public.unreserve_wish(current_setting('test.w_book')::uuid);
+  reset role;
+  assert exists (select 1 from public.reservations where wish_id = current_setting('test.w_book')::uuid
+                 and reserved_by = current_setting('test.b')::uuid), 'C removed B''s reservation';
   raise notice 'OK 21: only wishes you can see can be reserved, once each, and only the reserver can remove it';
 end $$;
+set local role authenticated;
 
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000d","role":"authenticated"}', true);
 do $$ declare blocked boolean := false; begin
-  assert (select count(*) from public.reservations) = 0, 'stranger sees reservations';
+  assert (select count(*) from public.reservations_of(current_setting('test.a')::uuid)) = 0 and (select count(*) from public.my_reservations()) = 0,
+    'stranger sees reservations';
   begin
     insert into public.reservations (wish_id) values (current_setting('test.w_sofa')::uuid);
   exception when insufficient_privilege then blocked := true;
@@ -626,13 +658,15 @@ end $$;
 insert into public.reservations (wish_id) values (current_setting('test.w_sofa')::uuid);
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
 do $$ begin
-  assert (select count(*) from public.reservations) = 0, 'owner sees a reservation made through a link';
+  assert (select count(*) from public.reservations_of(current_setting('test.a')::uuid)) = 0 and (select count(*) from public.my_reservations()) = 0,
+    'owner sees a reservation made through a link';
   assert (select count(*) from public.list_link_access where list_id = current_setting('test.l_link')::uuid) = 1,
     'owner cannot see who opened the link';
 end $$;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
 do $$ begin
-  assert exists (select 1 from public.reservations where wish_id = current_setting('test.w_sofa')::uuid), 'B misses the reservation';
+  assert exists (select 1 from public.reservations_of(current_setting('test.a')::uuid) where wish_id = current_setting('test.w_sofa')::uuid),
+    'B misses the reservation';
   raise notice 'OK 28: someone who came by link can reserve; others see it, the owner does not';
 end $$;
 
@@ -1072,7 +1106,7 @@ do $$ begin
   raise notice 'OK 43: a choice written past the API, as a restore is, is taken';
 end $$;
 
--- A table a reservation reaches is granted column by column. A new column needs its own grant.
+-- A table a reservation reaches, and lists, are granted column by column. A new column needs its own grant.
 do $$
 declare
   t record;
@@ -1082,6 +1116,7 @@ begin
     select c.confrelid::regclass as tbl from pg_constraint c
     where c.conrelid = 'public.reservations'::regclass and c.contype = 'f'
     union select 'public.connections'::regclass
+    union select 'public.lists'::regclass
   loop
     assert not has_table_privilege('authenticated', t.tbl, 'select'),
       format('the whole of %s is granted to authenticated: grant select on named columns instead', t.tbl);
@@ -1092,7 +1127,7 @@ begin
     assert missing is null,
       format('authenticated cannot read %s of %s: grant select on each new column in its migration', missing, t.tbl);
   end loop;
-  raise notice 'OK 44: the tables a reservation reaches are read column by column, and no column is forgotten';
+  raise notice 'OK 44: the tables a reservation reaches, and lists, are read column by column, and no column is forgotten';
 end $$;
 
 -- Who is signed in selects the columns of a row, and none of its system columns. The owner here is F.
@@ -1103,7 +1138,7 @@ declare
   tbl text;
   col text;
 begin
-  foreach tbl in array array['wishes', 'profiles', 'connections'] loop
+  foreach tbl in array array['wishes', 'profiles', 'connections', 'lists'] loop
     foreach col in array array['xmin', 'xmax', 'cmin', 'cmax', 'ctid', 'tableoid'] loop
       begin
         execute format('select %I from public.%I', col, tbl);
@@ -1128,6 +1163,8 @@ do $$ begin
   perform * from public.profiles;
   perform * from public.connections;
   perform * from public.wishes;
+  perform * from public.lists;
+  insert into public.lists (title) values ('Summer');
   update public.wishes set note = 'For the beach' where title = 'Kite';
   insert into public.wishes (title) values ('Ball');
 end $$;
@@ -1135,12 +1172,295 @@ with changed as (update public.wishes set note = 'Red' where title = 'Ball' retu
 select count(*) from changed;
 with gone as (delete from public.wishes where title = 'Ball' returning *)
 select count(*) from gone;
+with changed as (update public.lists set title = 'Winter' where title = 'Summer' returning *)
+select count(*) from changed;
+with gone as (delete from public.lists where title = 'Winter' returning *)
+select count(*) from gone;
 with ended as (delete from public.connections returning *)
 select count(*) from ended;
 do $$ begin
   assert not exists (select 1 from public.wishes where title = 'Ball')
+    and not exists (select 1 from public.lists where title in ('Summer', 'Winter'))
     and not exists (select 1 from public.connections), 'a delete did not go through';
   raise notice 'OK 45: signed in, the columns of a row are read and no system column, and reading, changing and deleting still work';
 end $$;
+
+-- ---------------------------------------------------------------- reservations through functions
+-- O owns, R reserves, V is one more contact and S a stranger. "All" is shared with contacts.
+reset role;
+select set_config('request.jwt.claims', '', true);
+insert into auth.users (id) values
+  ('00000000-0000-0000-0000-000000000e01'), ('00000000-0000-0000-0000-000000000e02'),
+  ('00000000-0000-0000-0000-000000000e03'), ('00000000-0000-0000-0000-000000000e04');
+insert into public.connections (user_a, user_b) values
+  ('00000000-0000-0000-0000-000000000e01', '00000000-0000-0000-0000-000000000e02'),
+  ('00000000-0000-0000-0000-000000000e01', '00000000-0000-0000-0000-000000000e03');
+update public.lists set share = 'contacts'
+  where owner_id = '00000000-0000-0000-0000-000000000e01' and is_main;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000e01","role":"authenticated"}', true);
+insert into public.wishes (title) values ('Tent'), ('Map');
+reset role;
+select set_config('test.w_tent', (select id::text from public.wishes where title = 'Tent'), true),
+       set_config('test.w_map', (select id::text from public.wishes where title = 'Map'), true);
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000e02","role":"authenticated"}', true);
+-- As the API sends "I'll buy it": nothing of the row is asked back.
+with sent as (
+  insert into public.reservations (wish_id) values (current_setting('test.w_tent')::uuid) returning 1
+)
+select count(*) from sent;
+
+-- Nobody reads or removes a row of the table itself, the one who reserved included.
+do $$
+declare
+  who text;
+  sql text;
+begin
+  foreach who in array array['e01', 'e02', 'e03', 'e04'] loop
+    perform set_config('request.jwt.claims',
+      format('{"sub":"00000000-0000-0000-0000-000000000%s","role":"authenticated"}', who), true);
+    foreach sql in array array[
+      'select * from public.reservations', 'select count(*) from public.reservations',
+      'select 1 from public.reservations where wish_id is not null',
+      'delete from public.reservations',
+      'insert into public.reservations (wish_id) values (current_setting(''test.w_map'')::uuid) returning *',
+      'insert into public.reservations (wish_id) values (current_setting(''test.w_map'')::uuid) on conflict (wish_id) do nothing'] loop
+      begin
+        execute sql;
+        raise exception '% got through for %', sql, who;
+      exception when insufficient_privilege then null;
+      end;
+    end loop;
+  end loop;
+  assert not has_any_column_privilege('authenticated', 'public.reservations', 'select')
+    and not has_table_privilege('authenticated', 'public.reservations', 'delete')
+    and not has_table_privilege('authenticated', 'public.reservations', 'update'),
+    'the table is granted to authenticated';
+  raise notice 'OK 46: reservations are not read or removed from the table, only added';
+end $$;
+
+reset role;
+do $$ declare f text; p record; begin
+  foreach f in array array['public.reservations_of(uuid)', 'public.my_reservations()', 'public.unreserve_wish(uuid)'] loop
+    assert not has_function_privilege('anon', f, 'execute'), 'anon can run ' || f;
+    assert has_function_privilege('authenticated', f, 'execute'), 'the app cannot run ' || f;
+    select prosecdef, proconfig into p from pg_proc where oid = f::regprocedure;
+    assert p.prosecdef and array_to_string(p.proconfig, ',') like '%search_path=%',
+      f || ' does not run as definer with a fixed search_path';
+  end loop;
+  assert pg_get_function_result('public.reservations_of(uuid)'::regprocedure)
+         = 'TABLE(wish_id uuid, reserved_by uuid, created_at timestamp with time zone)'
+     and pg_get_function_result('public.my_reservations()'::regprocedure)
+         = 'TABLE(wish_id uuid, reserved_by uuid, created_at timestamp with time zone)',
+    'the functions give out other than the columns of a reservation';
+  raise notice 'OK 47: the three functions are for signed-in people only, and give a reservation''s columns';
+end $$;
+
+-- Each reservation gets a time of its own, so that one given out for another shows.
+update public.reservations set created_at = timestamptz '2021-01-01'
+  + (('x' || left(md5(wish_id::text), 6))::bit(24)::int) * interval '1 second';
+-- Each person, asking about every owner there is, gets what the policy on the table allows them.
+-- That policy is the guide: it is read here past the grants, as whoever it would apply to.
+create temp table t_policy_says on commit drop as
+  select u.id as person, w.owner_id, r.wish_id, r.reserved_by, r.created_at from auth.users u, public.reservations r
+  join public.wishes w on w.id = r.wish_id where false;
+grant select on t_policy_says to authenticated;
+create temp table t_people on commit drop as select id from auth.users;
+grant select on t_people to authenticated;
+do $$
+declare
+  u record;
+  expression text;
+begin
+  select pg_get_expr(polqual, polrelid) into expression from pg_policy
+  where polrelid = 'public.reservations'::regclass and polname = 'reservations_select';
+  for u in select id from t_people loop
+    perform set_config('request.jwt.claims', json_build_object('sub', u.id)::text, true);
+    execute format('insert into t_policy_says select $1, w.owner_id, reservations.wish_id,
+                      reservations.reserved_by, reservations.created_at
+                    from public.reservations join public.wishes w on w.id = reservations.wish_id
+                    where %s', expression) using u.id;
+  end loop;
+end $$;
+set local role authenticated;
+do $$
+declare
+  u record;
+  o record;
+  wrong int;
+  compared int := 0;
+begin
+  for u in select id from t_people loop
+    perform set_config('request.jwt.claims', json_build_object('sub', u.id)::text, true);
+    for o in select id from t_people loop
+      select count(*) into wrong from (
+        (select * from public.reservations_of(o.id)
+         except select wish_id, reserved_by, created_at from t_policy_says where person = u.id and owner_id = o.id)
+        union all
+        (select wish_id, reserved_by, created_at from t_policy_says where person = u.id and owner_id = o.id
+         except select * from public.reservations_of(o.id))) d;
+      assert wrong = 0, format('%s is answered differently about %s than the policy allows', u.id, o.id);
+      compared := compared + (select count(*) from public.reservations_of(o.id));
+    end loop;
+    -- Their own, which the policy always allows.
+    select count(*) into wrong from (
+      (select * from public.my_reservations()
+       except select wish_id, reserved_by, created_at from t_policy_says where person = u.id and reserved_by = u.id)
+      union all
+      (select wish_id, reserved_by, created_at from t_policy_says where person = u.id and reserved_by = u.id
+       except select * from public.my_reservations())) d;
+    assert wrong = 0, format('%s is given other reservations as their own than they made', u.id);
+  end loop;
+  assert compared > 0, 'nothing was compared';
+  raise notice 'OK 48: each person is answered what the policy on the table allows, every column of it';
+end $$;
+
+-- The owner, a stranger and no one signed in get nothing, taken or not.
+do $$
+declare
+  who text;
+  tent uuid := current_setting('test.w_tent')::uuid;
+  map uuid := current_setting('test.w_map')::uuid;
+begin
+  foreach who in array array[
+    '{"sub":"00000000-0000-0000-0000-000000000e01"}', '{"sub":"00000000-0000-0000-0000-000000000e04"}', ''] loop
+    perform set_config('request.jwt.claims', who, true);
+    assert not exists (select 1 from public.reservations_of('00000000-0000-0000-0000-000000000e01'))
+      and not exists (select 1 from public.my_reservations()), 'a reservation is given to ' || who;
+    -- "Undo" answers nothing, and no error, for a taken wish, a free one and no wish at all.
+    perform public.unreserve_wish(tent);
+    perform public.unreserve_wish(map);
+    perform public.unreserve_wish(gen_random_uuid());
+  end loop;
+  reset role;
+  assert exists (select 1 from public.reservations where wish_id = tent), 'a reservation was removed by another';
+  set local role authenticated;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000e03"}', true);
+  assert (select array_agg(wish_id) from public.reservations_of('00000000-0000-0000-0000-000000000e01')) = array[tent],
+    'another contact does not see that it is taken';
+  assert not exists (select 1 from public.my_reservations()), 'another contact has it as their own';
+  raise notice 'OK 49: the owner, a stranger and no one signed in get no reservation and can undo none';
+end $$;
+
+reset role;
+select set_config('test.tent_row', (select (wish_id, reserved_by, created_at)::text from public.reservations
+                                    where wish_id = current_setting('test.w_tent')::uuid), true);
+set local role authenticated;
+-- The owner takes the share back. Who reserved still sees it and can undo it; nobody else does.
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000e01"}', true);
+update public.lists set share = 'private' where owner_id = '00000000-0000-0000-0000-000000000e01' and is_main;
+do $$
+declare
+  tent uuid := current_setting('test.w_tent')::uuid;
+begin
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000e03"}', true);
+  assert not exists (select 1 from public.reservations_of('00000000-0000-0000-0000-000000000e01')),
+    'a reservation on an unshared wish is given to a contact';
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000e02"}', true);
+  assert (select array_agg((wish_id, reserved_by, created_at)::text)
+          from public.reservations_of('00000000-0000-0000-0000-000000000e01'))
+         = array[current_setting('test.tent_row')]
+    and (select array_agg((wish_id, reserved_by, created_at)::text) from public.my_reservations())
+         = array[current_setting('test.tent_row')],
+    'who reserved no longer sees their own, as it is';
+  perform public.unreserve_wish(tent);
+  assert not exists (select 1 from public.my_reservations()), 'still there after "Undo"';
+  reset role;
+  assert not exists (select 1 from public.reservations where wish_id = tent), '"Undo" removed nothing';
+  raise notice 'OK 50: who reserved sees and undoes their own also when the wish is no longer shared with them';
+end $$;
+
+-- "Undo" takes the one wish named. e02 has two of the owner's wishes reserved and e03 a third.
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000e01"}', true);
+update public.lists set share = 'contacts' where owner_id = '00000000-0000-0000-0000-000000000e01' and is_main;
+insert into public.wishes (title) values ('Rope');
+reset role;
+select set_config('test.w_rope', (select id::text from public.wishes where title = 'Rope'), true);
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000e02"}', true);
+insert into public.reservations (wish_id) values (current_setting('test.w_tent')::uuid),
+                                                 (current_setting('test.w_map')::uuid);
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000e03"}', true);
+insert into public.reservations (wish_id) values (current_setting('test.w_rope')::uuid);
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000e02"}', true);
+select public.unreserve_wish(current_setting('test.w_tent')::uuid);
+do $$ begin
+  assert (select array_agg(wish_id) from public.my_reservations()) = array[current_setting('test.w_map')::uuid],
+    '"Undo" took more, or less, than the wish named';
+  assert exists (select 1 from public.reservations_of('00000000-0000-0000-0000-000000000e01')
+                 where wish_id = current_setting('test.w_rope')::uuid),
+    '"Undo" took another person''s reservation';
+  raise notice 'OK 51: "Undo" removes the caller''s reservation on the wish named, and no other';
+end $$;
+
+-- A call does as much for a taken wish as for a free one. e02 has Map and e03 has Rope; Tent is
+-- free. Measured as what each call touches of reservations: its blocks, and the rows read.
+reset role;
+select set_config('test.touched', $q$
+  select (select coalesce(sum(pg_stat_get_xact_blocks_fetched(o)), 0) from (
+            select 'public.reservations'::regclass::oid o
+            union all select indexrelid from pg_index where indrelid = 'public.reservations'::regclass) x)
+       + (select coalesce(sum(coalesce(seq_tup_read, 0) + coalesce(idx_tup_fetch, 0)), 0)
+          from pg_stat_xact_user_tables where relid = 'public.reservations'::regclass)
+$q$, true);
+-- By key, as in a table too large to be read whole.
+set local enable_seqscan = off;
+set local role authenticated;
+do $$
+declare
+  who text;
+  sql text;
+  wish uuid;
+  before numeric;
+  after numeric;
+  did numeric[];
+begin
+  foreach who in array array['e01', 'e03', 'e04'] loop
+    perform set_config('request.jwt.claims',
+      format('{"sub":"00000000-0000-0000-0000-000000000%s"}', who), true);
+    did := '{}';
+    -- The first round only warms the caches.
+    foreach wish in array array[current_setting('test.w_map'), current_setting('test.w_tent'),
+                                current_setting('test.w_map'), current_setting('test.w_tent')]::uuid[] loop
+      execute current_setting('test.touched') into before;
+      perform public.unreserve_wish(wish);
+      execute current_setting('test.touched') into after;
+      did := did || (after - before);
+    end loop;
+    assert did[3] = did[4], format('"Undo" does %s for a taken wish and %s for a free one, for %s', did[3], did[4], who);
+  end loop;
+
+  -- Asking about yourself or about nobody, and trying to reserve your own wish, never gets as
+  -- far as the table.
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000e01"}', true);
+  execute current_setting('test.touched') into before;
+  perform * from public.reservations_of('00000000-0000-0000-0000-000000000e01');
+  perform * from public.reservations_of(null);
+  foreach wish in array array[current_setting('test.w_map'), current_setting('test.w_tent')]::uuid[] loop
+    foreach sql in array array['insert into public.reservations (wish_id) values ($1)',
+                               'insert into public.reservations (wish_id) values ($1) on conflict do nothing'] loop
+      begin
+        execute sql using wish;
+        raise exception 'the owner reserved their own wish';
+      exception when insufficient_privilege then null;
+      end;
+    end loop;
+  end loop;
+  execute current_setting('test.touched') into after;
+  assert after = before, format('the owner''s calls touch reservations: %s', after - before);
+
+  -- A stranger sees none of the wishes, so no reservation on them is read.
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000e04"}', true);
+  execute $q$ select coalesce(sum(coalesce(seq_tup_read, 0) + coalesce(idx_tup_fetch, 0)), 0)
+              from pg_stat_xact_user_tables where relid = 'public.reservations'::regclass $q$ into before;
+  perform * from public.reservations_of('00000000-0000-0000-0000-000000000e01');
+  execute $q$ select coalesce(sum(coalesce(seq_tup_read, 0) + coalesce(idx_tup_fetch, 0)), 0)
+              from pg_stat_xact_user_tables where relid = 'public.reservations'::regclass $q$ into after;
+  assert after = before, format('%s reservations are read for someone who sees none of the wishes', after - before);
+  raise notice 'OK 52: a call does as much for a taken wish as for a free one';
+end $$;
+reset enable_seqscan;
 
 rollback;
