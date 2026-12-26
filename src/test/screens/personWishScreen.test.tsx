@@ -312,6 +312,8 @@ describe('a press that lands on a wish that has just gone', () => {
     name: string,
     order: readonly ('wish' | 'taken')[],
     happen: () => unknown,
+    // A write that got no answer is first checked against what is taken.
+    { unanswered = false } = {},
   ) {
     const reads = {
       wish: holdNextRead(wishesApi, 'fetchWish'),
@@ -331,6 +333,14 @@ describe('a press that lands on a wish that has just gone', () => {
     happen();
     await press('button', name);
     await settle();
+    if (unanswered) {
+      // In one go: the next read is made as soon as the check has its answer.
+      await act(async () => {
+        reads.taken.arrive();
+        reads.taken.holdAgain();
+      });
+      await settle();
+    }
     for (const read of order) {
       await act(() => reads[read].arrive());
       await settle();
@@ -349,9 +359,8 @@ describe('a press that lands on a wish that has just gone', () => {
     it('says that "Undo" failed', async () => {
       jest.spyOn(reservations, 'unreserveWish').mockRejectedValue(new ApiError('unknown'));
 
-      await pressAndArrive('Undo: Reading lamp', order, () => {
-        wish('Reading lamp').audience = 'only_me';
-      });
+      const happen = () => (wish('Reading lamp').audience = 'only_me');
+      await pressAndArrive('Undo: Reading lamp', order, happen, { unanswered: true });
 
       expect(screen.getByText(gone)).toBeOnTheScreen();
       expect(screen.getByText('Something went wrong. Try again.')).toBeOnTheScreen();

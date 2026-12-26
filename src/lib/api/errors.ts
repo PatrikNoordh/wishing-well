@@ -37,6 +37,10 @@ export class ApiError extends Error {
  */
 export class SharingChangedError extends Error {}
 
+/** Whether no answer says no: what was asked for may have been done all the same. */
+export const isUnanswered = (error: unknown) =>
+  !(error instanceof ApiError) || error.code === 'network' || error.code === 'unknown';
+
 /** The translation key of what went wrong: `t(errorKey(error))`. */
 export function errorKey(error: unknown): `errors.${ErrorCode}` {
   return `errors.${error instanceof ApiError ? error.code : 'unknown'}`;

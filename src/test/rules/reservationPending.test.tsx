@@ -15,6 +15,8 @@ const FLUSH_MS = 20;
 
 const seeded = (title: string) => mock.db.wishes.find((w) => w.title === title)!.id;
 const held = (wishId: string) => mock.db.reservations.some((row) => row.wish_id === wishId);
+// A reservation is written for a wish: its id and whose it is.
+const target = (id: string) => mock.db.wishes.find((w) => w.id === id)!;
 
 describe('a reservation on its way', () => {
   beforeEach(() => {
@@ -43,7 +45,7 @@ describe('a reservation on its way', () => {
     await waitFor(() => expect(result.current.theirs.data).toBeDefined());
 
     read.holdAgain();
-    await act(async () => result.current.write.mutate(wishId));
+    await act(async () => result.current.write.mutate(target(wishId)));
     await waitFor(() => expect(read.started()).toBe(true));
 
     // The server has answered the write, and only the read is left.

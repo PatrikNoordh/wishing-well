@@ -31,10 +31,11 @@ type DetailsProps = {
 // to be someone else's.
 function Details({ wish, read, actions }: DetailsProps) {
   const photo = usePhotoUrl(wish.image_path);
-  const { reservations, controlFor } = useReserveControls(wish.owner_id, actions);
+  const { reservations, contacts, controlFor } = useReserveControls(wish.owner_id, actions);
   const reserve = controlFor(wish);
-  const error = read.error ?? reservations.error;
-  const retry = () => void Promise.all([read.refetch(), reservations.refetch()]);
+  const reads = [read, reservations, contacts];
+  const error = reads.find((each) => each.error)?.error;
+  const retry = () => void Promise.all(reads.map((each) => each.refetch()));
 
   return (
     <>
@@ -58,9 +59,7 @@ export function PersonWishScreen({ wishId }: { wishId: string }) {
   const wish = useWish(wishId);
   const [toast, setToast] = useState<ToastProps['toast']>(null);
   // Up here: the wish may be gone, and its part with it, before a refusal is in.
-  const actions = useReserveActions((refusal) =>
-    setToast({ message: t(errorKey(refusal)), tone: 'error' }),
-  );
+  const actions = useReserveActions((message) => setToast({ message, tone: 'error' }));
   useReadOnReturn();
 
   // My own wish has its own screen, which never shows a reservation.

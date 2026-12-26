@@ -352,7 +352,13 @@
     "reserved": "Reserverad",
     "mine": "Du köper den",
     "undo": "Ångra",
-    "undoNamed": "Ångra: {{title}}"
+    "undoNamed": "Ångra: {{title}}",
+    "reservedBy": "Reserverad av {{name}}",
+    "nowMine": "Du köper ”{{title}}”",
+    "undone": "Du köper inte längre ”{{title}}”",
+    "notReserved": "”{{title}}” reserverades inte.",
+    "notConfirmed": "Det gick inte att bekräfta att du köper ”{{title}}”.",
+    "undoNotConfirmed": "Det gick inte att bekräfta att du inte längre köper ”{{title}}”."
   },
   "reserved": {
     "empty": "Inget reserverat än.",

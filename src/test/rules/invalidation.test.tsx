@@ -46,6 +46,8 @@ async function screenAs<T>(person: { id: string }, useScreen: () => T) {
 
 const seeded = (title: string) => mock.db.wishes.find((w) => w.title === title)!.id;
 const titles = (wishes?: { title: string }[]) => wishes?.map((w) => w.title).sort();
+// A reservation is written for a wish: its id and whose it is.
+const target = (id: string) => mock.db.wishes.find((w) => w.id === id)!;
 
 describe('after a change, what is on screen is read again', () => {
   beforeEach(() => {
@@ -209,11 +211,11 @@ describe('after a change, what is on screen is read again', () => {
     await waitFor(() => expect(screen.current.theirs.data).toHaveLength(1));
     await waitFor(() => expect(screen.current.mine.data).toHaveLength(1));
 
-    await act(() => screen.current.reserve.mutateAsync(vase));
+    await act(() => screen.current.reserve.mutateAsync(target(vase)));
     await waitFor(() => expect(screen.current.theirs.data).toHaveLength(2));
     await waitFor(() => expect(screen.current.mine.data).toHaveLength(2));
 
-    await act(() => screen.current.undo.mutateAsync(vase));
+    await act(() => screen.current.undo.mutateAsync(target(vase)));
     await waitFor(() => expect(screen.current.theirs.data).toHaveLength(1));
     await waitFor(() => expect(screen.current.mine.data).toHaveLength(1));
   });
@@ -228,7 +230,7 @@ describe('after a change, what is on screen is read again', () => {
     // Meanwhile the owner stops sharing "Christmas".
     mock.db.lists.find((l) => l.title === 'Christmas')!.share = 'private';
 
-    await act(() => expect(screen.current.reserve.mutateAsync(lamp)).rejects.toThrow());
+    await act(() => expect(screen.current.reserve.mutateAsync(target(lamp))).rejects.toThrow());
 
     await waitFor(() => expect(titles(screen.current.wishes.data)).toEqual(['Headphones']));
   });
@@ -382,7 +384,7 @@ const CHANGES: Record<string, Change> = {
     use: () => {
       const read = useReservations(contact.id);
       const { mutateAsync } = useReserveWish();
-      return { read, run: () => mutateAsync(seeded('Running shoes')) };
+      return { read, run: () => mutateAsync(target(seeded('Running shoes'))) };
     },
   },
   'undoing a reservation': {
@@ -391,7 +393,7 @@ const CHANGES: Record<string, Change> = {
     use: () => {
       const read = useMyReservations();
       const { mutateAsync } = useUnreserveWish();
-      return { read, run: () => mutateAsync(seeded('Board game')) };
+      return { read, run: () => mutateAsync(target(seeded('Board game'))) };
     },
   },
 };

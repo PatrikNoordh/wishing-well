@@ -13,17 +13,15 @@ import { useNotice } from '@/contexts/NoticeContext';
 import { useGoBack } from '@/hooks/useGoBack';
 import { useAcceptInvite, useInvitePreview, useInvitesReadFromNow } from '@/hooks/useInvites';
 import { useIsInFront } from '@/hooks/useIsInFront';
-import { ApiError, errorKey } from '@/lib/api/errors';
+import { ApiError, errorKey, isUnanswered } from '@/lib/api/errors';
 import { typography } from '@/theme/typography';
 import { useAppTheme } from '@/theme/useAppTheme';
 
 import { AfterAccept } from './AfterAccept';
 
-// What may work on a second try. Any other refusal of an invite is final.
-const PASSING: readonly string[] = ['network', 'unknown'];
-
-// Whether the server said no. Otherwise "Accept" may have gone through, its answer lost.
-const isRefusal = (error: unknown) => error instanceof ApiError && !PASSING.includes(error.code);
+// Whether the server said no. Otherwise "Accept" may have gone through, its answer lost. A
+// refusal of an invite is final.
+const isRefusal = (error: unknown) => !!error && !isUnanswered(error);
 
 // What an invite answers when it may have been this person's "Accept" that used it up, or when
 // its row is gone, which tells nothing about that.
