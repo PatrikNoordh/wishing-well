@@ -999,4 +999,148 @@ do $$ begin
   raise notice 'OK 40: signed out, a left-behind code and one''s own link get nothing, and rows written past the API are taken';
 end $$;
 
+-- The guards on the chosen people refuse in the policy's own words. F chooses G, a contact,
+-- and is refused alike for H, who is none, for one who blocked F, and on a list or wish that is
+-- not F's, which the policy itself refuses.
+reset role;
+insert into auth.users (id) values
+  ('00000000-0000-0000-0000-000000000f01'), ('00000000-0000-0000-0000-000000000f02'),
+  ('00000000-0000-0000-0000-000000000f03'), ('00000000-0000-0000-0000-000000000f04');
+insert into public.connections (user_a, user_b)
+  values ('00000000-0000-0000-0000-000000000f01', '00000000-0000-0000-0000-000000000f02');
+insert into public.blocks (blocker_id, blocked_id)
+  values ('00000000-0000-0000-0000-000000000f04', '00000000-0000-0000-0000-000000000f01');
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000f01","role":"authenticated"}', true);
+insert into public.wishes (title) values ('Kite');
+do $$
+declare
+  target record;
+  person uuid;
+  msg text;
+  msgs text[];
+begin
+  for target in
+    select 'list_shares' as tbl, 'list_id' as col,
+      (select id from public.lists where owner_id = auth.uid() and is_main) as own,
+      current_setting('test.l_bo')::uuid as others
+    union all
+    select 'wish_audience', 'wish_id', (select id from public.wishes where owner_id = auth.uid()),
+      current_setting('test.w_bo')::uuid
+  loop
+    execute format('insert into public.%I (%I, person_id) values ($1, $2)', target.tbl, target.col)
+      using target.own, '00000000-0000-0000-0000-000000000f02'::uuid;
+    msgs := '{}';
+    foreach person in array array[
+      '00000000-0000-0000-0000-000000000f03', '00000000-0000-0000-0000-000000000f04',
+      '00000000-0000-0000-0000-000000000f01', gen_random_uuid()]::uuid[] loop
+      msg := 'no error';
+      begin
+        execute format('insert into public.%I (%I, person_id) values ($1, $2)', target.tbl, target.col)
+          using target.own, person;
+      exception when insufficient_privilege then msg := sqlerrm;
+      end;
+      msgs := msgs || msg;
+    end loop;
+    msg := 'no error';
+    begin
+      execute format('insert into public.%I (%I, person_id) values ($1, $2)', target.tbl, target.col)
+        using target.others, '00000000-0000-0000-0000-000000000f02'::uuid;
+    exception when insufficient_privilege then msg := sqlerrm;
+    end;
+    assert msg like 'new row violates row-level security%' and msgs = array_fill(msg, array[4]),
+      target.tbl || ' refuses differently: ' || msg || ' / ' || array_to_string(msgs, ' / ');
+  end loop;
+  raise notice 'OK 41: choosing someone who is not a contact reads like choosing on another''s list or wish';
+end $$;
+
+reset role;
+do $$ declare f text; begin
+  foreach f in array array['public.hold_contact(uuid, uuid)', 'public.list_shares_guard()',
+                           'public.wish_audience_guard()'] loop
+    assert not has_function_privilege('anon', f, 'execute'), 'anon can run ' || f;
+    assert not has_function_privilege('authenticated', f, 'execute'), 'a client can run ' || f;
+  end loop;
+  raise notice 'OK 42: the functions that hold a contact cannot be run by clients';
+end $$;
+-- Like reservations, a choice written past the API goes in.
+select set_config('request.jwt.claims', '', true);
+insert into public.list_shares (list_id, person_id)
+  select id, '00000000-0000-0000-0000-000000000f03' from public.lists
+  where owner_id = '00000000-0000-0000-0000-000000000f01' and is_main;
+do $$ begin
+  raise notice 'OK 43: a choice written past the API, as a restore is, is taken';
+end $$;
+
+-- A table a reservation reaches is granted column by column. A new column needs its own grant.
+do $$
+declare
+  t record;
+  missing text;
+begin
+  for t in
+    select c.confrelid::regclass as tbl from pg_constraint c
+    where c.conrelid = 'public.reservations'::regclass and c.contype = 'f'
+    union select 'public.connections'::regclass
+  loop
+    assert not has_table_privilege('authenticated', t.tbl, 'select'),
+      format('the whole of %s is granted to authenticated: grant select on named columns instead', t.tbl);
+    select string_agg(a.attname, ', ') into missing
+    from pg_attribute a
+    where a.attrelid = t.tbl and a.attnum > 0 and not a.attisdropped
+      and not has_column_privilege('authenticated', t.tbl, a.attnum, 'select');
+    assert missing is null,
+      format('authenticated cannot read %s of %s: grant select on each new column in its migration', missing, t.tbl);
+  end loop;
+  raise notice 'OK 44: the tables a reservation reaches are read column by column, and no column is forgotten';
+end $$;
+
+-- Who is signed in selects the columns of a row, and none of its system columns. The owner here is F.
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000f01","role":"authenticated"}', true);
+do $$
+declare
+  tbl text;
+  col text;
+begin
+  foreach tbl in array array['wishes', 'profiles', 'connections'] loop
+    foreach col in array array['xmin', 'xmax', 'cmin', 'cmax', 'ctid', 'tableoid'] loop
+      begin
+        execute format('select %I from public.%I', col, tbl);
+        raise exception 'the owner reads %.%', tbl, col;
+      exception when insufficient_privilege then null;
+      end;
+      begin
+        execute format('select 1 from public.%I where %I::text = %L', tbl, col, '0');
+        raise exception 'the owner filters on %.%', tbl, col;
+      exception when insufficient_privilege then null;
+      end;
+    end loop;
+  end loop;
+  begin
+    execute 'update public.wishes set note = ''x'' returning xmax';
+    raise exception 'an update answers with a system column';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+-- What the app does still works: every column, and an update or delete that answers with the row.
+do $$ begin
+  perform * from public.profiles;
+  perform * from public.connections;
+  perform * from public.wishes;
+  update public.wishes set note = 'For the beach' where title = 'Kite';
+  insert into public.wishes (title) values ('Ball');
+end $$;
+with changed as (update public.wishes set note = 'Red' where title = 'Ball' returning *)
+select count(*) from changed;
+with gone as (delete from public.wishes where title = 'Ball' returning *)
+select count(*) from gone;
+with ended as (delete from public.connections returning *)
+select count(*) from ended;
+do $$ begin
+  assert not exists (select 1 from public.wishes where title = 'Ball')
+    and not exists (select 1 from public.connections), 'a delete did not go through';
+  raise notice 'OK 45: signed in, the columns of a row are read and no system column, and reading, changing and deleting still work';
+end $$;
+
 rollback;
