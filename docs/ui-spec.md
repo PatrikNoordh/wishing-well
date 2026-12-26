@@ -155,6 +155,15 @@ The profile avatar in the header of **Wishes** also opens **Me**. Icons come fro
 - Someone who cannot be seen, for whatever reason: "This person cannot be shown." Nothing shared: "Nothing here yet." and "What Bo shares with you shows up here." An empty category, or an empty list opened by link, says "Nothing here yet." only.
 - My own page is "All": a link or an address that leads to myself goes there.
 
+### Someone's wish
+- Opens from its card on a person's page and on a list opened by link, and from its row on Reserved. The card and "I'll buy it" are two controls of their own; "Open in shop" on Reserved too.
+- Large photo, title, price and shop, the note, "Open in shop" (also for a link that starts with `http`, as on my own wish), and then "I'll buy it", "You're buying it" with "Undo", or "Reserved", as on the card. Note and link can be read before reserving. A missing part leaves no gap.
+- No glass label and no categories: nothing says who else sees it, which lists it is in or that anything is hidden.
+- A wish that cannot be seen, for whatever reason (taken back, deleted, blocked, no longer a contact, never shared, no such address): "This wish cannot be shown.", with no title above it and the same "Back".
+- A press that is refused is told on this screen also when the wish has turned into "This wish cannot be shown." by then ("You can no longer do that."), in the same words whatever the reason. After the screen is left it is not told (WISH-16).
+- My own wish at this address goes to "A wish (mine)", before anything about reservations is asked for.
+- Loading, an error with "Try again", and the note above what was loaded before when reading again fails. It is read again when shown again, when the app comes to the front and on a pull. A second press on a card does not open it twice.
+
 ### Reserved
 - Everything I have reserved, grouped by person: photo, title, price, link.
 - Actions: "Bought" (marked on the phone in v1), "Undo reservation".
@@ -174,7 +183,7 @@ The profile avatar in the header of **Wishes** also opens **Me**. Icons come fro
 
 Every screen that loads data has **loading** (skeleton), **empty** (teaches the next step) and **error** (what went wrong, "Try again"). Without network, cached data is shown with a quiet "offline" note and writes wait or fail clearly. Dialogs confirm with the action's own name or "Done", and close with "Cancel".
 
-**Up to date.** What is on screen is read again when the app comes to the front (also after the camera or the share sheet), and when one of the four tabs (My wishes, People, Reserved, Me) or a person's page is shown again. Other screens are opened anew each time; one that was only covered, such as a wish's own page, keeps what it has until the app comes to the front. My wishes, People, Reserved and a person's page can also be pulled down to refresh. Each of these asks anew: a read already on its way may be from before the change, so its answer no longer counts. A new read changes nothing that is typed or tapped. While it is on its way the old content stays, but what a sheet or a label says about who can see something says "Checking…". A read that fails keeps what was there, with the note. What a read shows to be gone leaves the screen at once: a share taken back, an ended contact, a replaced link or a block, always with the same words as for anything that is gone.
+**Up to date.** What is on screen is read again when the app comes to the front (also after the camera or the share sheet), and when one of the four tabs (My wishes, People, Reserved, Me), a person's page or someone's wish is shown again. Other screens are opened anew each time; one that was only covered, such as a wish's own page, keeps what it has until the app comes to the front. My wishes, People, Reserved, a person's page and someone's wish can also be pulled down to refresh. Each of these asks anew: a read already on its way may be from before the change, so its answer no longer counts. A new read changes nothing that is typed or tapped. While it is on its way the old content stays, but what a sheet or a label says about who can see something says "Checking…". A read that fails keeps what was there, with the note. What a read shows to be gone leaves the screen at once: a share taken back, an ended contact, a replaced link or a block, always with the same words as for anything that is gone.
 
 ## Rules
 
@@ -322,6 +331,7 @@ The same words for the same things, in both languages. Docs, tickets, PRs and co
 | Welcome to Wishing Well | Välkommen till Wishing Well |
 | Skip | Hoppa över |
 | This person cannot be shown. | Den här personen går inte att visa. |
+| This wish cannot be shown. | Den här önskan går inte att visa. |
 | No contacts yet. | Inga kontakter än. |
 | Open invites / Invite link / Valid until … | Väntande inbjudningar / Inbjudningslänk / Gäller till … |
 | Birthday today | Fyller år i dag |

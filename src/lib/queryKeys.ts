@@ -24,6 +24,8 @@ export const queryKeys = {
     [...user(userId), 'listOpeners', listId] as const,
   listItems: (userId: string, ownerId: string) => [...user(userId), 'listItems', ownerId] as const,
   wishes: (userId: string, ownerId: string) => [...user(userId), 'wishes', ownerId] as const,
+  // Without an id: every wish that has been read on its own.
+  allWishes: (userId: string) => [...user(userId), 'wish'] as const,
   wish: (userId: string, wishId: string) => [...user(userId), 'wish', wishId] as const,
   wishAudiences: (userId: string) => [...user(userId), 'wishAudiences'] as const,
   // Without an owner: the reservations on everyone's wishes, to invalidate them all.

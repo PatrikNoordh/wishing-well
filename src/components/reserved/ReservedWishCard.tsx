@@ -1,5 +1,6 @@
+import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Card } from '@/components/ui/Card';
 import { WishPhoto } from '@/components/ui/WishPhoto';
@@ -7,7 +8,7 @@ import { ShopLink } from '@/components/wishes/ShopLink';
 import { useFormatPrice } from '@/hooks/useFormatPrice';
 import { usePhotoUrl } from '@/hooks/usePhotos';
 import type { Wish } from '@/lib/api/types';
-import { sizes } from '@/theme/sizes';
+import { pressedScale, sizes } from '@/theme/sizes';
 import { spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
 import { useAppTheme } from '@/theme/useAppTheme';
@@ -16,12 +17,20 @@ import { useAppTheme } from '@/theme/useAppTheme';
 export function ReservedWishCard({ wish }: { wish: Wish }) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
+  const router = useRouter();
   const price = useFormatPrice();
   const photo = usePhotoUrl(wish.image_path);
 
+  const name = [wish.title, price(wish), wish.store_name].filter(Boolean).join(', ');
+
   return (
     <Card padded>
-      <View style={styles.row}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={name}
+        onPress={() => router.navigate({ pathname: '/person-wish/[id]', params: { id: wish.id } })}
+        style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+      >
         <View
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
@@ -38,7 +47,7 @@ export function ReservedWishCard({ wish }: { wish: Wish }) {
             <Text style={[styles.shop, { color: colors.inkMuted }]}>{wish.store_name}</Text>
           )}
         </View>
-      </View>
+      </Pressable>
       {wish.url && (
         <ShopLink
           url={wish.url}
@@ -51,6 +60,7 @@ export function ReservedWishCard({ wish }: { wish: Wish }) {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: spacing.space3 },
+  pressed: { transform: [{ scale: pressedScale }] },
   photo: { width: sizes.thumbnail, alignSelf: 'flex-start' },
   text: { flex: 1, gap: spacing.space1 },
   title: typography.bodyStrong,

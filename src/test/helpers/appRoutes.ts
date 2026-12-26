@@ -15,6 +15,7 @@ import InviteRoute from '@/app/invite/[code]';
 import ListLinkRoute from '@/app/l/[code]';
 import OnboardingRoute from '@/app/onboarding';
 import PersonRoute from '@/app/person/[id]';
+import PersonWishRoute from '@/app/person-wish/[id]';
 import ProfileRoute from '@/app/profile';
 import SignInRoute from '@/app/sign-in';
 import WelcomeRoute from '@/app/welcome';
@@ -39,6 +40,7 @@ export const appRoutes = {
   'wish/[id]': WishRoute,
   'edit/[id]': EditWishRoute,
   'person/[id]': PersonRoute,
+  'person-wish/[id]': PersonWishRoute,
   'l/[code]': ListLinkRoute,
   'invite/[code]': InviteRoute,
 };

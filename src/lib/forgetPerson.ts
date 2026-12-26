@@ -1,5 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query';
 
+import type { Wish } from '@/lib/api/types';
 import { queryKeys } from '@/lib/queryKeys';
 
 /**
@@ -9,7 +10,12 @@ import { queryKeys } from '@/lib/queryKeys';
  * read on its way, which could put the old answer back.
  */
 export function forgetPerson(queryClient: QueryClient, userId: string, personId: string) {
+  // Theirs among the wishes that have been opened, each held under its own id.
+  const opened = queryClient
+    .getQueriesData<Wish | null>({ queryKey: queryKeys.allWishes(userId) })
+    .flatMap(([key, wish]) => (wish?.owner_id === personId ? [key] : []));
   const held = [
+    ...opened,
     queryKeys.profile(userId, personId),
     queryKeys.lists(userId, personId),
     queryKeys.wishes(userId, personId),

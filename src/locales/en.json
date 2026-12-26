@@ -21,6 +21,9 @@
     "blockText": "You will no longer see or reach each other. Any contact between you, what you have chosen to share with each other and any reservations between you are removed. {{name}} is not told.",
     "notBlocked": "It could not be confirmed that {{name}} was blocked."
   },
+  "personWish": {
+    "goneText": "This wish cannot be shown."
+  },
   "actions": {
     "back": "Back",
     "close": "Close",

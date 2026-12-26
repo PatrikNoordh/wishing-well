@@ -21,6 +21,9 @@
     "blockText": "Ni kan inte längre se eller nå varandra. En eventuell kontakt mellan er, det ni har valt att dela med varandra och eventuella reservationer mellan er tas bort. {{name}} får inget veta.",
     "notBlocked": "Det gick inte att bekräfta att {{name}} blockerades."
   },
+  "personWish": {
+    "goneText": "Den här önskan går inte att visa."
+  },
   "actions": {
     "back": "Tillbaka",
     "close": "Stäng",

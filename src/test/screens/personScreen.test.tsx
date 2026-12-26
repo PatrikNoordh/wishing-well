@@ -80,7 +80,8 @@ describe("a person's wishes", () => {
     await openAs(otherContact, `/person/${owner.id}`);
 
     expect(await screen.findByText('Reserved')).toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: /Cookbook/ })).toBeNull();
+    // The card itself opens the wish. Nothing to take it or give it up.
+    expect(screen.queryByRole('button', { name: /(I'll buy it|Undo): Cookbook/ })).toBeNull();
     expect(reserveButton('Ceramic vase')).toBeEnabled();
   });
 
@@ -264,7 +265,8 @@ describe("a person's wishes", () => {
 
     expect(await screen.findByText('Someone got there first')).toBeOnTheScreen();
     expect(screen.getByText('Reserved')).toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: /Reading lamp/ })).toBeNull();
+    // The card itself opens the wish. Nothing to take it or give it up.
+    expect(screen.queryByRole('button', { name: /(I'll buy it|Undo): Reading lamp/ })).toBeNull();
   });
 
   it('takes away a wish that was taken back while the screen was open', async () => {

@@ -20,6 +20,7 @@ export function RootStack() {
         <Stack.Screen name="wish/[id]" />
         <Stack.Screen name="edit/[id]" />
         <Stack.Screen name="person/[id]" />
+        <Stack.Screen name="person-wish/[id]" />
         <Stack.Screen name="invite/[code]" />
         <Stack.Screen name="l/[code]" />
       </Stack.Protected>

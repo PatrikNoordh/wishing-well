@@ -1,13 +1,12 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
 import { WishShareSheet } from '@/components/sharing/WishShareSheet';
 import { Card } from '@/components/ui/Card';
 import { Notice } from '@/components/ui/Notice';
 import { Screen } from '@/components/ui/Screen';
 import { WishPhoto } from '@/components/ui/WishPhoto';
-import { useFormatPrice } from '@/hooks/useFormatPrice';
 import { useGoBack } from '@/hooks/useGoBack';
 import { useLeaveWhen } from '@/hooks/useLeaveWhen';
 import { useMyAudiences } from '@/hooks/useMyAudiences';
@@ -15,7 +14,6 @@ import { useWishPhoto } from '@/hooks/useWishPhoto';
 import type { useWish } from '@/hooks/useWishes';
 import { errorKey } from '@/lib/api/errors';
 import type { Wish } from '@/lib/api/types';
-import { spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
 import { useAppTheme } from '@/theme/useAppTheme';
 
@@ -24,13 +22,13 @@ import { PhotoControls } from './PhotoControls';
 import { ShopLink } from './ShopLink';
 import { useAudienceText } from './useAudienceText';
 import { WishActions } from './WishActions';
+import { WishText } from './WishText';
 
 type DetailsProps = { wish: Wish; read: ReturnType<typeof useWish>; onDeleted: () => void };
 
 function Details({ wish, read, onDeleted }: DetailsProps) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
-  const price = useFormatPrice();
   const audienceText = useAudienceText();
   const photo = useWishPhoto(wish);
   const audiences = useMyAudiences([wish], read);
@@ -57,27 +55,13 @@ function Details({ wish, read, onDeleted }: DetailsProps) {
         />
       </Card>
       <PhotoControls wish={wish} />
-      <View style={styles.text}>
-        <Text accessibilityRole="header" style={[styles.title, { color: colors.ink }]}>
-          {wish.title}
-        </Text>
-        {(wish.price !== null || wish.store_name) && (
-          <View style={styles.meta}>
-            {wish.price !== null && (
-              <Text style={[styles.price, { color: colors.ink }]}>{price(wish)}</Text>
-            )}
-            {wish.store_name && (
-              <Text style={[styles.body, { color: colors.ink }]}>{wish.store_name}</Text>
-            )}
-          </View>
-        )}
-        {wish.note && <Text style={[styles.body, { color: colors.ink }]}>{wish.note}</Text>}
+      <WishText wish={wish}>
         {categories.length > 0 && (
           <Text style={[styles.body, { color: colors.ink }]}>
             {t('wish.categories', { names: categories.join(', ') })}
           </Text>
         )}
-      </View>
+      </WishText>
       {error && (
         <Notice
           kind="error"
@@ -111,9 +95,5 @@ export function WishScreen({ wishId }: { wishId?: string }) {
 }
 
 const styles = StyleSheet.create({
-  text: { gap: spacing.space2 },
-  title: typography.title,
-  meta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: spacing.space2 },
-  price: typography.price,
   body: typography.body,
 });
