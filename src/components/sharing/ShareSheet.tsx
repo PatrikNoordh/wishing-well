@@ -136,6 +136,8 @@ export function ShareSheet({ listId, onClose }: ShareSheetProps) {
 
     const standing = known ? ownChoice(list.share, rows) : undefined;
     if (seen === null && standing !== undefined) setSeen(standing);
+    // The link ended elsewhere while the question was up. It is not asked again by itself.
+    if (asking && current !== 'link') setAsking(false);
     // No choice is taken before the sheet has read: a tap hides what would arrive after it, so
     // that could never be told apart from what was tapped over.
     const see = () => setSeen((before) => before ?? standing);
@@ -229,7 +231,13 @@ export function ShareSheet({ listId, onClose }: ShareSheetProps) {
         )}
         {option('link', t('share.byLink'))}
         {list.share === 'link' && (picked ?? 'link') === 'link' && (
-          <ListLinkSection listId={listId} name={name} known={known} actions={linkActions} />
+          <ListLinkSection
+            listId={listId}
+            name={name}
+            known={known}
+            actions={linkActions}
+            onEnded={() => lists.refetch()}
+          />
         )}
         {linkProblems}
         {!known && !readError && (list.is_main || !selected) && note(t('sharing.checking'))}
@@ -270,7 +278,7 @@ export function ShareSheet({ listId, onClose }: ShareSheetProps) {
           disabled={!save.isPending && held}
           onPress={done}
         />
-        {asking && current === 'link' && (
+        {asking && (
           <Dialog
             visible={focused}
             title={t('share.endLinkTitle')}

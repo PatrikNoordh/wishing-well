@@ -1095,3 +1095,27 @@ describe('a sheet that something has changed under', () => {
     expect(seenBy(listId('Christmas'))).toEqual(['Dan']);
   });
 });
+
+describe('a category shared with all contacts, before there is any contact', () => {
+  beforeEach(() => {
+    mock.db.connections.length = 0;
+    mock.db.list_shares.length = 0;
+    mock.db.wish_audience.length = 0;
+    mock.db.lists
+      .filter((l) => l.owner_id === owner.id && l.id !== listId('Christmas'))
+      .forEach((l) => (l.share = 'private'));
+    mock.db.wishes.filter((w) => w.audience === 'people').forEach((w) => (w.audience = 'only_me'));
+  });
+
+  it('keeps "All" from saying that only the owner sees it, also in "Share"', async () => {
+    await openAs(owner, '/');
+
+    expect(await screen.findByText('Not shared, but others can see some wishes')).toBeOnTheScreen();
+    expect(screen.queryByText('Only you can see this')).toBeNull();
+
+    await press('button', 'Share');
+    await settle();
+
+    expect(screen.getByText(/^Others can also see some wishes/)).toBeOnTheScreen();
+  });
+});

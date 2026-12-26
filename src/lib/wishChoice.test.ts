@@ -116,3 +116,21 @@ describe('wishWrites', () => {
     ]);
   });
 });
+
+describe('outcomeOf and a list opened to all contacts', () => {
+  it('changes also when the same contacts see it, as those added later now would', () => {
+    const chosen = {
+      ...facts,
+      lists: [list('All', 'private', true), list('Christmas', 'people')],
+      shares: facts.contacts.map(({ id }) => ({ list_id: 'Christmas', person_id: id })),
+    };
+    const widened = {
+      ...chosen,
+      lists: [list('All', 'private', true), list('Christmas', 'contacts')],
+    };
+
+    expect(outcomeOf(wish, 'lists', new Map(), widened)).not.toBe(
+      outcomeOf(wish, 'lists', new Map(), chosen),
+    );
+  });
+});

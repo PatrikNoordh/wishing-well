@@ -1,7 +1,9 @@
 // The owner's categories: making, renaming and deleting them, and which wishes are in them.
+import { onlineManager } from '@tanstack/react-query';
 import { act } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
+import { FlatList, StyleSheet, type ScaledSize } from 'react-native';
 
 import { ApiError } from '@/lib/api/errors';
 import * as listItems from '@/lib/api/listItems';
@@ -9,9 +11,11 @@ import * as lists from '@/lib/api/lists';
 import * as listShares from '@/lib/api/listShares';
 import { addManyWishes, PEOPLE, SEED_CODES } from '@/lib/api/mock/seed';
 import * as reservations from '@/lib/api/reservations';
+import { setSessionUserId } from '@/lib/api/session';
 import { mock } from '@/lib/api/mock/server';
 import * as wishesApi from '@/lib/api/wishes';
 import { i18n } from '@/lib/i18n';
+import { saveSetting } from '@/lib/settings';
 
 import { button, openAs, words } from '../helpers/screenQueries';
 import { freshApp, listId, openApp, press, seededId } from '../helpers/setupScreens';
@@ -40,7 +44,8 @@ const tick = (name: RegExp | string) => fireEvent.press(box(name));
 const gone = (name: string) =>
   waitFor(() => expect(screen.queryByRole('header', { name })).toBeNull());
 const sees = (text: string) => screen.findByText(text);
-const saveEnabled = () => waitFor(() => expect(button('Save')).toBeEnabled());
+const saveEnabledAs = (name: string) => waitFor(() => expect(button(name)).toBeEnabled());
+const saveEnabled = () => saveEnabledAs('Save');
 const doneEnabled = () => waitFor(() => expect(button('Done')).toBeEnabled());
 
 async function openWishes(category?: string) {
@@ -801,9 +806,10 @@ describe('the wishes of a category', () => {
     await doneEnabled();
     jest.spyOn(listItems, 'addListItem').mockRejectedValueOnce(new Error('boom'));
     await press('button', 'Done');
-    const notes = within(await screen.findByTestId('choose-wishes-notes'));
+    await screen.findByText(/^Not all wishes in “Home decor”/);
+    const notes = within(screen.getByTestId('choose-wishes-notes'));
 
-    expect(await notes.findByText(/^Not all wishes in “Home decor”/)).toBeOnTheScreen();
+    expect(notes.getByText(/^Not all wishes in “Home decor”/)).toBeOnTheScreen();
     expect(notes.getByText(/this category lets Cleo see/)).toBeOnTheScreen();
     expect(notes.queryByRole('button', { name: 'Done' })).toBeNull();
   });
@@ -968,5 +974,176 @@ describe('a long list', () => {
     await screen.findAllByRole('checkbox');
 
     expect(screen.getAllByRole('checkbox').length).toBeLessThan(COUNT / 3);
+  });
+});
+
+describe('a name another language or another phone has', () => {
+  // The app's own setting: it would change the language back to the phone's otherwise.
+  afterEach(async () => {
+    saveSetting('language', 'phone');
+    await i18n.changeLanguage('en');
+  });
+
+  it.each([
+    ['en', 'sv'],
+    ['sv', 'en'],
+  ] as const)(
+    'refuses, with the app in %s, what "All" is called in %s',
+    async (language, other) => {
+      saveSetting('language', language);
+      await i18n.changeLanguage(language);
+      const name = i18n.getFixedT(other)('wishes.main');
+      await openApp('/');
+      await screen.findByRole('button', { name: /^Christmas$/ });
+      await press('button', i18n.t('category.new'));
+
+      await type(i18n.t('category.nameLabel'), name);
+      await saveEnabledAs(i18n.t('wishForm.save'));
+      await press('button', i18n.t('wishForm.save'));
+      await act(() => jest.advanceTimersByTimeAsync(1000));
+
+      expect(screen.getByText(i18n.t('category.name.taken'))).toBeOnTheScreen();
+      expect(titles()).not.toContain(name);
+    },
+  );
+
+  const startRename = async (to: string) => {
+    await openWishes('Birthday');
+    await press('button', 'Options for Birthday');
+    await press('button', 'Rename');
+    await saveEnabled();
+    await type('Name', to);
+  };
+
+  it('renames a category to its own name in other letters', async () => {
+    await startRename('BIRTHDAY');
+
+    await press('button', 'Save');
+    await gone('Rename “Birthday”');
+
+    expect(titles()).toContain('BIRTHDAY');
+  });
+
+  // The mock would let this one through: the same person, in a session that did not ask.
+  it('renames nothing once the same person has logged out and in again', async () => {
+    await startRename('Kitchen');
+    const read = holdNextRead(lists, 'fetchLists');
+    await press('button', 'Save');
+    setSessionUserId(null);
+    setSessionUserId(owner.id);
+
+    await act(async () => read.arrive());
+    await act(() => jest.advanceTimersByTimeAsync(1000));
+
+    expect(titles()).toContain('Birthday');
+    expect(titles()).not.toContain('Kitchen');
+  });
+
+  it('refuses a rename to what another phone has just taken', async () => {
+    await openWishes('Birthday');
+    await press('button', 'Options for Birthday');
+    await press('button', 'Rename');
+    await saveEnabled();
+    await lists.createList('Kitchen');
+
+    await type('Name', 'kitchen');
+    await press('button', 'Save');
+
+    expect(await sees('You already have a category with this name.')).toBeOnTheScreen();
+    expect(screen.queryByRole('alert', { name: /went wrong/ })).toBeNull();
+    expect(screen.queryByText('Something went wrong. Try again.')).toBeNull();
+    expect(titles()).toContain('Birthday');
+    expect(titles().filter((title) => title?.toLowerCase() === 'kitchen')).toEqual(['Kitchen']);
+
+    await type('Name', 'Garden');
+    await saveEnabled();
+    await press('button', 'Save');
+    await gone('Rename “Birthday”');
+    expect(titles()).toContain('Garden');
+  });
+});
+
+const dimensions = jest.requireActual<{ default: () => ScaledSize }>(
+  'react-native/Libraries/Utilities/useWindowDimensions',
+);
+
+describe('"Choose wishes" and the text above "Done"', () => {
+  // Layout cannot be measured here: what is pinned down is what may be squeezed, and where the
+  // text is.
+  const narrowWindow = (fontScale: number) =>
+    jest
+      .spyOn(dimensions, 'default')
+      .mockReturnValue({ width: 360, height: 640, scale: 2, fontScale });
+  const inRows = () =>
+    within(screen.getByTestId('choose-wishes-rows')).queryByTestId('choose-wishes-notes');
+
+  it('keeps the text its own size under the wishes', async () => {
+    narrowWindow(1);
+    await openChooser('Christmas');
+
+    expect(inRows()).toBeNull();
+    const notes = screen.getByTestId('choose-wishes-notes');
+    expect(StyleSheet.flatten(notes.props.style).flexShrink).toBe(0);
+  });
+
+  // An error and the text together may be too tall to lie under the wishes.
+  it('puts both over the wishes after a failure, also at the normal font', async () => {
+    narrowWindow(1);
+    jest.spyOn(listItems, 'addListItem').mockRejectedValueOnce(new Error('boom'));
+    await openChooser('Home decor');
+    await tick(/^Sofa/);
+    await doneEnabled();
+
+    await press('button', 'Done');
+
+    await screen.findByText(/^Not all wishes in “Home decor”/);
+    expect(inRows()).not.toBeNull();
+  });
+
+  // Over the wishes, what is new may be above what is in sight.
+  it('scrolls up to a read that fails while the sheet is open', async () => {
+    narrowWindow(1);
+    const scroll = jest.spyOn(FlatList.prototype, 'scrollToOffset');
+    await openChooser('Home decor');
+    await tick(/^Sofa/);
+    await doneEnabled();
+    expect(scroll).not.toHaveBeenCalled();
+
+    jest.spyOn(lists, 'fetchLists').mockRejectedValue(new Error('boom'));
+    await act(async () => {
+      onlineManager.setOnline(false);
+      onlineManager.setOnline(true);
+    });
+
+    await act(() => jest.advanceTimersByTimeAsync(1000));
+    const notes = within(screen.getByTestId('choose-wishes-notes'));
+    expect(notes.getByText('Something went wrong. Try again.')).toBeOnTheScreen();
+    expect(inRows()).not.toBeNull();
+    expect(scroll).toHaveBeenCalledWith({ offset: 0 });
+  });
+
+  it('scrolls up to a save that fails', async () => {
+    narrowWindow(2);
+    const scroll = jest.spyOn(FlatList.prototype, 'scrollToOffset');
+    jest.spyOn(listItems, 'addListItem').mockRejectedValueOnce(new Error('boom'));
+    await openChooser('Home decor');
+    await tick(/^Sofa/);
+    await doneEnabled();
+    expect(scroll).not.toHaveBeenCalled();
+
+    await press('button', 'Done');
+
+    await screen.findByText(/^Not all wishes in “Home decor”/);
+    expect(scroll).toHaveBeenCalledWith({ offset: 0 });
+  });
+
+  it('puts the text over the wishes at a large font, to scroll with them', async () => {
+    narrowWindow(2);
+    await openChooser('Christmas');
+
+    expect(
+      await within(inRows()!).findByText(/this category lets all your contacts see/),
+    ).toBeOnTheScreen();
+    expect(button('Done')).toBeOnTheScreen();
   });
 });

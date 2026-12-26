@@ -13,11 +13,12 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useNotice } from '@/contexts/NoticeContext';
 import { useIsInFront } from '@/hooks/useIsInFront';
 import { useLeaveWhen } from '@/hooks/useLeaveWhen';
-import { useCreateList, useLists, useRenameList } from '@/hooks/useLists';
+import { NameTakenError, useCreateList, useLists, useRenameList } from '@/hooks/useLists';
 import { errorKey } from '@/lib/api/errors';
 import type { List } from '@/lib/api/types';
 import { categoryNameProblem } from '@/lib/categoryName';
 import { LIST_TITLE_MAX_LENGTH, SUGGESTED_CATEGORIES } from '@/lib/constants';
+import { LOCALES } from '@/lib/i18n/locale';
 import { queryKeys } from '@/lib/queryKeys';
 import { spacing } from '@/theme/spacing';
 
@@ -29,7 +30,7 @@ type CategoryNameSheetProps = {
 };
 
 export function CategoryNameSheet({ category, onClose, onCreated }: CategoryNameSheetProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { userId } = useAuth();
   const lists = useLists(userId);
   const create = useCreateList();
@@ -61,7 +62,8 @@ export function CategoryNameSheet({ category, onClose, onCreated }: CategoryName
     // Not after a failed try: its answer may only have been lost, so the old name typed back
     // has to be written.
     if (category && !rename.isError && title === start.trim()) return onClose();
-    const found = categoryNameProblem(title, lists.data ?? [], t('wishes.main'), category?.id);
+    const mainNames = LOCALES.map((locale) => i18n.getFixedT(locale)('wishes.main'));
+    const found = categoryNameProblem(title, lists.data ?? [], mainNames, category?.id);
     setProblem(found);
     if (found) return;
     sending.current = true;
@@ -69,8 +71,10 @@ export function CategoryNameSheet({ category, onClose, onCreated }: CategoryName
     const write = category
       ? rename.mutateAsync({ listId: category.id, title })
       : create.mutateAsync(title);
-    write.then(setSaved, () => {
+    write.then(setSaved, (failure) => {
       sending.current = false;
+      // Taken on another phone: said at the field, like a name that was taken before.
+      if (failure instanceof NameTakenError) setProblem('taken');
       if (!isInFront()) tell(t('category.notSaved', { name: title }));
     });
   };
@@ -115,7 +119,9 @@ export function CategoryNameSheet({ category, onClose, onCreated }: CategoryName
         returnKeyType="done"
         onSubmitEditing={submit}
       />
-      {error && <Notice kind="error" text={t(errorKey(error))} />}
+      {error && !(error instanceof NameTakenError) && (
+        <Notice kind="error" text={t(errorKey(error))} />
+      )}
       <Button
         label={t('wishForm.save')}
         loading={saving}

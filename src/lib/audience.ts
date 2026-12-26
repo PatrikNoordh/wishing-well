@@ -92,8 +92,9 @@ export function wishAudienceOf(wish: Wish, sharing: Sharing): Audience {
 }
 
 // Everyone a list or a wish reaches: contacts, and whoever opens a link. Each link has its own
-// openers, so links are told apart.
-type Reach = { people: string[]; links: string[] };
+// openers, so links are told apart. `later` is the contacts added from now on, whom a list shared
+// with all contacts reaches too, also while there is none.
+type Reach = { people: string[]; links: string[]; later: boolean };
 
 export function reachOf(lists: readonly List[], { shares, contacts }: Sharing): Reach {
   const everyContact = lists.some((list) => list.share === 'contacts');
@@ -110,6 +111,7 @@ export function reachOf(lists: readonly List[], { shares, contacts }: Sharing): 
           ),
       ),
     links: lists.filter((list) => reachesAnyone(list.share)).map((list) => list.id),
+    later: everyContact,
   };
 }
 
@@ -128,6 +130,8 @@ export function othersSee(
   { besidesAll = false } = {},
 ): boolean {
   const own = reachOf([list], sharing);
+  // With no contact yet, only this can say that others will come to see them.
+  const noContacts = sharing.contacts.length === 0;
   const through = sharing.lists.filter((other) => !(besidesAll && other.is_main));
   return wishes
     .filter((wish) => isIn(wish, list, sharing.items))
@@ -142,12 +146,14 @@ export function othersSee(
                   sharing.audiences.some((row) => row.wish_id === wish.id && row.person_id === id),
                 ),
               links: [],
+              later: false,
             }
           : reachOf(
               through.filter((other) => isIn(wish, other, sharing.items)),
               sharing,
             );
       return (
+        (noContacts && reach.later && !own.later) ||
         reach.people.some((id) => !own.people.includes(id)) ||
         reach.links.some((id) => !own.links.includes(id))
       );

@@ -81,12 +81,28 @@ export function useCreateList() {
   });
 }
 
+/** Another category already has the name, as made or renamed on another phone. */
+export class NameTakenError extends Error {}
+
 export function useRenameList() {
   const { userId } = useAuth();
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: queryKeys.lists(userId, userId),
-    mutationFn: ({ listId, title }: { listId: string; title: string }) => renameList(listId, title),
+    // My lists are read first: what was on screen may not have the name another phone just took.
+    mutationFn: async ({ listId, title }: { listId: string; title: string }) => {
+      // Nothing is written once the session that asked is over, as whoever is in now.
+      const stillSignedIn = watchSession();
+      // Lists that cannot be read do not stop a rename, such as back after a lost answer.
+      const mine = await fetchLists(userId).catch(() => []);
+      if (!stillSignedIn()) throw new ApiError('not_signed_in');
+      const taken = mine.some(
+        (list) =>
+          list.id !== listId && list.title !== null && isSameCategoryName(list.title, title),
+      );
+      if (taken) throw new NameTakenError();
+      return renameList(listId, title);
+    },
     onSettled: (renamed) => {
       if (renamed) {
         showLists(queryClient, userId, (lists) =>

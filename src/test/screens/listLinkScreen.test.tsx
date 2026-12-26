@@ -14,7 +14,15 @@ import { freshApp, press } from '../helpers/setupScreens';
 import { holdNextRead } from '../helpers/slowReads';
 
 jest.mock('expo-font', () => ({ useFonts: () => [true, null] }));
-jest.mock('expo-image-picker', () => ({ getPendingResultAsync: jest.fn(async () => null) }));
+jest.mock('expo-image-picker', () => ({
+  getPendingResultAsync: jest.fn(async () => null),
+  requestCameraPermissionsAsync: jest.fn(async () => ({ granted: true })),
+  launchCameraAsync: jest.fn(async () => ({
+    canceled: false,
+    assets: [{ uri: 'file:///camera.jpg', width: 40, height: 30 }],
+  })),
+}));
+jest.mock('@/lib/preparePhoto', () => ({ preparePhoto: jest.fn(async () => 'file:///small.jpg') }));
 
 const { owner, contact, stranger } = PEOPLE;
 
@@ -152,5 +160,20 @@ describe('my own list link and my own page, with the app open', () => {
     expect(stack.map((route) => route.name)).toEqual(['(tabs)']);
     // The start screen, as after a tap on "Wishes": Back leaves the app.
     expect(router.canGoBack()).toBe(false);
+  });
+});
+
+describe('the owner’s own link to "All"', () => {
+  it('leads to a camera that saves a wish and opens its form', async () => {
+    const main = mock.db.lists.find((l) => l.owner_id === owner.id && l.is_main)!;
+    await listsApi.updateListShare(main.id, 'link');
+    const { code } = mock.db.list_links.find((row) => row.list_id === main.id)!;
+    await openAs(owner, `/l/${code}`);
+    await screen.findByText('Sofa');
+
+    await press('button', 'Add a wish');
+
+    expect(await screen.findByText('Saved. What is it?')).toBeOnTheScreen();
+    expect(mock.db.wishes.filter((wish) => wish.title === 'New wish')).toHaveLength(1);
   });
 });

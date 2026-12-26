@@ -872,3 +872,73 @@ describe('Dan, through the link', () => {
     },
   );
 });
+
+describe('another phone stops sharing by link while "Share" is open', () => {
+  const ASKED = 'Stop sharing by link?';
+
+  it('takes the question back, and asks again only on a "Done" that wants it', async () => {
+    await openShare();
+    await fireEvent.press(radio(/^Only me,/));
+    await press('button', 'Done');
+    expect(screen.getByText(ASKED)).toBeOnTheScreen();
+
+    await lists.updateListShare(listId('Birthday'), 'private');
+    await reconnect();
+    expect(screen.queryByText(ASKED)).toBeNull();
+
+    await fireEvent.press(radio(LINK));
+    await press('button', 'Done');
+    await settle();
+    await press('button', 'Done');
+    await settle();
+
+    expect(list('Birthday').share).toBe('link');
+    expect(screen.queryByText(ASKED)).toBeNull();
+  });
+
+  // Stopped and shared by link again between the read of the link and that of the lists.
+  it('reads the link again when the lists say that there is one', async () => {
+    jest.spyOn(links, 'fetchListLink').mockResolvedValueOnce(null);
+
+    await openShare();
+    await settle();
+
+    expect(screen.getByText(url(SEED_CODES.birthdayLink))).toBeOnTheScreen();
+  });
+
+  it('asks only once more for a link that is not there', async () => {
+    // Answered a moment later, as a server does, so that the screen is drawn while it reads.
+    const read = jest
+      .spyOn(links, 'fetchListLink')
+      .mockImplementation(() => new Promise((resolve) => setTimeout(() => resolve(null), 10)));
+
+    await openShare();
+    await settle();
+
+    expect(read).toHaveBeenCalledTimes(2);
+  });
+
+  it('asks once more again when a link that was read goes missing later', async () => {
+    const read = jest.spyOn(links, 'fetchListLink').mockResolvedValueOnce(null);
+    await openShare();
+    await settle();
+
+    read.mockResolvedValueOnce(null);
+    await reconnect();
+    await settle();
+
+    expect(screen.getByText(url(SEED_CODES.birthdayLink))).toBeOnTheScreen();
+  });
+
+  it('stops "Checking the link…" when the link turns out to be gone', async () => {
+    await openShare();
+    await lists.updateListShare(listId('Birthday'), 'private');
+
+    await fireEvent.press(radio(/^Only me,/));
+    await fireEvent.press(radio(LINK));
+    await settle();
+
+    expect(screen.queryByText('Checking the link…')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Copy link' })).toBeNull();
+  });
+});
