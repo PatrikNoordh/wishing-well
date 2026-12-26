@@ -82,3 +82,6 @@ export const INVITE_LINK_PREFIX = `${APP_LINK_SCHEME}invite/`;
 
 // Room for a link and the message around it, when both are pasted.
 export const PASTED_TEXT_MAX_LENGTH = 1000;
+
+// The most "Bought" marks kept for one person on the phone; the oldest go first.
+export const BOUGHT_MARKS_MAX = 500;

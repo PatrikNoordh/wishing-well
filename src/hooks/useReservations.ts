@@ -10,6 +10,7 @@ import {
 } from '@/lib/api/reservations';
 import { watchSession } from '@/lib/api/session';
 import type { Wish } from '@/lib/api/types';
+import { boughtReservation, forgetBought } from '@/lib/bought';
 import { queryKeys } from '@/lib/queryKeys';
 import { readAndWait } from '@/lib/readAgain';
 
@@ -67,6 +68,12 @@ function useReservationMutation(write: (wishId: string) => Promise<void>, held: 
   return useMutation({
     mutationKey: queryKeys.allReservations(userId),
     mutationFn: (wish: Target) => writeAndCheck(write, wish, userId, held),
+    // "Bought" goes with the reservation it was said of, also when the screen is left. It is
+    // noted before "Undo" is sent: the answer may come after the wish is marked anew.
+    onMutate: (wish) => (held ? undefined : boughtReservation(userId, wish.id)),
+    onSuccess: (_data, wish, marked) => {
+      if (marked !== undefined) forgetBought(userId, wish.id, marked);
+    },
     onSettled: (_data, error) =>
       // A refusal means what is on screen is old: taken first, or no longer shared.
       readAndWait(

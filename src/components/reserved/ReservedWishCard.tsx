@@ -2,7 +2,9 @@ import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { ListRow } from '@/components/ui/ListRow';
 import { WishPhoto } from '@/components/ui/WishPhoto';
 import { ShopLink } from '@/components/wishes/ShopLink';
 import { useFormatPrice } from '@/hooks/useFormatPrice';
@@ -13,8 +15,19 @@ import { spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
 import { useAppTheme } from '@/theme/useAppTheme';
 
-// A wish I am buying: small photo, title, price, shop and the way there.
-export function ReservedWishCard({ wish }: { wish: Wish }) {
+type ReservedWishCardProps = {
+  wish: Wish;
+  // Without it, what is marked cannot be read, and no box is shown.
+  bought?: boolean;
+  onBought: (bought: boolean) => void;
+  undoDisabled: boolean;
+  onUndo: () => void;
+};
+
+// A wish I am buying: small photo, title, price, shop and the way there, and what I can say
+// about it.
+export function ReservedWishCard(props: ReservedWishCardProps) {
+  const { wish, bought, onBought, undoDisabled, onUndo } = props;
   const { t } = useTranslation();
   const { colors } = useAppTheme();
   const router = useRouter();
@@ -54,6 +67,22 @@ export function ReservedWishCard({ wish }: { wish: Wish }) {
           accessibilityLabel={t('reserved.openInShopNamed', { title: wish.title })}
         />
       )}
+      {bought !== undefined && (
+        <ListRow
+          title={t('reserved.bought')}
+          accessibilityLabel={t('reserved.boughtNamed', { title: wish.title })}
+          checked={bought}
+          onPress={() => onBought(!bought)}
+        />
+      )}
+      <Button
+        label={t('reserved.undo')}
+        accessibilityLabel={t('reserved.undoNamed', { title: wish.title })}
+        variant="ghost"
+        size="small"
+        disabled={undoDisabled}
+        onPress={onUndo}
+      />
     </Card>
   );
 }

@@ -363,7 +363,14 @@
   "reserved": {
     "empty": "Nothing reserved yet.",
     "emptyHint": "Choose \"I'll buy it\" on someone's wish and it shows up here.",
-    "openInShopNamed": "Open in shop: {{title}}"
+    "openInShopNamed": "Open in shop: {{title}}",
+    "bought": "Bought",
+    "boughtNamed": "Bought: {{title}}",
+    "boughtNote": "“Bought” is only for you, on this phone. Others still see “Reserved”.",
+    "boughtNotSaved": "“Bought” could not be saved on this phone.",
+    "boughtUnread": "What you have marked as “Bought” could not be read on this phone.",
+    "undo": "Undo reservation",
+    "undoNamed": "Undo reservation: {{title}}"
   },
   "invite": {
     "title": "Invite",

@@ -169,7 +169,11 @@ The profile avatar in the header of **Wishes** also opens **Me**. Icons come fro
 
 ### Reserved
 - Everything I have reserved, grouped by person: photo, title, price, link.
-- Actions: "Bought" (marked on the phone in v1), "Undo reservation".
+- People in order of their names; a person's row opens their page, and a card opens "Someone's wish". Under each card, as controls of their own: "Open in shop", the box "Bought" and "Undo reservation", each said with the wish's name ("Bought: Board game").
+- "Bought" is a note to oneself, ticked and unticked at will. It is kept on this phone only, per person, and others go on seeing "Reserved". Above the list it says so: "“Bought” is only for you, on this phone. Others still see “Reserved”." It stays through a log out, is gone on a new phone, and goes when the reservation is undone, here or on the card: reserving the same wish again starts unticked.
+- If the phone cannot save a tick, the box stays as it was: "“Bought” could not be saved on this phone." If it cannot read them, or cannot understand what is stored (damaged, or written by a later version), nothing is written over it and there are no boxes: "What you have marked as “Bought” could not be read on this phone."
+- "Undo reservation" does not ask first. It behaves as "Undo" on the card: off while a reservation is on its way and until what is taken has been read again, two presses write once, and what goes wrong is told in a toast, with the wish's name once the tab is left.
+- A wish that cannot be seen any more, for whatever reason, is left out without a word. If it is only taken back and later shared again, it returns with its "Bought".
 - Empty: "Nothing reserved yet."
 
 ### Me (profile and settings)
