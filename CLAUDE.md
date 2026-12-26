@@ -38,7 +38,7 @@ The look lives in the design system artifact (https://claude.ai/artifact/FM4zenr
 | Wish | `wishes` | Title, note, link, price, currency, shop, photo. Always in the owner's main list. `audience` is `lists` (default: follow the lists), `people` (only the chosen, whatever the lists say) or `only_me`. |
 | List item | `list_items` | Which categories a wish is in. Never the main list. |
 | Wish audience | `wish_audience` | The chosen contacts of a wish with audience `people`. Only the owner sees these rows. |
-| Reservation | `reservations` | One per wish. Seen by everyone who can see the wish, except its owner. |
+| Reservation | `reservations` | One per wish. Seen by everyone who can see the wish, except its owner. Read and undone only through database functions. |
 | Photo | Storage bucket `wish-images` | Private. Path `<owner_id>/<file>`. Readable by whoever can see a wish that uses it. |
 
 Later epics add offers (shop, price, link and where it came from) and AI suggestions. See `TICKETS.md`.
@@ -99,7 +99,7 @@ Quality over speed. Do every ticket the way a careful senior engineer would:
 
 ## Security rules — never break these
 
-1. **The owner of a wish never learns whether it is reserved.** RLS hides reservations from the owner (`reservations_select`), and the owner cannot probe by trying to reserve (`rls_test.sql` checks 19 and 20). No column, view, count, function, notification, push message, cache or log line may reveal it to the owner either. This is the promise the app makes.
+1. **The owner of a wish never learns whether it is reserved.** Nobody reads the `reservations` table: the app goes through `reservations_of()` and `my_reservations()`, which never answer about the caller's own wishes, and the owner cannot probe by trying to reserve (`rls_test.sql` checks 19 and 20). No column, view, count, function, notification, push message, cache or log line may reveal it to the owner either. This is the promise the app makes.
 2. **The service role key is only used in Edge Functions**, for the one privileged action a function exists for (deleting an account). Never in `src/`, never in an `EXPO_PUBLIC_*` variable, never in a script run by Claude.
 3. **Edge Functions check the caller first and read with the caller's JWT.** The AI and link functions need no service role at all.
 4. **Every table has Row Level Security** and explicit grants: `anon` has none, and a new table gets no privileges until its migration grants `authenticated` only the operations and columns the app uses. A new table without RLS policies is a bug.
