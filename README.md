@@ -102,7 +102,7 @@ npm test
 npm run build      # expo export for Android and iOS: catches bundling errors without a native build
 ```
 
-RLS tests against a local Postgres (no Supabase needed):
+RLS tests against a local Postgres (no Supabase needed), and the tests where two sessions act at once:
 
 ```bash
 bash supabase/tests/run_local.sh

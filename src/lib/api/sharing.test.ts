@@ -1,7 +1,7 @@
 // The visibility checks of supabase/tests/rls_test.sql, run against the mock data. The numbers
 // are the checks there. They show how the screens will behave, never that the real data is safe.
 import { acceptInvite } from './acceptInvite';
-import { blockPerson, fetchBlocks, unblockPerson } from './blocks';
+import { blockPerson, fetchBlockedPeople, fetchBlocks, unblockPerson } from './blocks';
 import { fetchContacts, removeContact } from './connections';
 import { createInvite, fetchInvites, revokeInvite } from './invites';
 import { addListItem, fetchListItems } from './listItems';
@@ -521,8 +521,13 @@ describe('shared by link', () => {
   });
 
   it('gives the owner the name, never the birthday, of each who opened the link', async () => {
-    const { link, code: linkCode } = await linked();
+    const { link, code: linkCode, christmas } = await linked();
     mock.db.profiles.find((p) => p.id === D)!.birthday = '1985-07-30';
+    // Who opened another list's link is not named under this one.
+    await updateListShare(christmas, 'link');
+    const otherCode = (await fetchListLink(christmas))!.code;
+    as(B);
+    await openListLink(otherCode);
 
     as(D);
     await openListLink(linkCode);
@@ -533,6 +538,41 @@ describe('shared by link', () => {
     await expect(fetchListOpeners(link)).resolves.toEqual([{ user_id: D, display_name: 'Dan' }]);
     await blockPerson(D);
     await expect(fetchListOpeners(link)).resolves.toEqual([]);
+    // A row left behind still names nobody across a block.
+    mock.db.list_link_access.push({ list_id: link, user_id: D, created_at: '' });
+    await expect(fetchListOpeners(link)).resolves.toEqual([]);
+  });
+
+  it('35: ending a contact ends link access, and the link still works', async () => {
+    const { code: linkCode } = await linked();
+    as(B);
+    await openListLink(linkCode);
+    as(D);
+    await openListLink(linkCode);
+    as(A);
+    await removeContact(B);
+    expect(await listsSeenBy(B)).toEqual([]);
+    expect(await wishesSeenBy(B)).toEqual([]);
+    expect(await listsSeenBy(D)).toEqual(['For everyone']);
+    as(B);
+    await openListLink(linkCode);
+    expect(await listsSeenBy(B)).toEqual(['For everyone']);
+  });
+
+  it('37: a person reads the name, never the birthday, of those they have blocked', async () => {
+    await linked();
+    mock.db.profiles.find((p) => p.id === D)!.birthday = '1985-07-30';
+    as(A);
+    await blockPerson(D);
+    await blockPerson(B);
+    await expect(fetchBlockedPeople()).resolves.toEqual([
+      { user_id: B, display_name: 'Bo' },
+      { user_id: D, display_name: 'Dan' },
+    ]);
+    for (const person of [B, C, D]) {
+      as(person);
+      await expect(fetchBlockedPeople()).resolves.toEqual([]);
+    }
   });
 
   it('29: a new link shuts out everyone who came through the old one', async () => {

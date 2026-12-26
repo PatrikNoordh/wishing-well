@@ -52,8 +52,7 @@ describe('the cleanups', () => {
       reservations: others,
       audience: others,
       shares: others,
-      // Access by link is not part of being contacts.
-      access: all,
+      access: others,
     });
   });
 
