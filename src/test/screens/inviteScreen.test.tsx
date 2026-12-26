@@ -14,6 +14,7 @@ import { mock } from '@/lib/api/mock/server';
 import * as previewApi from '@/lib/api/previewInvite';
 import { i18n } from '@/lib/i18n';
 
+import { comeBack } from '../helpers/appState';
 import { button, openAs } from '../helpers/screenQueries';
 import { freshApp, press } from '../helpers/setupScreens';
 import { holdNextRead } from '../helpers/slowReads';
@@ -441,6 +442,126 @@ describe('my own invite, while my invites are not read', () => {
     answer = real;
     await press('button', 'Try again');
     expect(await screen.findByText(own)).toBeOnTheScreen();
+  });
+
+  const offersNothing = () => {
+    expect(screen.queryByText(question)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Accept' })).toBeNull();
+  };
+
+  it('waits for its own read, and says nothing of one that failed before', async () => {
+    const real = invitesApi.fetchInvites;
+    let answer = real;
+    jest.spyOn(invitesApi, 'fetchInvites').mockImplementation(() => answer());
+    await openAs(owner, '/people');
+    await screen.findByText('Invite link');
+    answer = () => Promise.reject(new ApiError('network'));
+    await comeBack();
+    answer = () => new Promise<never>(() => {});
+
+    await act(async () => router.navigate(`/invite/${SEED_CODES.inviteFromStranger}`));
+    await settle();
+
+    expect(screen.getByRole('progressbar')).toBeOnTheScreen();
+    expect(screen.queryByText('No network. Check the connection and try again.')).toBeNull();
+    expect(screen.queryByText('Dan wants to add you as a contact.')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Accept' })).toBeNull();
+  });
+
+  // A read that failed has said nothing about whose the invite is, so neither does the next
+  // one before it answers.
+  const WAYS = [
+    ['coming back', () => comeBack()],
+    ['"Try again"', () => press('button', 'Try again')],
+  ] as const;
+  const noNetwork = 'No network. Check the connection and try again.';
+  const failTheFirstRead = async (as: typeof owner) => {
+    const read = holdNextRead(invitesApi, 'fetchInvites');
+    await openAs(as, `/invite/${code}`);
+    await settle();
+    mock.network = 'offline';
+    await act(async () => read.arrive());
+    await settle();
+    expect(screen.getByText(noNetwork)).toBeOnTheScreen();
+    mock.network = 'online';
+    read.holdAgain();
+    return read;
+  };
+
+  describe.each(WAYS)('after a failed first read, by %s', (_name, again) => {
+    it('offers nothing while the next one is on its way, nor when it fails too', async () => {
+      const read = await failTheFirstRead(owner);
+
+      await again();
+      await settle();
+      offersNothing();
+
+      mock.network = 'offline';
+      await act(async () => read.arrive());
+      await settle();
+      offersNothing();
+      expect(screen.getByText(noNetwork)).toBeOnTheScreen();
+    });
+
+    it('offers the invite of someone else once the next one has answered', async () => {
+      const read = await failTheFirstRead(stranger);
+
+      await again();
+      await settle();
+      offersNothing();
+      await act(async () => read.arrive());
+      await settle();
+
+      expect(screen.getByText(question)).toBeOnTheScreen();
+    });
+  });
+
+  it('offers nothing when the invite itself is read after a failed read of mine', async () => {
+    const preview = holdNextRead(previewApi, 'previewInvite');
+    const read = holdNextRead(invitesApi, 'fetchInvites');
+    await openAs(owner, `/invite/${code}`);
+    await settle();
+    mock.network = 'offline';
+    await act(async () => read.arrive());
+    await settle();
+    mock.network = 'online';
+    read.holdAgain();
+    await comeBack();
+
+    await act(async () => preview.arrive());
+    await settle();
+
+    offersNothing();
+  });
+
+  // Shown once it was known not to be my own: a later read that fails takes nothing away.
+  it('keeps the question on coming back without network', async () => {
+    await openAs(stranger, `/invite/${code}`);
+    await screen.findByText(question);
+
+    await comeBack(() => (mock.network = 'offline'));
+
+    expect(screen.getByText(question)).toBeOnTheScreen();
+    expect(button('Accept')).toBeEnabled();
+    expect(screen.getByText('No network. Showing what was loaded before.')).toBeOnTheScreen();
+  });
+
+  it('does not carry over to another invite in the same screen', async () => {
+    const real = invitesApi.fetchInvites;
+    let answer = real;
+    jest.spyOn(invitesApi, 'fetchInvites').mockImplementation(() => answer());
+    await openAs(owner, `/invite/${SEED_CODES.inviteFromStranger}`);
+    await screen.findByText('Dan wants to add you as a contact.');
+    const made = 'b2'.repeat(16);
+    mock.db.invites.push({ ...mock.db.invites[0], id: 'later', code: made });
+    answer = () => Promise.reject(new ApiError('network'));
+    await comeBack();
+
+    await act(async () => router.setParams({ code: made }));
+    await settle();
+
+    expect(screen.queryByText(question)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Accept' })).toBeNull();
   });
 
   // Made on another phone, after People was read here.

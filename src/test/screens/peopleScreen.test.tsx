@@ -4,15 +4,20 @@ import { fireEvent, screen } from 'expo-router/testing-library';
 import { Share } from 'react-native';
 
 import * as connections from '@/lib/api/connections';
+import { ApiError } from '@/lib/api/errors';
 import * as invitesApi from '@/lib/api/invites';
+import * as linkAccess from '@/lib/api/listLinkAccess';
 import { PEOPLE, SEED_CODES } from '@/lib/api/mock/seed';
 import { mock } from '@/lib/api/mock/server';
 import { setSessionUserId } from '@/lib/api/session';
 import { i18n } from '@/lib/i18n';
 
+import { comeBack } from '../helpers/appState';
+import { askToBlock, confirmBlock } from '../helpers/block';
 import { button, openAs, words } from '../helpers/screenQueries';
 import { freshApp, press } from '../helpers/setupScreens';
 import { holdNextRead } from '../helpers/slowReads';
+import { settle } from '../helpers/twoPhones';
 
 jest.mock('expo-font', () => ({ useFonts: () => [true, null] }));
 jest.mock('expo-image-picker', () => ({ getPendingResultAsync: jest.fn(async () => null) }));
@@ -290,5 +295,201 @@ describe('what lands after People is left, or its session ended', () => {
     await settle();
 
     expect(Share.share).not.toHaveBeenCalled();
+  });
+});
+
+// A list opened by link stays reachable for someone who is no contact of its owner.
+describe('"Lists opened by link"', () => {
+  const birthday = () => mock.db.lists.find((l) => l.title === 'Birthday')!;
+  const opened = (id: string, title = 'Birthday') =>
+    mock.db.list_link_access.push({
+      list_id: mock.db.lists.find((l) => l.title === title)!.id,
+      user_id: id,
+      created_at: '',
+    });
+  const heading = () => screen.queryByRole('header', { name: 'Lists opened by link' });
+  const openPeople = async (person: { id: string }) => {
+    await openAs(person, '/people');
+    await settle();
+  };
+
+  it('are under the name of the owner, and open that list alone', async () => {
+    opened(stranger.id);
+    await openPeople(stranger);
+
+    expect(heading()).toBeOnTheScreen();
+    expect(words()).not.toMatch(/Birthday in|1992/);
+    await press('button', 'Anna, Birthday');
+    await settle();
+
+    expect(screen.getByRole('header', { name: 'Birthday' })).toBeOnTheScreen();
+    expect(screen.getByText('Coffee grinder')).toBeOnTheScreen();
+    expect(screen.queryByText('Cookbook')).toBeNull();
+  });
+
+  it('come before "No contacts yet", which would push them off a small screen', async () => {
+    opened(stranger.id);
+
+    await openPeople(stranger);
+
+    const said = words();
+    expect(said.indexOf('Lists opened by link')).toBeLessThan(said.indexOf('No contacts yet.'));
+  });
+
+  it('call the main list "All"', async () => {
+    const main = mock.db.lists.find((l) => l.owner_id === owner.id && l.is_main)!;
+    main.share = 'link';
+    mock.db.list_link_access.push({ list_id: main.id, user_id: stranger.id, created_at: '' });
+
+    await openPeople(stranger);
+
+    expect(button('Anna, All')).toBeOnTheScreen();
+  });
+
+  it('are not listed for a contact, who is there already', async () => {
+    opened(contact.id);
+
+    await openPeople(contact);
+
+    expect(heading()).toBeNull();
+    expect(screen.getAllByRole('button', { name: /^Anna/ })).toHaveLength(1);
+  });
+
+  it('are not there for someone who has opened none, nor for the owner of the link', async () => {
+    opened(stranger.id);
+
+    await openPeople(owner);
+
+    expect(heading()).toBeNull();
+  });
+
+  it.each([
+    ['the link stops', () => (birthday().share = 'private')],
+    [
+      'the owner blocks',
+      () => mock.db.blocks.push({ blocker_id: owner.id, blocked_id: stranger.id, created_at: '' }),
+    ],
+  ])('go when %s', async (_what, happen) => {
+    opened(stranger.id);
+    await openPeople(stranger);
+    expect(button('Anna, Birthday')).toBeOnTheScreen();
+
+    happen();
+    await press('tab', 'Me');
+    await press('tab', 'People');
+    await settle();
+
+    expect(screen.queryByRole('button', { name: /^Anna/ })).toBeNull();
+    expect(heading()).toBeNull();
+  });
+
+  it('are listed once, however many others have opened the same link', async () => {
+    opened(contact.id);
+    opened(stranger.id);
+
+    await openPeople(stranger);
+
+    expect(screen.getAllByRole('button', { name: /^Anna/ })).toHaveLength(1);
+  });
+
+  it('leave out a list that is not shared by link any more, whatever is left behind', async () => {
+    const main = mock.db.lists.find((l) => l.owner_id === owner.id && l.is_main)!;
+    main.share = 'link';
+    mock.db.list_link_access.push({ list_id: main.id, user_id: stranger.id, created_at: '' });
+    opened(stranger.id);
+    birthday().share = 'private';
+
+    await openPeople(stranger);
+
+    expect(screen.queryByRole('button', { name: 'Anna, Birthday' })).toBeNull();
+    expect(button('Anna, All')).toBeOnTheScreen();
+  });
+
+  it('that could not be read are said so, with "Try again"', async () => {
+    const real = linkAccess.fetchOpenedLists;
+    let answer: typeof real = () => Promise.reject(new ApiError('network'));
+    jest.spyOn(linkAccess, 'fetchOpenedLists').mockImplementation(() => answer());
+    opened(stranger.id);
+
+    await openPeople(stranger);
+
+    expect(screen.getByText('No network. Check the connection and try again.')).toBeOnTheScreen();
+    answer = real;
+    await press('button', 'Try again');
+    await settle();
+    expect(button('Anna, Birthday')).toBeOnTheScreen();
+  });
+
+  it('go at once with a "Block" from the list itself', async () => {
+    const read = jest.spyOn(linkAccess, 'fetchOpenedLists');
+    opened(stranger.id);
+    await openPeople(stranger);
+    await press('button', 'Anna, Birthday');
+    await settle();
+
+    await askToBlock('Anna');
+    // Gone at once, not only when the lists have been read again.
+    read.mockRejectedValue(new ApiError('network'));
+    await confirmBlock();
+    await settle();
+
+    expect(screen.queryByRole('button', { name: /^Anna/ })).toBeNull();
+  });
+});
+
+describe('the birthday countdown over midnight', () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    mock.db.profiles.find((p) => p.id === contact.id)!.birthday = '1990-01-03';
+    jest.setSystemTime(new Date(2027, 0, 2, 23, 59));
+  });
+  // No jest.useRealTimers() here: the screen is unmounted after this file's hooks, and with the
+  // clock already real the case without network never ends. This is the last block of the file.
+  const bo = () => screen.getByRole('button', { name: /^Bo/ }).props.accessibilityLabel;
+  const openBefore = async () => {
+    await openAs(owner, '/people');
+    await settle();
+    expect(bo()).toBe('Bo, Birthday in 1 day');
+  };
+  const nextMorning = () => jest.setSystemTime(new Date(2027, 0, 3, 9));
+
+  it('moves on when the tab is shown again', async () => {
+    await openBefore();
+
+    await press('tab', 'Me');
+    nextMorning();
+    await press('tab', 'People');
+    await settle();
+
+    expect(bo()).toBe('Bo, Birthday today');
+  });
+
+  it('moves on when the app comes back to the front, also without network', async () => {
+    await openBefore();
+
+    await comeBack(() => {
+      nextMorning();
+      mock.network = 'offline';
+    });
+
+    expect(bo()).toBe('Bo, Birthday today');
+  });
+
+  it('moves on while the screen lies open', async () => {
+    await openBefore();
+
+    await act(() => jest.advanceTimersByTimeAsync(2 * 60_000));
+
+    expect(bo()).toBe('Bo, Birthday today');
+  });
+
+  it('moves on also on their own page', async () => {
+    await openAs(owner, `/person/${contact.id}`);
+    await settle();
+    expect(screen.getByText('Birthday in 1 day')).toBeOnTheScreen();
+
+    await act(() => jest.advanceTimersByTimeAsync(2 * 60_000));
+
+    expect(screen.getByText('Birthday today')).toBeOnTheScreen();
   });
 });

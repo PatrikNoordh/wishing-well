@@ -120,6 +120,7 @@ The profile avatar in the header of **Wishes** also opens **Me**. Icons come fro
 
 ### People
 - "Invite", my contacts, my open invites (with "Revoke"), and a field, "A link someone sent you", with "Open link". With no contacts: "No contacts yet." and "Press “Invite” and send the link to someone you know."
+- "Lists opened by link": the lists of people who are not my contacts that I have opened by link and can still see, one row each under the owner's name with the list's name ("All" for the main list), never a birthday. A row opens that list alone, as the link did. It stands after my contacts, or above "No contacts yet." when there are none. A contact's lists are on their own page. A list leaves it when its link stops or is replaced, and with a block.
 - "Invite" makes an invite and opens the share sheet with a few words and `wishingwell://invite/<code>`. It works once, for at most 7 days. Without network it says that no invite was shared. No share sheet comes up if People has been left meanwhile; that is said instead.
 - "Revoke" removes the invite without a question, and its link stops working. If it had already been accepted, the new contact shows.
 - The field takes a pasted invite or list link, also with the message around it, for chat apps that do not make the link tappable. A link may be followed by punctuation, "…", invisible characters or the marks chat apps use for bold and code, and a good link after a broken one is found. A code in capitals is not taken: codes are made and compared in lower case. Anything else: "Paste an invite or list link from Wishing Well."
@@ -147,7 +148,7 @@ The profile avatar in the header of **Wishes** also opens **Me**. Icons come fro
 - An "Accept" that fails after the screen is left is told in a toast ("Anna’s invite was not accepted." or "Anna’s invite could not be confirmed. Check People.", with the reason). Once one "Accept" has gone unanswered, a later refusal is told as "could not be confirmed", without a reason: the first may have gone through.
 
 ### A person
-- Name, birthday ("Birthday in 12 days").
+- Name, birthday ("Birthday in 12 days"). The count follows the date: at midnight also while the screen is open, and when the app or the screen is shown again.
 - **"All I can see"** and chips for the categories shared with me. Nothing hints at what I cannot see.
 - Cards with photo, title, price, shop and **"Reserved"** or **"I'll buy it"**. My own reservation shows "You're buying it" and "Undo". If someone else reserved it a moment earlier: "Someone got there first".
 - The reserve buttons are off while a reservation is on its way and until what is taken has been read again, also when that read fails.
@@ -172,6 +173,8 @@ The profile avatar in the header of **Wishes** also opens **Me**. Icons come fro
 ## States, everywhere
 
 Every screen that loads data has **loading** (skeleton), **empty** (teaches the next step) and **error** (what went wrong, "Try again"). Without network, cached data is shown with a quiet "offline" note and writes wait or fail clearly. Dialogs confirm with the action's own name or "Done", and close with "Cancel".
+
+**Up to date.** What is on screen is read again when the app comes to the front (also after the camera or the share sheet), and when one of the four tabs (My wishes, People, Reserved, Me) or a person's page is shown again. Other screens are opened anew each time; one that was only covered, such as a wish's own page, keeps what it has until the app comes to the front. My wishes, People, Reserved and a person's page can also be pulled down to refresh. Each of these asks anew: a read already on its way may be from before the change, so its answer no longer counts. A new read changes nothing that is typed or tapped. While it is on its way the old content stays, but what a sheet or a label says about who can see something says "Checking…". A read that fails keeps what was there, with the note. What a read shows to be gone leaves the screen at once: a share taken back, an ended contact, a replaced link or a block, always with the same words as for anything that is gone.
 
 ## Rules
 
@@ -264,6 +267,7 @@ The same words for the same things, in both languages. Docs, tickets, PRs and co
 | What's your name? | Vad heter du? |
 | All I can see | Allt jag kan se |
 | Birthday in 12 days | Fyller år om 12 dagar |
+| Lists opened by link | Listor du öppnat med länk |
 | Let others find me | Låt andra hitta mig |
 | seen at … | sett hos … |
 | Family (a group of contacts, later) | Familjen |

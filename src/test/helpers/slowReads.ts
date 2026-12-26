@@ -54,3 +54,32 @@ export function holdNextRead(module: object, name: string) {
     },
   };
 }
+
+/**
+ * Every call of `module[name]` that `only` takes is answered by the server as it is made, and
+ * arrives when it is told to, in any order.
+ */
+export function holdReads(
+  module: object,
+  name: string,
+  only: (first: unknown) => boolean = Boolean,
+) {
+  const api = module as Api;
+  const real = api[name];
+  const held: (() => void)[] = [];
+  let calls = 0;
+
+  jest.spyOn(api, name).mockImplementation(((...args: never[]) => {
+    if (args.length > 0 && !only(args[0])) return real(...args);
+    calls += 1;
+    const answer = real(...args);
+    answer.catch(() => {});
+    return new Promise((resolve, reject) => held.push(() => void answer.then(resolve, reject)));
+  }) as never);
+
+  return {
+    calls: () => calls,
+    /** The `n`th call, from 0, arrives. */
+    arrive: (n: number) => held[n](),
+  };
+}

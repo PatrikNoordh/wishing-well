@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { CategorySheets, type OpenCategorySheet } from '@/components/categories/CategorySheets';
+import { PullToRefresh } from '@/components/PullToRefresh';
 import { ShareSheet } from '@/components/sharing/ShareSheet';
 import { SharingHint } from '@/components/sharing/SharingHint';
 import { WishShareSheet } from '@/components/sharing/WishShareSheet';
@@ -23,6 +24,7 @@ import { WishGrid } from '@/components/ui/WishGrid';
 import { useAuth } from '@/contexts/AuthContext';
 import { useMyAudiences } from '@/hooks/useMyAudiences';
 import { useProfile } from '@/hooks/useProfile';
+import { useReadOnReturn } from '@/hooks/useReadOnReturn';
 import { useWishes } from '@/hooks/useWishes';
 import { errorKey } from '@/lib/api/errors';
 import { spacing } from '@/theme/spacing';
@@ -38,6 +40,7 @@ export function WishesScreen({ categoryId }: { categoryId?: string }) {
   const router = useRouter();
   const { userId } = useAuth();
   const audienceText = useAudienceText();
+  useReadOnReturn();
   const profile = useProfile(userId);
   const wishes = useWishes(userId);
   const audiences = useMyAudiences(wishes.data ?? [], wishes);
@@ -169,6 +172,7 @@ export function WishesScreen({ categoryId }: { categoryId?: string }) {
         )}
         header={header}
         empty={nothing()}
+        refreshControl={<PullToRefresh />}
       />
       <CategorySheets
         open={open}

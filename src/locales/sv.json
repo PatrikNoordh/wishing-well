@@ -328,6 +328,7 @@
     "empty": "Inga kontakter än.",
     "emptyHint": "Tryck på ”Bjud in” och skicka länken till någon du känner.",
     "emptyChoose": "Bjud in någon med ”Bjud in” under Folk.",
+    "openedByLink": "Listor du öppnat med länk",
     "openInvites": "Väntande inbjudningar",
     "inviteLink": "Inbjudningslänk",
     "validUntil": "Gäller till {{date}}",

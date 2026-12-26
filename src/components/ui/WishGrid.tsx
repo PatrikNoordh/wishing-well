@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { FlatList, StyleSheet, View } from 'react-native';
+import { FlatList, StyleSheet, View, type RefreshControlProps } from 'react-native';
 
 import { useColumns } from '@/hooks/useColumns';
 import type { Wish } from '@/lib/api/types';
@@ -11,10 +11,12 @@ export type WishGridProps = {
   header: ReactElement;
   // In place of the grid when there are no wishes.
   empty: ReactElement;
+  // Pull to refresh.
+  refreshControl?: ReactElement<RefreshControlProps>;
 };
 
 // Two columns, or one when the screen is narrow for the system font size. It scrolls itself.
-export function WishGrid({ wishes, renderWish, header, empty }: WishGridProps) {
+export function WishGrid({ wishes, renderWish, header, empty, refreshControl }: WishGridProps) {
   const columns = useColumns();
 
   return (
@@ -34,6 +36,7 @@ export function WishGrid({ wishes, renderWish, header, empty }: WishGridProps) {
       columnWrapperStyle={columns === 2 ? styles.columns : undefined}
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
+      refreshControl={refreshControl}
     />
   );
 }

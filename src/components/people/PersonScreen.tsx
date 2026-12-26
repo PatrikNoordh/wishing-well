@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { PullToRefresh } from '@/components/PullToRefresh';
 import { Empty, ErrorState, Loading } from '@/components/States';
 import { ReadNotice } from '@/components/ui/ReadNotice';
 import { Screen } from '@/components/ui/Screen';
@@ -19,6 +20,7 @@ import { useIsInFront } from '@/hooks/useIsInFront';
 import { useListItems } from '@/hooks/useListItems';
 import { useLists } from '@/hooks/useLists';
 import { useProfile } from '@/hooks/useProfile';
+import { useReadOnReturn } from '@/hooks/useReadOnReturn';
 import {
   useIsReserving,
   useReservations,
@@ -56,6 +58,7 @@ export function PersonScreen({ personId, listId }: PersonScreenProps) {
   const contacts = useContacts();
   const remove = useRemoveContact();
   const birthdayText = useBirthdayText();
+  useReadOnReturn();
   const profile = useProfile(personId);
   const lists = useLists(personId);
   const wishes = useWishes(personId);
@@ -134,7 +137,7 @@ export function PersonScreen({ personId, listId }: PersonScreenProps) {
       return <Loading />;
     };
     return (
-      <Screen onBack={goBack} overlay={overlay}>
+      <Screen onBack={goBack} overlay={overlay} refreshControl={<PullToRefresh />}>
         {body()}
       </Screen>
     );
@@ -191,6 +194,7 @@ export function PersonScreen({ personId, listId }: PersonScreenProps) {
             />
           )
         }
+        refreshControl={<PullToRefresh />}
       />
     </Screen>
   );

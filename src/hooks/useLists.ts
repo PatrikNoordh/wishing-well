@@ -4,7 +4,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { createList, deleteList, fetchList, fetchLists, renameList } from '@/lib/api/lists';
 import { ApiError } from '@/lib/api/errors';
 import { fetchMyListShares } from '@/lib/api/listShares';
-import { fetchMyListLinkAccess } from '@/lib/api/listLinkAccess';
+import { fetchMyListLinkAccess, fetchOpenedLists } from '@/lib/api/listLinkAccess';
 import { watchSession } from '@/lib/api/session';
 import type { List } from '@/lib/api/types';
 import { isSameCategoryName } from '@/lib/categoryName';
@@ -34,6 +34,12 @@ export function useMyListShares() {
 export function useMyListLinkAccess() {
   const { userId } = useAuth();
   return useQuery({ queryKey: queryKeys.linkAccess(userId), queryFn: fetchMyListLinkAccess });
+}
+
+/** The lists of others that I have opened by link. */
+export function useOpenedLists() {
+  const { userId } = useAuth();
+  return useQuery({ queryKey: queryKeys.openedLists(userId), queryFn: fetchOpenedLists });
 }
 
 /**

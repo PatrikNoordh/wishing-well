@@ -7,10 +7,11 @@ import { Empty, ErrorState, Loading } from '@/components/States';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Notice } from '@/components/ui/Notice';
+import { ReadNotice } from '@/components/ui/ReadNotice';
 import { Screen } from '@/components/ui/Screen';
 import { useNotice } from '@/contexts/NoticeContext';
 import { useGoBack } from '@/hooks/useGoBack';
-import { useAcceptInvite, useInvitePreview, useInvites } from '@/hooks/useInvites';
+import { useAcceptInvite, useInvitePreview, useInvitesReadFromNow } from '@/hooks/useInvites';
 import { useIsInFront } from '@/hooks/useIsInFront';
 import { ApiError, errorKey } from '@/lib/api/errors';
 import { typography } from '@/theme/typography';
@@ -37,9 +38,12 @@ export function InviteScreen({ code }: { code: string }) {
   const tell = useNotice();
   const isInFront = useIsInFront();
   // My own open invites: the preview does not say whose an invite is.
-  const invites = useInvites();
+  const invites = useInvitesReadFromNow();
   const preview = useInvitePreview(code);
   const accept = useAcceptInvite();
+  // Whether the question has been up, which it only is once the invite is known not to be my
+  // own. A read that fails later takes nothing away.
+  const [offered, setOffered] = useState(false);
   // The preview is gone once the invite is used, so the name is kept from before.
   const [inviter, setInviter] = useState('');
   // An "Accept" that got no answer: it may have made the two contacts.
@@ -94,20 +98,25 @@ export function InviteScreen({ code }: { code: string }) {
       return <Empty text={t('errors.invite_own')} action={done} />;
     }
     if (preview.data) {
-      // Nothing is offered before it is known not to be my own invite. An older read is not
-      // enough, as it may be of my invites before this one. Once "Accept" is pressed it has
-      // been known, and the question stays.
-      if (!accept.isPending && !accept.error) {
-        if (invites.isFetching && !invites.isFetchedAfterMount) return <Loading shape="rows" />;
-        if (invites.error) {
-          return (
+      // Nothing is offered before it is known not to be my own invite: only a read of my invites
+      // that answered while this screen was up says so. An older one may be of my invites before
+      // this one, and a failed one says nothing, also while the next is on its way.
+      if (!offered) {
+        if (!invites.isSuccess || !invites.isFetchedAfterMount) {
+          return invites.error && invites.isFetchedAfterMount ? (
             <ErrorState text={t(errorKey(invites.error))} onRetry={() => void invites.refetch()} />
+          ) : (
+            <Loading shape="rows" />
           );
         }
+        setOffered(true);
       }
       const { inviter_name: name } = preview.data;
+      const readError = invites.error ?? preview.error;
+      const retry = () => void Promise.all([invites.refetch(), preview.refetch()]);
       return (
         <Card padded>
+          {readError && <ReadNotice error={readError} onRetry={retry} />}
           <Text style={[styles.question, { color: colors.ink }]}>
             {t('invite.question', { name })}
           </Text>

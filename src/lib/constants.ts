@@ -42,6 +42,9 @@ export const SWIPE_CLOSE_DISTANCE = 60;
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
 
+// How long after midnight the screens look at the date.
+export const MIDNIGHT_MARGIN_MS = 1_000;
+
 // An invite lasts at most this long (invites_max_7_days).
 export const INVITE_MAX_DAYS = 7;
 

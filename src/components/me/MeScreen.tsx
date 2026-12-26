@@ -10,6 +10,7 @@ import { Dialog } from '@/components/ui/Dialog';
 import { Notice } from '@/components/ui/Notice';
 import { Screen } from '@/components/ui/Screen';
 import { useAuth } from '@/contexts/AuthContext';
+import { useReadOnReturn } from '@/hooks/useReadOnReturn';
 import { saveSetting, useSettings, type Settings } from '@/lib/settings';
 import { typography } from '@/theme/typography';
 import { useAppTheme } from '@/theme/useAppTheme';
@@ -34,6 +35,7 @@ export function MeScreen() {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
   const router = useRouter();
+  useReadOnReturn();
   const { signOut } = useAuth();
   const settings = useSettings();
   const [notRemembered, setNotRemembered] = useState(false);
